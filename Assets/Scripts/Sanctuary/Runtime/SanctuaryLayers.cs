@@ -86,8 +86,38 @@ namespace Sanctuary
 		{
 			string baseStem = albedoStem.Substring(0, albedoStem.Length - "_albedo".Length);
 			foreach (var s in suffixes)
-				if (SanGamedata.Exists(baseStem + s)) return baseStem + s + ".dds";
+				if (SanGamedata.Exists(baseStem + s)) return baseStem + s + MapTextureExtension;
 			return null;
+		}
+
+		/// The extension a stratum path in a .sanmap must carry. The pack
+		/// stores the game's textures as .dds, but every shipped map names
+		/// them .tga, and a layer that names .dds renders like chrome in game
+		/// (reported by a player; changing the paths to .tga fixed it). The
+		/// editor's own lookup finds the .dds behind either name.
+		public const string MapTextureExtension = ".tga";
+
+		static readonly string[] Slots = { "albedo", "normal", "mask" };
+
+		/// Renames game texture paths ending .dds to .tga in every stratum
+		/// layer (maps saved by editor 0.3.x and earlier). Map-local
+		/// "map/..." paths name real files and are left alone. Returns how
+		/// many paths changed.
+		public static int FixTextureExtensions(JArray layers)
+		{
+			if (layers == null) return 0;
+			int n = 0;
+			foreach (var layer in layers.OfType<JObject>())
+				foreach (var slot in Slots)
+				{
+					if (!(layer[slot] is JObject o)) continue;
+					string p = o.Value<string>("path");
+					if (string.IsNullOrEmpty(p) || p.StartsWith("map/", StringComparison.OrdinalIgnoreCase)) continue;
+					if (!p.EndsWith(".dds", StringComparison.OrdinalIgnoreCase)) continue;
+					o["path"] = p.Substring(0, p.Length - 4) + MapTextureExtension;
+					n++;
+				}
+			return n;
 		}
 
 		/// Gives layer `i` (0 = base, 1-8) the game texture `albedoStem`, with
@@ -98,23 +128,26 @@ namespace Sanctuary
 			var ed = ScmapEditor.Current;
 			var layer = Layer(i);
 			if (layer == null) return;
-			SetPath(layer, "albedo", albedoStem + ".dds");
+			string albedo = albedoStem + MapTextureExtension;
+			SetPath(layer, "albedo", albedo);
+			// A missing sibling clears the slot rather than keeping the old
+			// texture's: another texture's mask (and its remap) on this one
+			// is the wrong smoothness and height.
 			string normal = Sibling(albedoStem, "_normal", "_normals");
-			if (normal != null) SetPath(layer, "normal", normal);
-			string mask = Sibling(albedoStem, "_mask", "_masks");
-			if (mask != null) SetPath(layer, "mask", mask);
+			SetPath(layer, "normal", normal ?? "");
+			string mask = Sibling(albedoStem, "_mask", "_masks", "_mask_low");
+			SetPath(layer, "mask", mask ?? "");
+			layer["maskRemapMin"] = new JObject { ["x"] = 0.0, ["y"] = 0.0, ["z"] = 0.0, ["w"] = 0.0 };
+			layer["maskRemapMax"] = new JObject { ["x"] = 1.0, ["y"] = 1.0, ["z"] = 1.0, ["w"] = 1.0 };
 			var tint = KnownTint(albedoStem);
 			if (tint.HasValue) SetTintJson(layer, tint.Value);
 
-			ed.Textures[i].AlbedoPath = albedoStem + ".dds";
-			ed.Textures[i].Albedo = SanGamedata.LoadTexture(albedoStem + ".dds", false) ?? Texture2D.grayTexture;
-			if (normal != null)
-			{
-				ed.Textures[i].NormalPath = normal;
-				ed.Textures[i].Normal = SanGamedata.LoadTexture(normal, true) ?? GetGamedataFile.emptyNormalTexture;
-			}
+			ed.Textures[i].AlbedoPath = albedo;
+			ed.Textures[i].Albedo = SanGamedata.LoadTexture(albedo, false) ?? Texture2D.grayTexture;
+			ed.Textures[i].NormalPath = normal ?? "";
+			ed.Textures[i].Normal = (normal != null ? SanGamedata.LoadTexture(normal, true) : null) ?? GetGamedataFile.emptyNormalTexture;
 			RefreshLayer(i);
-			Debug.Log($"Sanctuary layer {i}: {albedoStem} (normal {normal ?? "kept"}, mask {mask ?? "kept"}, tint {(tint.HasValue ? tint.Value.ToString() : "kept")})");
+			Debug.Log($"Sanctuary layer {i}: {albedoStem} (normal {normal ?? "none"}, mask {mask ?? "none"}, tint {(tint.HasValue ? tint.Value.ToString() : "kept")})");
 		}
 
 		/// For undo: layer `i`'s JSON (paths, tint, everything) and the
@@ -126,6 +159,7 @@ namespace Sanctuary
 			var json = (JObject)layer.DeepClone();
 			var ed = ScmapEditor.Current;
 			string albedo = ed.Textures[i].AlbedoPath, normal = ed.Textures[i].NormalPath;
+			float scale = ed.Textures[i].AlbedoScale, normalScale = ed.Textures[i].NormalScale;
 			return () =>
 			{
 				var layers = SanctuaryMapLoader.Folder?.Map.StratumLayers;
@@ -134,7 +168,12 @@ namespace Sanctuary
 				ed.Textures[i].AlbedoPath = albedo;
 				ed.Textures[i].Albedo = SanGamedata.LoadTexture(albedo, false) ?? Texture2D.grayTexture;
 				ed.Textures[i].NormalPath = normal;
-				if (normal != null) ed.Textures[i].Normal = SanGamedata.LoadTexture(normal, true) ?? GetGamedataFile.emptyNormalTexture;
+				ed.Textures[i].Normal = SanGamedata.LoadTexture(normal, true) ?? GetGamedataFile.emptyNormalTexture;
+				// The save writes tiling from these, so they go back too.
+				ed.Textures[i].AlbedoScale = scale;
+				ed.Textures[i].NormalScale = normalScale;
+				ed.map.Layers[i].ScaleTexture = scale;
+				ed.map.Layers[i].ScaleNormalmap = normalScale;
 				RefreshLayer(i);
 				SanctuaryTexturePicker.Refresh();
 			};
@@ -157,7 +196,7 @@ namespace Sanctuary
 			RefreshLayer(i);
 		}
 
-		static void RefreshLayer(int i)
+		internal static void RefreshLayer(int i)
 		{
 			var ed = ScmapEditor.Current;
 			var tex = ed.Textures[i].Albedo;
@@ -303,7 +342,7 @@ namespace Sanctuary
 		Texture2D Thumb(string stem)
 		{
 			if (thumbs.TryGetValue(stem, out var t)) return t;
-			var full = SanGamedata.LoadTexture(stem + ".dds", false, cache: false);
+			var full = SanGamedata.LoadTexture(stem + SanctuaryLayers.MapTextureExtension, false, cache: false);
 			Texture2D small = null;
 			if (full != null)
 			{

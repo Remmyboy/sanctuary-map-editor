@@ -29,12 +29,16 @@ namespace Sanctuary
 			public string SavedTo;
 			public string Preview;
 			public int PropsWritten = -1;
+			public int TexturePathsFixed;
+			public int DetailTexelsCleared;
 			public List<string> Problems = new List<string>();
 			public override string ToString() =>
 				$"saved {SavedTo}: {HeightCellsChanged} heightmap cells changed, {MarkersWritten} markers" +
 				(SkippedMarkers.Count > 0 ? $", {SkippedMarkers.Count} markers of types a Sanctuary map can't hold, not saved ({string.Join(", ", SkippedMarkers.Take(5))})" : "") +
 				(BackupDir != null ? $"; backup in {BackupDir}" : "") +
 				(PropsWritten >= 0 ? $"; {PropsWritten} props written" : "") +
+				(TexturePathsFixed > 0 ? $"; {TexturePathsFixed} texture paths changed from .dds to .tga" : "") +
+				(DetailTexelsCleared > 0 ? $"; terrain detail cleared where heights changed ({DetailTexelsCleared} texels)" : "") +
 				(Preview != null ? "; preview.png updated" : "");
 		}
 
@@ -69,6 +73,7 @@ namespace Sanctuary
 				WriteArea(folder);
 				WriteWater(folder);
 				WriteLayerTiling(folder);
+				report.TexturePathsFixed = SanctuaryLayers.FixTextureExtensions(folder.Map.StratumLayers);
 				if (SanctuaryProps.Dirty) { folder.Map.SetProps(SanctuaryProps.Groups()); report.PropsWritten = SanctuaryProps.Count; }
 				// Painted tint, written back in the file's row order (as loaded).
 				if (SanctuaryTerrainLook.TintDirty && SanctuaryTerrainLook.Tint != null)
@@ -170,7 +175,7 @@ namespace Sanctuary
 			string root = Path.Combine(BackupRoot, folder.FolderName, DateTime.Now.ToString("yyyyMMdd-HHmmss"));
 			Directory.CreateDirectory(Path.Combine(root, SanMapFolder.TexturesDir));
 			File.Copy(folder.SanmapPath, Path.Combine(root, Path.GetFileName(folder.SanmapPath)), true);
-			foreach (var n in new[] { "heightmap.raw", "stratums_1_4.tga", "stratums_5_8.tga" })
+			foreach (var n in new[] { "heightmap.raw", "stratums_1_4.tga", "stratums_5_8.tga", "tint_colors.tga", "tint_geometry.tga" })
 			{
 				string src = Path.Combine(folder.TexturesPath, n);
 				if (File.Exists(src)) File.Copy(src, Path.Combine(root, SanMapFolder.TexturesDir, n), true);
@@ -189,17 +194,23 @@ namespace Sanctuary
 			var now = data.GetHeights(0, 0, res, res);
 			var then = SanctuaryMapLoader.TerrainAtLoad;
 			int changed = 0;
+			// Metres each cell moved, for clearing the baked terrain detail.
+			var moved = then != null ? new float[res * res] : null;
+			float metres = folder.Map.Height;
 			for (int y = 0; y < res; y++)
 				for (int x = 0; x < res; x++)
 				{
 					float v = now[y, x];
 					if (then != null && then[y, x] == v) continue;
+					if (moved != null) moved[y * res + x] = Mathf.Abs(v - then[y, x]) * metres;
 					// Same rounding as the game's writer (Mathf.RoundToInt).
 					int raw = Mathf.Clamp(Mathf.RoundToInt(v * SanHeightmap.RawScale), 0, 65535);
 					if (hm.GetRaw(x, y) != raw) { hm.SetRaw(x, y, (ushort)raw); changed++; }
 				}
 			report.HeightCellsChanged = changed;
 			SanctuaryMapLoader.TerrainAtLoad = now;
+			if (moved != null && changed > 0 && SanctuaryTerrainDetail.ClearOnEdit)
+				report.DetailTexelsCleared = SanctuaryTerrainDetail.ClearWhereMoved(folder, moved, res);
 		}
 
 		static void WriteMasks(SanMapFolder folder)

@@ -5,6 +5,10 @@
 //   Tint            paints tint_colors (MapEditorToolbox.TintBrushTask)
 //   Masks           a layer's mask from or to a PNG (MapEditorTextures.ImportMask)
 //   Decals          lists, adds and erases decals, shown as rings
+//   Presets         swaps all nine texture layers for a map type's set, or
+//                   one of the player's own (SanctuaryTexturePresets)
+//   Detail          the baked terrain detail in tint_geometry
+//                   (SanctuaryTerrainDetail)
 // IMGUI, like the props panel: the editor's own UI is a prefab scene.
 using System;
 using System.Collections.Generic;
@@ -21,10 +25,10 @@ namespace Sanctuary
 	public class SanctuaryToolbar : MonoBehaviour
 	{
 		static SanctuaryToolbar current;
-		enum Win { None, Lighting, Tint, Masks, Decals }
+		enum Win { None, Lighting, Tint, Masks, Decals, Presets, Detail }
 		Win open;
 		Rect window = new Rect(Screen.width - 400, 34, 380, 560);
-		static Rect Bar => new Rect(Screen.width / 2f + 80, 3, 330, 22);
+		static Rect Bar => new Rect(Screen.width / 2f + 80, 3, 450, 22);
 		bool overUi;
 
 		public static void Ensure()
@@ -55,6 +59,8 @@ namespace Sanctuary
 			Tab(Win.Tint, "Tint" + (SanctuaryTerrainLook.TintDirty ? "*" : ""), 44);
 			Tab(Win.Masks, "Masks", 50);
 			Tab(Win.Decals, $"Decals {SanctuaryDecals.Count}", 74);
+			Tab(Win.Presets, "Presets", 60);
+			Tab(Win.Detail, "Detail", 52);
 			GUILayout.EndHorizontal();
 			GUILayout.EndArea();
 
@@ -62,14 +68,15 @@ namespace Sanctuary
 			{
 				window.x = Mathf.Clamp(window.x, 0, Screen.width - window.width);
 				window.y = Mathf.Clamp(window.y, 0, Screen.height - 40);
-				window = GUI.Window(0x5A9E, window, Draw, open == Win.Lighting ? "Lighting and water" : open.ToString());
+				window = GUI.Window(0x5A9E, window, Draw, open == Win.Lighting ? "Lighting and water"
+					: open == Win.Presets ? "Texture presets" : open == Win.Detail ? "Terrain detail" : open.ToString());
 			}
 		}
 
 		void Tab(Win w, string label, float width)
 		{
 			bool on = GUILayout.Toggle(open == w, label, "Button", GUILayout.Width(width));
-			if (on && open != w) { open = w; scroll = Vector2.zero; }
+			if (on && open != w) { open = w; scroll = Vector2.zero; if (w == Win.Presets) presets = null; if (w == Win.Detail) detailCoverage = -1; }
 			else if (!on && open == w) open = Win.None;
 		}
 
@@ -83,8 +90,103 @@ namespace Sanctuary
 				case Win.Tint: DrawTint(); break;
 				case Win.Masks: DrawMasks(); break;
 				case Win.Decals: DrawDecals(); break;
+				case Win.Presets: DrawPresets(); break;
+				case Win.Detail: DrawDetail(); break;
 			}
 			GUI.DragWindow();
+		}
+
+		// ---- texture presets ----------------------------------------------
+
+		List<SanctuaryTexturePresets.Preset> presets;
+		string presetName = "";
+		string presetStatus = "";
+
+		void DrawPresets()
+		{
+			if (presets == null) presets = SanctuaryTexturePresets.All();
+			GUILayout.Label("Swaps all nine texture layers (textures, tints, tiling)\nfor a set. Where each layer is painted stays as it is.\nCtrl+Z undoes.");
+			scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(300));
+			bool header = false;
+			if (!presets.Any(p => p.BuiltIn))
+				GUILayout.Label("The game's maps weren't found, so the four map types\naren't listed. Set the game folder in Edit > Preferences.");
+			foreach (var p in presets.ToList())
+			{
+				if (!p.BuiltIn && !header) { GUILayout.Space(6); GUILayout.Label("Your presets"); header = true; }
+				GUILayout.BeginHorizontal();
+				GUILayout.Label(p.Name + (SanctuaryTexturePresets.UsesMapFiles(p) ? "  (uses its map's own files)" : ""), GUILayout.Width(250));
+				if (GUILayout.Button("Apply", GUILayout.Width(52)))
+				{
+					HistorySanctuaryState.Register(SanctuaryTexturePresets.Snapshot);
+					SanctuaryTexturePresets.Apply(p);
+					SanctuaryTexturePicker.Refresh();
+					presetStatus = "Applied " + p.Name + ". Save the map to keep it.";
+				}
+				if (!p.BuiltIn && GUILayout.Button("Delete", GUILayout.Width(52)))
+				{
+					try { SanctuaryTexturePresets.Delete(p); presetStatus = "Deleted " + p.Name; }
+					catch (Exception e) { presetStatus = "Not deleted: " + e.Message; }
+					presets = null;
+					GUILayout.EndHorizontal();
+					break;
+				}
+				GUILayout.EndHorizontal();
+			}
+			GUILayout.EndScrollView();
+
+			GUILayout.Space(6);
+			GUILayout.Label("Save this map's layers as a preset (the same name\nreplaces it):");
+			GUILayout.BeginHorizontal();
+			presetName = GUILayout.TextField(presetName, GUILayout.Width(230));
+			if (GUILayout.Button("Save preset"))
+			{
+				try
+				{
+					SanctuaryTexturePresets.Save(presetName);
+					presetStatus = "Saved " + presetName.Trim();
+					presets = null;
+				}
+				catch (Exception e) { presetStatus = "Not saved: " + e.Message; }
+			}
+			GUILayout.EndHorizontal();
+			if (GUILayout.Button("Open the presets folder"))
+			{
+				Directory.CreateDirectory(SanctuaryTexturePresets.UserDir);
+				Application.OpenURL("file:///" + SanctuaryTexturePresets.UserDir.Replace('\\', '/'));
+			}
+			GUILayout.Label("To change one layer's texture, click it on the Textures tab.");
+			if (presetStatus.Length > 0) GUILayout.Label(presetStatus);
+		}
+
+		// ---- terrain detail ---------------------------------------------
+
+		float detailCoverage = -1;
+		string detailStatus = "";
+
+		void DrawDetail()
+		{
+			var folder = SanctuaryMapLoader.Folder;
+			if (folder == null) return;
+			if (detailCoverage < 0)
+			{
+				try { detailCoverage = SanctuaryTerrainDetail.Coverage(folder); }
+				catch (Exception e) { GUILayout.Label("tint_geometry.tga not read: " + e.Message); return; }
+			}
+			GUILayout.Label("The game draws fine ridges and erosion over the terrain\nfrom a detail texture baked for the map's original shape.\nThe editor doesn't draw it. Reshape the ground and the\nold ridges stay where they were, as phantom lines and\nshading in game.");
+			GUILayout.Label($"Detail covers {detailCoverage * 100:0}% of this map.");
+			GUILayout.Space(6);
+			bool on = GUILayout.Toggle(SanctuaryTerrainDetail.ClearOnEdit, " Clear the detail where heights change (when saving)");
+			if (on != SanctuaryTerrainDetail.ClearOnEdit) SanctuaryTerrainDetail.ClearOnEdit = on;
+			GUILayout.Space(6);
+			if (GUILayout.Button("Clear all terrain detail"))
+			{
+				HistorySanctuaryState.Register(() => SanctuaryTerrainDetail.Snapshot(folder));
+				int n = SanctuaryTerrainDetail.ClearAll(folder);
+				detailCoverage = -1;
+				detailStatus = n > 0 ? $"Cleared ({n} texels). Save the map to keep it." : "There was no detail to clear.";
+			}
+			GUILayout.Label("Clearing all of it is the usual fix after big terrain\nchanges. The ground looks smoother in game. Ctrl+Z\nundoes, and the save keeps a backup.");
+			if (detailStatus.Length > 0) GUILayout.Label(detailStatus);
 		}
 
 		void Update()
