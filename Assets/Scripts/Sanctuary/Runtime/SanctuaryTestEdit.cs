@@ -63,6 +63,18 @@ namespace Sanctuary
 			Debug.Log($"Sanctuary test layers: layer 2 -> dirty_ground, layer 1 scale -> {ed.Textures[1].AlbedoScale}");
 		}
 
+		/// -testpreset <text>: the first texture preset whose name contains
+		/// the text, applied as the Presets window's Apply button does.
+		public static void ApplyPreset(string text)
+		{
+			if (!SanctuaryMapLoader.IsActive) return;
+			var p = SanctuaryTexturePresets.All().Find(x => x.Name.IndexOf(text, System.StringComparison.OrdinalIgnoreCase) >= 0);
+			if (p == null) { Debug.Log($"Sanctuary test preset: none matches {text}"); return; }
+			UndoHistory.HistorySanctuaryState.Register(SanctuaryTexturePresets.Snapshot);
+			SanctuaryTexturePresets.Apply(p);
+			Debug.Log($"Sanctuary test preset: {p.Name}");
+		}
+
 		/// -testprops: 25 Highlands trees painted in a 30 m circle at the map
 		/// centre, every prop within 40 m of a point 120 m east erased, the
 		/// Props panel opened, and the camera brought down to look at the

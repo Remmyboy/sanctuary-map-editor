@@ -81,6 +81,21 @@ The buttons beside **Props** at the top of the window:
 - **Decals:** lists the map's decals (the editor can't draw them, so each
   shows as a ring), adds and erases them. On maps that draw alloy spots with
   decals, the decals follow their alloy spots when you save.
+- **Presets:** swaps all nine texture layers at once (textures, tints,
+  tiling) for one of the four basic map types: Highlands (The Forge),
+  Highlands green (Two Step Shuffle), Winter (There Is Time) or Desert
+  (White Desert). Where each layer is painted stays as it is, so the map
+  keeps its layout and changes its look. **Save preset** keeps the open
+  map's layers under a name of your own; saving under the same name
+  replaces it. Your presets are in
+  `%LOCALAPPDATA%\SanctuaryMapEditor\TexturePresets`, one `.json` each,
+  so you can copy them to another PC or share them.
+- **Detail:** the fine ridges and erosion the game draws over the terrain.
+  They're baked for the map's original shape, and the editor doesn't draw
+  them. If you reshape the ground, the old ridges stay where they were and
+  show in game as phantom lines and shading. By default a save clears the
+  detail wherever the height changed. **Clear all terrain detail** removes
+  it from the whole map.
 
 To change the order of texture layers, use the arrows on the Textures tab;
 each layer's painted mask moves with it.
@@ -236,6 +251,13 @@ is what pins down the z orientation: the developers' maps agree within
   4096 on the developers' maps; equal to the heightmap on converted ones).
   `stratums_1_4` RGBA = layers 1-4, `stratums_5_8` RGBA = layers 5-8, layer 0
   is the base.
+- `tint_geometry.tga` red and green are a normal offset (127 = none) baked
+  against the terrain as made: The Forge, Two Step Shuffle and There Is Time
+  carry one; White Desert's is flat. The game's own editor erases it by
+  setting red and green to 0.5. Blue and alpha are a separate painted
+  channel, which the editor leaves alone. Saving fades red and green to 127
+  wherever heights changed (`SanctuaryTerrainDetail`; full at 0.5 m of
+  change, feathered 3 cells beyond).
 - `areas` must use the key `PlayableArea`; the engine ignores other names.
 - The player count is the `armies` dictionary, not the spawn markers. Spawn
   markers are type `Spawn`, named `Army_N` (developers) or `ARMY_N`
@@ -418,7 +440,12 @@ Checked:
 - **Texture layers:** clicking a layer's albedo or normal on the Textures tab
   opens the picker: the game's stratum textures by biome, with thumbnails. A
   pick sets the albedo with its sibling normal and mask, and the tint the
-  shipped maps use with it (or white). The sliders set the layer's tint
+  shipped maps use with it (or white). A texture with no normal or mask of
+  its own clears that slot rather than keeping the old texture's, and the
+  mask remap goes back to identity. Paths are written `.tga`, as every
+  shipped map names them: the pack stores `.dds`, but a layer that names
+  `.dds` renders like chrome in game (a player found that `.tga` fixes it).
+  Saving renames `.dds` paths left by editor 0.3.x to `.tga`. The sliders set the layer's tint
   (`diffuseRemap`, linear). Scale is the layer's usual field.
 - **Props:** the **Props** button (middle of the menu bar) opens the panel.
   All props draw instanced with their albedo, lit like the terrain (no normal
