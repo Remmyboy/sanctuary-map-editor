@@ -1,6 +1,7 @@
 // A strip of Sanctuary tools beside the Props button, each from the game's
 // own (unshipped) map editor:
 //   Pathability     the game's 30-degree rule as a red wash (MapUtils)
+//   Points          beams on alloy (yellow) and spawn (red) markers
 //   Lighting/water  the fields MapEditorLighting / MapEditorWater edit
 //   Tint            paints tint_colors (MapEditorToolbox.TintBrushTask)
 //   Masks           a layer's mask from or to a PNG (MapEditorTextures.ImportMask)
@@ -28,7 +29,7 @@ namespace Sanctuary
 		enum Win { None, Lighting, Tint, Masks, Decals, Presets, Detail }
 		Win open;
 		Rect window = new Rect(Screen.width - 400, 34, 380, 560);
-		static Rect Bar => new Rect(Screen.width / 2f + 80, 3, 450, 22);
+		static Rect Bar => new Rect(Screen.width / 2f + 80, 3, 506, 22);
 		bool overUi;
 
 		public static void Ensure()
@@ -55,6 +56,8 @@ namespace Sanctuary
 			// Narrow enough to clear the cursor readout at the top right.
 			bool path = GUILayout.Toggle(SanctuaryPathability.Shown, "Pathing", "Button", GUILayout.Width(60));
 			if (path != SanctuaryPathability.Shown) SanctuaryPathability.Show(path);
+			bool points = GUILayout.Toggle(SanctuaryBeacons.Shown, "Points", "Button", GUILayout.Width(48));
+			if (points != SanctuaryBeacons.Shown) SanctuaryBeacons.Show(points);
 			Tab(Win.Lighting, "Light/water", 80);
 			Tab(Win.Tint, "Tint" + (SanctuaryTerrainLook.TintDirty ? "*" : ""), 44);
 			Tab(Win.Masks, "Masks", 50);
