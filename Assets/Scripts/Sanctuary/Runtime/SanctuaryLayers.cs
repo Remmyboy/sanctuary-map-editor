@@ -342,21 +342,7 @@ namespace Sanctuary
 		Texture2D Thumb(string stem)
 		{
 			if (thumbs.TryGetValue(stem, out var t)) return t;
-			var full = SanGamedata.LoadTexture(stem + SanctuaryLayers.MapTextureExtension, false, cache: false);
-			Texture2D small = null;
-			if (full != null)
-			{
-				var rt = RenderTexture.GetTemporary(120, 120, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-				Graphics.Blit(full, rt);
-				var prev = RenderTexture.active;
-				RenderTexture.active = rt;
-				small = new Texture2D(120, 120, TextureFormat.RGB24, false);
-				small.ReadPixels(new Rect(0, 0, 120, 120), 0, 0);
-				small.Apply();
-				RenderTexture.active = prev;
-				RenderTexture.ReleaseTemporary(rt);
-			}
-			if (full != null) Destroy(full);
+			var small = SanGamedata.LoadPreview(stem + SanctuaryLayers.MapTextureExtension, 120, 120);
 			thumbs[stem] = small;
 			return small;
 		}

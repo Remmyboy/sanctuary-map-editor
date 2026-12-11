@@ -21,6 +21,7 @@ namespace Sanctuary
 			public string BlueprintPath;
 			public SanPropBlueprint Blueprint;
 			public Mesh Mesh;
+			public bool BundleMesh; // owned by a game bundle: never destroyed here
 			public Material Material;
 			public readonly List<SanTransform> Transforms = new List<SanTransform>();
 			public Matrix4x4[][] Batches;
@@ -56,7 +57,7 @@ namespace Sanctuary
 		{
 			foreach (var t in types.Values)
 			{
-				if (t.Mesh != null) Destroy(t.Mesh);
+				if (t.Mesh != null && !t.BundleMesh) Destroy(t.Mesh);
 				if (t.Material != null) Destroy(t.Material);
 			}
 			types.Clear();
@@ -172,6 +173,24 @@ namespace Sanctuary
 		{
 			var bpBytes = SanGamedata.ReadExact(t.BlueprintPath) ?? throw new Exception("blueprint not found");
 			t.Blueprint = SanPropBlueprint.Parse(System.Text.Encoding.UTF8.GetString(bpBytes));
+			// From the December 2026 builds a blueprint names a Unity model in
+			// the game's bundles ("x.fbx#mesh") and a Unity .mat. The mesh's
+			// vertices are the ones the old .sanmodel held (same space, same
+			// scale), so they draw with the same transforms.
+			var bundleMesh = SanGamedata.LoadBundleMesh(t.Blueprint.ModelPath);
+			if (bundleMesh != null)
+			{
+				t.Mesh = bundleMesh;
+				t.BundleMesh = true;
+				var bmat = new Material(Shader.Find("Sanctuary/Prop")) { enableInstancing = true, name = t.Blueprint.TpId };
+				var baseColor = SanGamedata.LoadBundleMaterialTexture(t.Blueprint.MaterialPath, "_BaseColorMap", out bool alphaTest);
+				if (baseColor != null) bmat.SetTexture("_MainTex", baseColor);
+				else bmat.SetColor("_Color", new Color(0.42f, 0.40f, 0.37f));
+				bmat.SetFloat("_AlphaTest", alphaTest ? 1f : 0f);
+				t.Material = bmat;
+				return;
+			}
+			if (t.Blueprint.ModelPath != null && t.Blueprint.ModelPath.Contains("#")) throw new Exception("model not found: " + t.Blueprint.ModelPath);
 			var model = SanModel.Read(SanGamedata.ReadExact(t.Blueprint.ModelPath) ?? throw new Exception("model not found: " + t.Blueprint.ModelPath), t.Blueprint.ModelPath);
 
 			var mesh = new Mesh { name = model.Name };
