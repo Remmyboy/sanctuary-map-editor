@@ -7,8 +7,11 @@
 //   height blend     each layer's mask blue channel decides where it shows
 //                    when weights mix, sharpened by _HeightTransition (the
 //                    map's heightTransition squared, at least 0.0001)
+//   tint_geometry    a tangent-space normal tint (R east, G north, 128 flat)
+//                    blended over the terrain's own normal (whiteout); its
+//                    blue is the terrain's alpha, clipped below 0.5 (holes)
 // Overridable on the command line for comparisons: -tintgamma, -maskfull 0,
-// -notint, -noheightblend.
+// -notint, -noheightblend, -nogeometry.
 using System;
 using System.Globalization;
 using Sanctuary.MapFormat;
@@ -22,6 +25,10 @@ namespace Sanctuary
 		public static bool MaskFull = true;
 		public static bool TintOn = true;
 		public static bool HeightBlend = true;
+		public static bool GeometryOn = true;
+
+		/// tint_geometry as shown, north in row 0; null when the map has none.
+		public static Texture2D Geometry { get; private set; }
 
 		/// The tint as shown, north in row 0 like the stratum masks.
 		public static Texture2D Tint { get; private set; }
@@ -48,7 +55,29 @@ namespace Sanctuary
 				Debug.LogWarning("Sanctuary tint_colors not shown: " + e.Message);
 				Tint = null;
 			}
+			try
+			{
+				var geo = folder.GetTexture("tint_geometry");
+				if (Geometry != null) UnityEngine.Object.Destroy(Geometry);
+				Geometry = geo == null || IsFlat(geo) ? null : SanGamedata.TgaToTexture(geo, true, false, northUp: true);
+				if (Geometry != null) { Geometry.wrapMode = TextureWrapMode.Clamp; Geometry.name = "SanctuaryGeometry"; }
+			}
+			catch (Exception e)
+			{
+				Debug.LogWarning("Sanctuary tint_geometry not shown: " + e.Message);
+				Geometry = null;
+			}
 			Apply();
+		}
+
+		/// True when tint_geometry changes nothing (neutral normal, no holes):
+		/// most maps ship it flat, so the editor skips the texture.
+		static bool IsFlat(SanTga t)
+		{
+			var p = t.Pixels; // BGRA
+			for (int i = 0; i < p.Length; i += 4)
+				if (p[i] < 128 || Math.Abs(p[i + 1] - 127.5f) > 1 || Math.Abs(p[i + 2] - 127.5f) > 1) return false;
+			return true;
 		}
 
 		/// Tint painted since load or the last save.
@@ -113,6 +142,8 @@ namespace Sanctuary
 			Shader.SetGlobalFloat("_SanMaskFull", MaskFull ? 1f : 0f);
 			Shader.SetGlobalFloat("_SanHeightBlend", HeightBlend ? 1f : 0f);
 			Shader.SetGlobalFloat("_SanHeightTransition", heightTransition);
+			Shader.SetGlobalTexture("_SanGeo", Geometry != null ? (Texture)Geometry : Texture2D.normalTexture);
+			Shader.SetGlobalFloat("_SanGeoOn", GeometryOn && Geometry != null ? 1f : 0f);
 		}
 
 		static void ReadArgs()
@@ -125,6 +156,7 @@ namespace Sanctuary
 				if (a[i] == "-maskfull") MaskFull = v != "0";
 				if (a[i] == "-notint") TintOn = false;
 				if (a[i] == "-noheightblend") HeightBlend = false;
+				if (a[i] == "-nogeometry") GeometryOn = false;
 			}
 		}
 	}

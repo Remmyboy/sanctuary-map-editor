@@ -105,6 +105,8 @@ public partial class MapLuaParser : MonoBehaviour
 		if (saveAs != null) { AppMenu.SaveSanctuaryMapTo(saveAs); yield return null; while (SavingMapProcess) yield return null; }
 		if (menuSave) { SaveMap(); yield return null; while (SavingMapProcess) yield return null; }
 		for (int i = 1; i < Args.Length - 1; i++)
+			if (Args[i] == "-uidump") Sanctuary.SanctuaryUiTour.Dump(Args[i + 1]);
+		for (int i = 1; i < Args.Length - 1; i++)
 			if (Args[i] == "-uitour")
 				yield return StartCoroutine(Sanctuary.SanctuaryUiTour.Run(Args[i + 1]));
 		if (shot != null)

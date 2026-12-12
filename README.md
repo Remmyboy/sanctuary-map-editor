@@ -36,6 +36,9 @@ kept. To uninstall, delete the folder.
 
 ## Using it
 
+The full guide, with controls and every tool, is in
+[docs/user-guide.md](docs/user-guide.md). In short:
+
 - **Open a map:** **File > Open**, then pick a map's `.sanmap` file. The
   game's maps are in its install folder under `engine\Sanctuary_Data\Maps`.
 - **Make a map:** **File > New Map** makes a blank map in the game's Maps
@@ -58,7 +61,7 @@ What you can edit:
   - **Delete** removes the selected markers.
 - **Playable area:** Map tab > Areas. Type the edges, or drag a rectangle on
   the map.
-- **Props:** the **Props** button at the top of the window.
+- **Props:** the **Props** icon on the left rail.
   - **Paint** and **Erase** work inside the brush circle. `[` and `]` resize
     it.
   - **Select** picks one prop to move, turn, scale, drop to the ground or
@@ -66,7 +69,7 @@ What you can edit:
 - **Heightmap import and export:** Terrain tab. 16-bit PNG (the same layout
   as the game's own editor uses), raw or r16.
 
-The buttons beside **Props** at the top of the window:
+The buttons at the top right of the window:
 
 - **Pathing:** shows in red where ground units can't go: anywhere steeper
   than 30 degrees, by the game's own rule. It updates when a terrain brush

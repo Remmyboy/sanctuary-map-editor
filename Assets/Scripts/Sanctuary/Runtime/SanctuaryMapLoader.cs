@@ -133,6 +133,7 @@ namespace Sanctuary
 			Clear();
 			Folder = folder;
 			Size = res - 1;
+			SanctuaryShell.MarkSaved();
 
 			parser.FolderName = folder.FolderName;
 			parser.ScenarioFileName = folder.FolderName;

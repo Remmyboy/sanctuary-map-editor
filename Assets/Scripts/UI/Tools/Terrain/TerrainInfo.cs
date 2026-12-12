@@ -175,6 +175,7 @@ namespace EditMap
 		{
 			Invert = Input.GetKey(KeyCode.LeftAlt);
 			Smooth = Input.GetKey(KeyCode.LeftShift);
+			KeepHeightsInOrder();
 
 			if (CurrentPage != 0)
 				return;
@@ -261,17 +262,17 @@ namespace EditMap
 							}
 						}
 
-						if (Input.GetMouseButton(0))
+						if (Input.GetMouseButtonDown(0))
 						{
 							BrushTarget.SetValue(CameraControler.GetLastScmHeight());
 							UpdateMenu(true);
 						}
-						else if (Input.GetMouseButton(1))
+						else if (Input.GetMouseButtonDown(1))
 						{
 							BrushMini.SetValue(CameraControler.GetLastScmHeight());
 							UpdateMenu(true);
 						}
-						else if (Input.GetMouseButton(2))
+						else if (Input.GetMouseButtonDown(2))
 						{
 							BrushMax.SetValue(CameraControler.GetLastScmHeight());
 							UpdateMenu(true);
@@ -399,6 +400,37 @@ namespace EditMap
 			if (BrushTarget.value > MapTop) BrushTarget.SetValue(MapTop);
 			NormalizedMin = 0;
 			NormalizedMax = 1;
+			lastTarget = float.NaN;
+		}
+
+		/// Keeps min <= target <= max, so the range can't silently stop the
+		/// Standard brush (Standard moves towards the target, clamped to
+		/// min..max: a stray Ctrl+middle-click that set max below the target
+		/// used to leave it doing nothing). A new target widens the range to
+		/// take it in; a new min or max pulls the target inside, where it shows.
+		float lastTarget = float.NaN, lastMin = float.NaN, lastMax = float.NaN;
+		void KeepHeightsInOrder()
+		{
+			if (BrushTarget == null || BrushMini == null || BrushMax == null) return;
+			float t = BrushTarget.value, mn = BrushMini.value, mx = BrushMax.value;
+			if (float.IsNaN(lastTarget)) { lastTarget = t; lastMin = mn; lastMax = mx; }
+			bool changed = false;
+			if (t != lastTarget)
+			{
+				if (t < mn) { mn = t; changed = true; }
+				if (t > mx) { mx = t; changed = true; }
+			}
+			else if (mn != lastMin || mx != lastMax)
+			{
+				if (mn > mx) { if (mn != lastMin) mx = mn; else mn = mx; changed = true; }
+				if (t < mn || t > mx) { t = Mathf.Clamp(t, mn, mx); BrushTarget.SetValue(t); }
+			}
+			if (changed) { BrushMini.SetValue(mn); BrushMax.SetValue(mx); }
+			if (changed || t != lastTarget || mn != lastMin || mx != lastMax)
+			{
+				lastTarget = t; lastMin = mn; lastMax = mx;
+				UpdateMenu(true);
+			}
 		}
 
 		int LastRotation = 0;

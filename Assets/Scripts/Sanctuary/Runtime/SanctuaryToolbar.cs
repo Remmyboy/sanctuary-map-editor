@@ -28,8 +28,9 @@ namespace Sanctuary
 		static SanctuaryToolbar current;
 		enum Win { None, Lighting, Tint, Masks, Decals, Presets, Detail }
 		Win open;
-		Rect window = new Rect(Screen.width - 400, 34, 380, 560);
-		static Rect Bar => new Rect(Screen.width / 2f + 80, 3, 506, 22);
+		Rect window = new Rect(Screen.width - 400, 46, 380, 560);
+		// the right end of the top bar (the classic UI: right of centre, clear of the cursor readout)
+		static Rect Bar => SanctuaryRestyle.Enabled ? new Rect(Screen.width - 556, 5, 548, 24) : new Rect(Screen.width / 2f + 80, 3, 506, 22);
 		bool overUi;
 
 		public static void Ensure()
@@ -37,7 +38,12 @@ namespace Sanctuary
 			if (current == null) current = new GameObject("SanctuaryToolbar").AddComponent<SanctuaryToolbar>();
 			current.fieldText.Clear();
 			current.tintDirtyAtLoad = false;
-			if (SanctuaryPathability.Shown) SanctuaryPathability.Show(true);
+			if (SanctuaryPathability.Shown) SanctuaryPathability.Recompute();
+			// For screenshots: -overlay pathing|build
+			var args = System.Environment.GetCommandLineArgs();
+			for (int i = 0; i < args.Length - 1; i++)
+				if (args[i] == "-overlay")
+					SanctuaryPathability.SetMode(args[i + 1] == "build" ? SanctuaryPathability.OverlayMode.Build : SanctuaryPathability.OverlayMode.Pathing);
 		}
 
 		bool tintDirtyAtLoad;
@@ -51,12 +57,17 @@ namespace Sanctuary
 		void OnGUI()
 		{
 			if (!SanctuaryMapLoader.IsActive) return;
+			GUI.skin = SanctuaryTheme.Skin;
 			GUILayout.BeginArea(Bar);
 			GUILayout.BeginHorizontal();
+			GUILayout.FlexibleSpace();
 			// Narrow enough to clear the cursor readout at the top right.
-			bool path = GUILayout.Toggle(SanctuaryPathability.Shown, "Pathing", "Button", GUILayout.Width(60));
-			if (path != SanctuaryPathability.Shown) SanctuaryPathability.Show(path);
-			bool points = GUILayout.Toggle(SanctuaryBeacons.Shown, "Points", "Button", GUILayout.Width(48));
+			// Cycles Off -> Pathing -> Build.
+			var mode = SanctuaryPathability.Mode;
+			string label = mode == SanctuaryPathability.OverlayMode.Build ? "Build" : "Pathing";
+			if (GUILayout.Toggle(mode != SanctuaryPathability.OverlayMode.Off, new GUIContent(label, "Overlay: pathing (red = ground units can't go), then build (green = structures fit), then off"), Pill, PillWidth(label, 60)) != (mode != SanctuaryPathability.OverlayMode.Off))
+				SanctuaryPathability.Cycle();
+			bool points = GUILayout.Toggle(SanctuaryBeacons.Shown, "Points", Pill, PillWidth("Points", 48));
 			if (points != SanctuaryBeacons.Shown) SanctuaryBeacons.Show(points);
 			Tab(Win.Lighting, "Light/water", 80);
 			Tab(Win.Tint, "Tint" + (SanctuaryTerrainLook.TintDirty ? "*" : ""), 44);
@@ -70,7 +81,8 @@ namespace Sanctuary
 			if (open != Win.None)
 			{
 				window.x = Mathf.Clamp(window.x, 0, Screen.width - window.width);
-				window.y = Mathf.Clamp(window.y, 0, Screen.height - 40);
+				window.y = Mathf.Clamp(window.y, SanctuaryTheme.TopBar, Screen.height - 40);
+				SanctuaryTheme.WindowShadow(window);
 				window = GUI.Window(0x5A9E, window, Draw, open == Win.Lighting ? "Lighting and water"
 					: open == Win.Presets ? "Texture presets" : open == Win.Detail ? "Terrain detail" : open.ToString());
 			}
@@ -78,15 +90,20 @@ namespace Sanctuary
 
 		void Tab(Win w, string label, float width)
 		{
-			bool on = GUILayout.Toggle(open == w, label, "Button", GUILayout.Width(width));
+			bool on = GUILayout.Toggle(open == w, label, Pill, PillWidth(label, width));
 			if (on && open != w) { open = w; scroll = Vector2.zero; if (w == Win.Presets) presets = null; if (w == Win.Detail) detailCoverage = -1; }
 			else if (!on && open == w) open = Win.None;
 		}
 
 		Vector2 scroll;
 
+		static GUIStyle Pill => SanctuaryRestyle.Enabled ? SanctuaryTheme.Style("pill") : GUI.skin.button;
+		static GUILayoutOption PillWidth(string label, float classic)
+			=> SanctuaryRestyle.Enabled ? GUILayout.Width(Pill.CalcSize(new GUIContent(label)).x) : GUILayout.Width(classic);
+
 		void Draw(int id)
 		{
+			if (SanctuaryTheme.CloseButton(window)) { open = Win.None; return; }
 			switch (open)
 			{
 				case Win.Lighting: DrawLighting(); break;
@@ -205,8 +222,7 @@ namespace Sanctuary
 			else if (overUi)
 			{
 				overUi = false;
-				var es = UnityEngine.EventSystems.EventSystem.current;
-				edit.MauseOnGameplay = es == null || !es.IsPointerOverGameObject();
+				edit.MauseOnGameplay = SanctuaryPointer.OverMap();
 			}
 
 			// Pathability follows terrain edits: recomputed when a stroke ends.

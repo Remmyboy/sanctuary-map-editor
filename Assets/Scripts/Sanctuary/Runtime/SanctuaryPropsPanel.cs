@@ -25,7 +25,7 @@ namespace Sanctuary
 		string group, brushType;
 		SortedDictionary<string, List<string>> catalog;
 		Vector2 scroll;
-		Rect window = new Rect(320, 70, 380, 640);
+		Rect window = new Rect(SanctuaryTheme.Rail + SanctuaryTheme.Inspector + 16, 50, 380, 640);
 		readonly System.Random rng = new System.Random();
 		float nextStroke;
 		bool overUi;
@@ -47,6 +47,26 @@ namespace Sanctuary
 			if (current == null) current = new GameObject("SanctuaryPropsPanel").AddComponent<SanctuaryPropsPanel>();
 		}
 
+		public static bool IsOpen => current != null && current.open;
+
+		/// Opens or closes the window (the rail's Props button).
+		public static void Toggle()
+		{
+			if (current == null || !SanctuaryMapLoader.IsActive) return;
+			current.SetOpen(!current.open);
+		}
+
+		void SetOpen(bool on)
+		{
+			open = on;
+			if (open && catalog == null)
+			{
+				catalog = SanctuaryProps.Catalog();
+				group = catalog.Keys.FirstOrDefault();
+			}
+			if (!open) { mode = Mode.Off; Deselect(); }
+		}
+
 		public static void Close()
 		{
 			if (current != null) { current.open = false; current.mode = Mode.Off; current.Deselect(); }
@@ -55,48 +75,44 @@ namespace Sanctuary
 		void OnGUI()
 		{
 			if (!SanctuaryMapLoader.IsActive) return;
-			if (GUI.Button(Opener, $"Props ({SanctuaryProps.Count:n0})" + (SanctuaryProps.Dirty ? " *" : "")))
-			{
-				open = !open;
-				if (open && catalog == null)
-				{
-					catalog = SanctuaryProps.Catalog();
-					group = catalog.Keys.FirstOrDefault();
-				}
-				if (!open) { mode = Mode.Off; Deselect(); }
-			}
-			if (open) window = GUI.Window(0x5A9D, window, Draw, "Props");
+			GUI.skin = SanctuaryTheme.Skin;
+			if (!SanctuaryRestyle.Enabled && GUI.Button(Opener, $"Props ({SanctuaryProps.Count:n0})" + (SanctuaryProps.Dirty ? " *" : "")))
+				SetOpen(!open);
+			if (!open) return;
+			window.x = Mathf.Clamp(window.x, 0, Screen.width - window.width);
+			window.y = Mathf.Clamp(window.y, SanctuaryTheme.TopBar, Screen.height - 60);
+			SanctuaryTheme.WindowShadow(window);
+			window = GUI.Window(0x5A9D, window, Draw, $"Props  <color=#6B727C>{SanctuaryProps.Count:n0}{(SanctuaryProps.Dirty ? " · unsaved" : "")}</color>");
 		}
 
 		void Draw(int id)
 		{
-			SanctuaryProps.Visible = GUILayout.Toggle(SanctuaryProps.Visible, "Show props");
-			GUILayout.BeginHorizontal();
-			foreach (Mode m in Enum.GetValues(typeof(Mode)))
-				if (GUILayout.Toggle(mode == m, m.ToString(), "Button") && mode != m)
-				{
-					mode = m;
-					if (m != Mode.Select) Deselect();
-				}
-			GUILayout.EndHorizontal();
-
-			if (mode == Mode.Select) { DrawSelected(); GUI.DragWindow(); return; }
-
-			GUILayout.Label($"Brush radius {radius:0} m   ([ and ] change it)");
-			radius = GUILayout.HorizontalSlider(radius, 1f, 150f);
-			if (mode != Mode.Erase)
+			if (SanctuaryTheme.CloseButton(window)) { SetOpen(false); return; }
+			SanctuaryProps.Visible = GUILayout.Toggle(SanctuaryProps.Visible, "Show props on the map");
+			GUILayout.Space(4);
+			var modes = (Mode[])Enum.GetValues(typeof(Mode));
+			int mi = SanctuaryTheme.Segmented(Array.IndexOf(modes, mode), modes.Select(m => m.ToString()).ToArray());
+			if (modes[mi] != mode)
 			{
-				GUILayout.Label($"Props per stroke {count}");
-				count = Mathf.RoundToInt(GUILayout.HorizontalSlider(count, 1f, 40f));
+				mode = modes[mi];
+				if (mode != Mode.Select) Deselect();
+				if (mode != Mode.Off) TakeOverMouse();
 			}
-			else eraseOnlyBrushType = GUILayout.Toggle(eraseOnlyBrushType, "Erase only the type picked below");
 
-			GUILayout.Space(6);
-			GUILayout.BeginHorizontal();
-			foreach (var g in catalog.Keys)
-				if (GUILayout.Toggle(g == group, g.Replace('_', ' '), "Button")) group = g;
-			GUILayout.EndHorizontal();
-			scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(330));
+			if (mode == Mode.Select) { SanctuaryTheme.Divider(); DrawSelected(); GUI.DragWindow(); return; }
+
+			SanctuaryTheme.Heading("Brush");
+			radius = SanctuaryTheme.Slider("Radius", radius, 1f, 150f, "0' m'");
+			if (mode != Mode.Erase) count = Mathf.RoundToInt(SanctuaryTheme.Slider("Per stroke", count, 1f, 40f, "0"));
+			else eraseOnlyBrushType = GUILayout.Toggle(eraseOnlyBrushType, "Erase only the type picked below");
+			GUILayout.Label("[ and ] change the radius.", SanctuaryTheme.Style("caption"));
+
+			SanctuaryTheme.Heading("Prop");
+			var groups = catalog.Keys.ToArray();
+			int gi = SanctuaryTheme.Chips(Array.IndexOf(groups, group), groups.Select(k => k.Replace('_', ' ')).ToArray(), window.width - 40);
+			if (gi >= 0 && gi < groups.Length) group = groups[gi];
+			GUILayout.Space(4);
+			scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(300));
 			if (group != null && catalog.TryGetValue(group, out var list))
 				foreach (var bp in list)
 				{
@@ -104,8 +120,9 @@ namespace Sanctuary
 					if (GUILayout.Toggle(bp == brushType, name, "Button")) brushType = bp;
 				}
 			GUILayout.EndScrollView();
-			GUILayout.Label(brushType == null ? "Pick a prop to paint." : "Picked: " + System.IO.Path.GetFileNameWithoutExtension(brushType));
-			GUILayout.Label("Click or drag on the map. Ctrl+Z undoes a stroke. Saving writes props only if they changed.");
+			SanctuaryTheme.Divider(4);
+			GUILayout.Label(brushType == null ? "Pick a prop to paint." : "Painting " + System.IO.Path.GetFileNameWithoutExtension(brushType), SanctuaryTheme.Style("caption"));
+			GUILayout.Label("Click or drag on the map. Ctrl+Z undoes a stroke.", SanctuaryTheme.Style("caption"));
 			GUI.DragWindow();
 		}
 
@@ -137,10 +154,31 @@ namespace Sanctuary
 			GUILayout.Label("Drag the prop to move it (it stays on the ground). Ctrl+Z undoes.");
 		}
 
+		/// True while Paint, Erase or Select is on: the editor's own map tools
+		/// (area drawing and the like) leave the mouse alone.
+		public static bool ToolActive => current != null && current.open && current.mode != Mode.Off;
+
+		int toolCategory = -1;
+
+		/// The terrain and texture brushes act on every click over the map, so
+		/// a props tool moves the editor to the Map tab (which has none);
+		/// picking Terrain, Textures or Markers afterwards turns it off again.
+		void TakeOverMouse()
+		{
+			var edit = MapLuaParser.Current?.EditMenu;
+			if (edit == null) return;
+			if (edit.GetCategoryId() != 0) edit.ButtonFunction("Map");
+			toolCategory = edit.GetCategoryId();
+		}
+
 		void Update()
 		{
 			var edit = MapLuaParser.Current?.EditMenu;
 			if (edit == null || !SanctuaryMapLoader.IsActive) { HideRings(); return; }
+			if (open && mode != Mode.Off && toolCategory >= 0 && edit.GetCategoryId() != toolCategory)
+			{
+				mode = Mode.Off; Deselect(); toolCategory = -1;
+			}
 			if (brushRing == null)
 			{
 				brushRing = new SanctuaryOutline("props brush", new Color(1f, 0.85f, 0.3f, 0.9f));
@@ -155,8 +193,7 @@ namespace Sanctuary
 			else if (overUi)
 			{
 				overUi = false;
-				var es = UnityEngine.EventSystems.EventSystem.current;
-				edit.MauseOnGameplay = es == null || !es.IsPointerOverGameObject();
+				edit.MauseOnGameplay = SanctuaryPointer.OverMap();
 			}
 
 			if (selProp != null && SanctuaryProps.Contains(selType, selProp)) selRing.Circle((float)selProp.Position.X, (float)selProp.Position.Z, Mathf.Max(2f, (float)selProp.Scale.Y * 2f));

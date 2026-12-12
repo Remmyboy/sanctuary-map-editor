@@ -167,6 +167,8 @@
             // at D3D11's 16, so they borrow the stratum array's.
             UNITY_DECLARE_TEX2D_NOSAMPLER(_SanTint);
             UNITY_DECLARE_TEX2D_NOSAMPLER(_SanPath);
+            UNITY_DECLARE_TEX2D_NOSAMPLER(_SanGeo);
+            float _SanGeoOn;
             float _SanTintOn;
             float _SanTintGamma;
             float _SanMaskFull;
@@ -460,11 +462,15 @@
                     float4 tint = UNITY_SAMPLE_TEX2D_SAMPLER(_SanTint, _StratumAlbedoArray, saturate(position.xy));
                     albedo.rgb *= pow(max(tint.rgb * 2, 0.0001), _SanTintGamma);
                 }
-                // Pathability overlay: red where ground units can't go.
+                // Overlays: 1 pathing (red where ground units can't go),
+                // 2 build (green where structures fit, red where not).
                 if (_SanPathOn > 0.5)
                 {
                     float blocked = UNITY_SAMPLE_TEX2D_SAMPLER(_SanPath, _StratumAlbedoArray, saturate(position.xy)).r;
-                    albedo.rgb = lerp(albedo.rgb, float3(0.9, 0.1, 0.1), blocked * 0.55);
+                    if (_SanPathOn > 1.5)
+                        albedo.rgb = lerp(albedo.rgb, blocked > 0.5 ? float3(0.9, 0.1, 0.1) : float3(0.1, 0.85, 0.2), blocked > 0.5 ? 0.35 : 0.45);
+                    else
+                        albedo.rgb = lerp(albedo.rgb, float3(0.9, 0.1, 0.1), blocked * 0.55);
                 }
 
                 return albedo;
@@ -1244,6 +1250,20 @@
                     o.Alpha = albedo.a; // for specularity
 
                     float3 normal = TangentToWorldSpace(inV, TerrainNormalsXP(inV).xyz);
+                    // Sanctuary's tint_geometry, as RTS/TerrainLit uses it:
+                    // blue is the terrain's alpha (clip below 0.5 = hole); red
+                    // and green a normal tint in the terrain's tangent frame
+                    // (east, north), whiteout-blended over the normal. Done in
+                    // world space here, exact on flat ground.
+                    if (_SanGeoOn > 0.5)
+                    {
+                        float4 geo = UNITY_SAMPLE_TEX2D_SAMPLER(_SanGeo, _StratumAlbedoArray, saturate(position.xy));
+                        clip(geo.b - 0.5);
+                        float2 t = geo.rg * 2 - 1;
+                        float tz = sqrt(saturate(1 - dot(t, t)));
+                        float3 n = normalize(normal);
+                        normal = float3(n.x + t.x * n.y, n.y * tz, n.z + t.y * n.y);
+                    }
                     o.wNormal = normalize(normal);
 
                     o.WaterDepth = tex2D(UtilitySamplerC, position.xy).g;

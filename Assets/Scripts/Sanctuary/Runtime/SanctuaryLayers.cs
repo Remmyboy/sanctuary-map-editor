@@ -271,8 +271,7 @@ namespace Sanctuary
 			else if (overWindow)
 			{
 				overWindow = false;
-				var es = UnityEngine.EventSystems.EventSystem.current;
-				edit.MauseOnGameplay = es == null || !es.IsPointerOverGameObject();
+				edit.MauseOnGameplay = SanctuaryPointer.OverMap();
 			}
 		}
 
@@ -285,6 +284,8 @@ namespace Sanctuary
 		void OnGUI()
 		{
 			GUI.depth = -100;
+			GUI.skin = SanctuaryTheme.Skin;
+			SanctuaryTheme.WindowShadow(window);
 			window = GUI.Window(0x5A9C, window, Draw, $"Layer {(layer == 0 ? "Lower (base)" : layer.ToString())} texture");
 		}
 

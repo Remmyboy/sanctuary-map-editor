@@ -92,6 +92,41 @@ namespace Sanctuary
 			Debug.Log($"Sanctuary UI tour: {Problems.Count} problems, written to {dir}");
 		}
 
+		/// -uidump <file>: every canvas's hierarchy, shown or not, with each
+		/// object's rect, components, text and image, to restyle it from code.
+		public static void Dump(string file)
+		{
+			using (var w = new StreamWriter(file))
+				foreach (var c in Resources.FindObjectsOfTypeAll<Canvas>())
+				{
+					if (c.gameObject.scene.name == null || c.transform.parent != null && c.transform.parent.GetComponentInParent<Canvas>(true) != null) continue;
+					DumpNode(w, c.transform, 0);
+				}
+		}
+
+		static void DumpNode(StreamWriter w, Transform t, int depth)
+		{
+			var sb = new StringBuilder(new string(' ', depth * 2));
+			sb.Append(t.gameObject.activeSelf ? "" : "(off) ").Append(t.name);
+			if (t is RectTransform r)
+				sb.Append($" [{r.anchorMin.x:0.##},{r.anchorMin.y:0.##}-{r.anchorMax.x:0.##},{r.anchorMax.y:0.##} pos {r.anchoredPosition.x:0},{r.anchoredPosition.y:0} size {r.sizeDelta.x:0},{r.sizeDelta.y:0} piv {r.pivot.x:0.#},{r.pivot.y:0.#}]");
+			foreach (var comp in t.GetComponents<Component>())
+			{
+				if (comp == null || comp is RectTransform || comp is CanvasRenderer) continue;
+				sb.Append(' ').Append(comp.GetType().Name);
+				if (comp is Text tx) sb.Append($"(\"{tx.text.Replace("\n", "\\n")}\" {tx.fontSize}px {tx.font?.name} #{ColorUtility.ToHtmlStringRGBA(tx.color)})");
+				else if (comp is Image im) sb.Append($"({im.sprite?.name} #{ColorUtility.ToHtmlStringRGBA(im.color)} {im.type})");
+				else if (comp is RawImage ri) sb.Append($"(#{ColorUtility.ToHtmlStringRGBA(ri.color)})");
+				else if (comp is LayoutGroup lg) sb.Append($"(pad {lg.padding.left},{lg.padding.right},{lg.padding.top},{lg.padding.bottom}{(lg is HorizontalOrVerticalLayoutGroup hv ? " sp " + hv.spacing : "")})");
+				else if (comp is LayoutElement le) sb.Append($"(min {le.minWidth},{le.minHeight} pref {le.preferredWidth},{le.preferredHeight} flex {le.flexibleWidth},{le.flexibleHeight})");
+				else if (comp is Selectable se) sb.Append($"({se.transition} n#{ColorUtility.ToHtmlStringRGBA(se.colors.normalColor)} h#{ColorUtility.ToHtmlStringRGBA(se.colors.highlightedColor)} p#{ColorUtility.ToHtmlStringRGBA(se.colors.pressedColor)} s#{ColorUtility.ToHtmlStringRGBA(se.colors.selectedColor)})");
+				else if (comp is Canvas cv) sb.Append($"({cv.renderMode} order {cv.sortingOrder})");
+				else if (comp is CanvasScaler cs) sb.Append($"({cs.uiScaleMode} ref {cs.referenceResolution} match {cs.matchWidthOrHeight} scale {cs.scaleFactor})");
+			}
+			w.WriteLine(sb.ToString());
+			foreach (Transform ch in t) DumpNode(w, ch, depth + 1);
+		}
+
 		static IEnumerator PressAll(Transform panel, string dir, string tab)
 		{
 			// Pressing a sub-tab shows new buttons: keep going until nothing

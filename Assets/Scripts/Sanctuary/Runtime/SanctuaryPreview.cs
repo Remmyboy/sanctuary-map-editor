@@ -1,7 +1,7 @@
 // preview.png for a Sanctuary map: what the lobby shows (LobbyManager reads
 // <map folder>/preview.png and nothing else). Like the developers' own: a
 // top-down view of the playable area, north up, with a numbered badge on each
-// army's spawn.
+// army's spawn (SanPreviewMarks), plus a mark on each alloy spot.
 using System;
 using System.IO;
 using Sanctuary.MapFormat;
@@ -13,28 +13,6 @@ namespace Sanctuary
 	{
 		/// The shipped maps' previews are 400 px; converted ones 512.
 		public const int DefaultSize = 400;
-
-		/// Badge colours by slot, read off the developers' previews at their
-		/// spawn positions (Tools~/sample-badges.ps1 on The Forge, Two Step
-		/// Shuffle and White Desert; brightest sample of each).
-		static readonly Color32[] SlotColor =
-		{
-			new Color32(76, 150, 118, 255),  // 1 green
-			new Color32(167, 22, 22, 255),   // 2 red
-			new Color32(244, 228, 165, 255), // 3 cream
-			new Color32(47, 91, 146, 255),   // 4 blue
-			new Color32(248, 168, 0, 255),   // 5 orange
-			new Color32(73, 124, 170, 255),  // 6 light blue
-			new Color32(178, 168, 178, 255), // 7 lilac
-			new Color32(196, 196, 196, 255), // 8 grey-white
-		};
-
-		// 3x5 digits, row-major from the top.
-		static readonly string[] Digit35 =
-		{
-			"111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
-			"111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111",
-		};
 
 		/// Renders and writes the preview. Returns the path written.
 		public static string Write(SanMapFolder folder, int size = 0) =>
@@ -71,17 +49,39 @@ namespace Sanctuary
 			const int ss = 2;
 			var tex = ScmapEditor.Current.PreviewRenderer.RenderPreviewOrtho(center, side / 10f, size * ss, size * ss, top, sum / n);
 			var px = Downsample(tex.GetPixels32(), size * ss, ss);
+			// marks drawn top-down in floats (SanPreviewMarks, shared with the
+			// generator); texture row 0 is the bottom (south) edge
+			var buf = new float[size * size * 3];
+			for (int y = 0; y < size; y++)
+				for (int x = 0; x < size; x++)
+				{
+					var c = px[(size - 1 - y) * size + x]; int o = (y * size + x) * 3;
+					buf[o] = c.r; buf[o + 1] = c.g; buf[o + 2] = c.b;
+				}
+			double left = cx - side / 2, topZ = cz + side / 2;
+			(double x, double y) Px(SanVec3 p) => ((p.X - left) / side * size, (topZ - p.Z) / side * size);
+			var alloys = new System.Collections.Generic.List<(double x, double y)>();
+			var spawns = new System.Collections.Generic.List<(double x, double y)>();
+			foreach (var type in m.MarkerTypes)
+				if (m.IsResourceMarkerType(type))
+					foreach (var kv in m.GetMarkers(type)) alloys.Add(Px(kv.Value.Position));
+			foreach (var army in m.ArmyNames) { var sp = m.FindSpawn(army); if (sp != null) spawns.Add(Px(sp.Position)); }
+			SanPreviewMarks.Alloys(buf, size, alloys, spawns);
 			int i = 0;
 			foreach (var army in m.ArmyNames)
 			{
 				var spawn = m.FindSpawn(army);
 				if (spawn == null) continue;
-				// Texture row 0 is the bottom (south) edge.
-				int x = (int)Math.Round((spawn.Position.X - (cx - side / 2)) / side * size);
-				int y = (int)Math.Round((spawn.Position.Z - (cz - side / 2)) / side * size);
-				DrawBadge(px, size, x, y, i);
+				var q = Px(spawn.Position);
+				SanPreviewMarks.Badge(buf, size, q.x, q.y, i);
 				i++;
 			}
+			for (int y = 0; y < size; y++)
+				for (int x = 0; x < size; x++)
+				{
+					int o = (y * size + x) * 3;
+					px[(size - 1 - y) * size + x] = new Color32(B(buf[o]), B(buf[o + 1]), B(buf[o + 2]), 255);
+				}
 
 			var rgb = new Texture2D(size, size, TextureFormat.RGB24, false);
 			rgb.SetPixels32(px);
@@ -133,44 +133,6 @@ namespace Sanctuary
 			return DefaultSize;
 		}
 
-		/// A disc in the slot colour with a darkened rim and the slot number,
-		/// about 3.5% of the preview across, as on the developers' previews.
-		static void DrawBadge(Color32[] px, int res, int cx, int cy, int slot)
-		{
-			int r = Math.Max(5, (int)Math.Round(res * 0.035));
-			int s = Math.Max(1, r / 4);
-			Color32 c = SlotColor[slot % SlotColor.Length];
-			for (int dy = -r - 1; dy <= r + 1; dy++)
-				for (int dx = -r - 1; dx <= r + 1; dx++)
-				{
-					int x = cx + dx, y = cy + dy;
-					if (x < 0 || y < 0 || x >= res || y >= res) continue;
-					int d2 = dx * dx + dy * dy;
-					if (d2 > (r + 1) * (r + 1)) continue;
-					int o = y * res + x;
-					if (d2 > r * r) { var p = px[o]; px[o] = new Color32((byte)(p.r / 3), (byte)(p.g / 3), (byte)(p.b / 3), 255); }
-					else px[o] = c;
-				}
-
-			string t = (slot + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-			int gw = 3 * s, gap = s, total = t.Length * gw + (t.Length - 1) * gap;
-			int x0 = cx - total / 2, yTop = cy + 5 * s / 2;
-			var ink = new Color32(20, 20, 26, 255);
-			for (int k = 0; k < t.Length; k++)
-			{
-				string g = Digit35[t[k] - '0'];
-				for (int gy = 0; gy < 5; gy++)
-					for (int gx = 0; gx < 3; gx++)
-					{
-						if (g[gy * 3 + gx] != '1') continue;
-						for (int py = 0; py < s; py++)
-							for (int qx = 0; qx < s; qx++)
-							{
-								int x = x0 + k * (gw + gap) + gx * s + qx, y = yTop - gy * s - py;
-								if (x >= 0 && y >= 0 && x < res && y < res) px[y * res + x] = ink;
-							}
-					}
-			}
-		}
+		static byte B(float v) => (byte)Math.Max(0, Math.Min(255, Math.Round(v)));
 	}
 }

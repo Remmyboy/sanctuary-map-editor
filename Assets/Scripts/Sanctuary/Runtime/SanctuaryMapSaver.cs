@@ -85,6 +85,7 @@ namespace Sanctuary
 				report.SavedTo = folder.Directory;
 				SanctuaryProps.MarkSaved();
 				SanctuaryTerrainLook.MarkTintSaved();
+				SanctuaryShell.MarkSaved();
 				report.Problems = folder.Validate();
 			}
 			catch (Exception e)
