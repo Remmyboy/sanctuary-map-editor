@@ -147,8 +147,9 @@ of each biome comes from the shipped maps on the player's machine at
 generation time.
 
 The facts below were learned by reading the game's code (the TrebuchetTeam
-repository, not public) and are used as **numbers and rules only**. Each
-needs the dev team's OK before this branch is shared outside the team:
+repository, not public) and are used as **numbers and rules only**. The
+game's team OK'd reading their code for this and sharing the result
+(December 2026); this table records what came from where:
 
 | Fact used | Where in the generator | Learned from (game repo) |
 |---|---|---|
