@@ -107,6 +107,8 @@ namespace Sanctuary
 			catch (Exception e) { Debug.LogWarning("MapGen: couldn't clear old rolls: " + e.Message); }
 		}
 
+		void Awake() => SanctuaryPointer.Register(g => (open && window.Contains(g)) || (!(SanctuaryRestyle.Enabled && SanctuaryMapLoader.IsActive) && Opener.Contains(g)));
+
 		void Start()
 		{
 			ClearOldRolls();

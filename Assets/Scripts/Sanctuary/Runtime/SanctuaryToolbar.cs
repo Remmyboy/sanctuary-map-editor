@@ -209,6 +209,8 @@ namespace Sanctuary
 			if (detailStatus.Length > 0) GUILayout.Label(detailStatus);
 		}
 
+		void Awake() => SanctuaryPointer.Register(g => SanctuaryMapLoader.IsActive && (Bar.Contains(g) || (open != Win.None && window.Contains(g))));
+
 		void Update()
 		{
 			var edit = MapLuaParser.Current?.EditMenu;

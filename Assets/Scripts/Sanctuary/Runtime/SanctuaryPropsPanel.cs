@@ -171,6 +171,8 @@ namespace Sanctuary
 			toolCategory = edit.GetCategoryId();
 		}
 
+		void Awake() => SanctuaryPointer.Register(g => SanctuaryMapLoader.IsActive && ((open && window.Contains(g)) || (!SanctuaryRestyle.Enabled && Opener.Contains(g))));
+
 		void Update()
 		{
 			var edit = MapLuaParser.Current?.EditMenu;
@@ -188,7 +190,7 @@ namespace Sanctuary
 			// IMGUI windows are invisible to the editor's pointer events.
 			var mouse = Input.mousePosition;
 			var gui = new Vector2(mouse.x, Screen.height - mouse.y);
-			bool inside = (open && window.Contains(gui)) || Opener.Contains(gui);
+			bool inside = (open && window.Contains(gui)) || (!SanctuaryRestyle.Enabled && Opener.Contains(gui));
 			if (inside) { edit.MauseOnGameplay = false; overUi = true; }
 			else if (overUi)
 			{

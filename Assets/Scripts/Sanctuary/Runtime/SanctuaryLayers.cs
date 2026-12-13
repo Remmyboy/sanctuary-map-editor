@@ -258,6 +258,8 @@ namespace Sanctuary
 
 		bool overWindow;
 
+		void Awake() => SanctuaryPointer.Register(g => this != null && isActiveAndEnabled && window.Contains(g));
+
 		/// The editor learns the mouse is over its 3D view from UI pointer
 		/// events, which IMGUI windows do not take part in: without this a
 		/// click in the picker would also paint the terrain underneath.
