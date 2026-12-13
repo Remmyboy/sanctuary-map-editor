@@ -172,7 +172,7 @@ Pathing now also blocks water and ground outside `PlayableArea`, and Build
 shows where structures fit (9°, dry, inside the playable area).
 
 The editor also draws `tint_geometry` now (`SanctuaryTerrainLook.cs`,
-`FaTerrainShader.shader`, `-nogeometry` to turn it off): its red/green normal
+`SanctuaryTerrain.shader`, `-nogeometry` to turn it off): its red/green normal
 tint over the terrain normal, and holes where blue is under 0.5. On the
 installed maps, only The_Forge, There_Is_Time, Two_Step_Shuffle and the old
 generator's `~TEAM`/`~FFA` maps carry any detail in it. Comparing it with the

@@ -50,8 +50,8 @@ namespace Sanctuary
 			if (spawn == null) spawn = Solid(new Color(0.95f, 0.1f, 0.1f));
 
 			// From the marker to 80 m above it, or above the water if it is under.
-			float water = ScmapEditor.Current?.map?.Water != null && ScmapEditor.Current.map.Water.HasWater
-				? ScmapEditor.Current.map.Water.Elevation * 0.1f : float.MinValue;
+			float water = MapScene.Current?.map?.Water != null && MapScene.Current.map.Water.HasWater
+				? MapScene.Current.map.Water.Elevation * 0.1f : float.MinValue;
 			foreach (var mk in chains[0].Markers)
 			{
 				Material mat;
@@ -59,7 +59,7 @@ namespace Sanctuary
 				else if (mk.MarkerType == SaveLua.Marker.MarkerTypes.BlankMarker) mat = spawn;
 				else continue;
 
-				Vector3 p = mk.MarkerObj != null ? mk.MarkerObj.Tr.position : ScmapEditor.ScmapPosToWorld(mk.position);
+				Vector3 p = mk.MarkerObj != null ? mk.MarkerObj.Tr.position : MapScene.ScmapPosToWorld(mk.position);
 				float h = Mathf.Max(p.y, water) + 8f - p.y;
 				float r = Mathf.Max(0.15f, Vector3.Distance(cam.transform.position, p) * 0.002f) * (mat == spawn ? 1.8f : 1f);
 				var m = Matrix4x4.TRS(p + Vector3.up * (h / 2f), Quaternion.identity, new Vector3(r * 2f, h / 2f, r * 2f));

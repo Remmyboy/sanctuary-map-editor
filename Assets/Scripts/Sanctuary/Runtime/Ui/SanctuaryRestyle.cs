@@ -39,7 +39,7 @@ namespace Sanctuary
 			yield return new WaitForEndOfFrame();
 			ScreenCapture.CaptureScreenshot(png);
 			yield return null; yield return null;
-			OnFafEditorQuit.ForceQuit();
+			OnEditorQuit.ForceQuit();
 		}
 
 		/// Styles anything new now (after building UI at runtime).

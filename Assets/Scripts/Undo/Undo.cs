@@ -33,7 +33,7 @@ public partial class Undo : MonoBehaviour {
 	}
 
 	void Start(){
-		MaxHistoryLength = PlayerPrefs.GetInt(FafEditorSettings.UndoHistory, FafEditorSettings.DefaultUndoHistory);
+		MaxHistoryLength = PlayerPrefs.GetInt(EditorPreferences.UndoHistory, EditorPreferences.DefaultUndoHistory);
 		Clear();
 	}
 

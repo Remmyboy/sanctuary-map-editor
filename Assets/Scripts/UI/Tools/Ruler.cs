@@ -104,8 +104,8 @@ public class Ruler : MonoBehaviour
 
 		Vector3 Center = (Begin + End) / 2f;
 
-		Vector3 ScBegin = ScmapEditor.WorldPosToScmap(Begin);
-		Vector3 ScEnd = ScmapEditor.WorldPosToScmap(End);
+		Vector3 ScBegin = MapScene.WorldPosToScmap(Begin);
+		Vector3 ScEnd = MapScene.WorldPosToScmap(End);
 		ScBegin.y = 0;
 		ScEnd.y = 0;
 

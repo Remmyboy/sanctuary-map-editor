@@ -67,11 +67,11 @@ public class GenerateControlTex : MonoBehaviour
 	public IEnumerator GeneratingWaterTask()
 	{
 
-		float WaterHeight = ScmapEditor.Current.map.Water.Elevation * 0.1f;
-		//float WaterDeep = ScmapEditor.Current.map.Water.ElevationDeep * 0.1f;
+		float WaterHeight = MapScene.Current.map.Water.Elevation * 0.1f;
+		//float WaterDeep = MapScene.Current.map.Water.ElevationDeep * 0.1f;
 		if (WaterHeight == 0)
 			WaterHeight = 1;
-		float WaterAbyss = ScmapEditor.Current.map.Water.ElevationAbyss * 0.1f;
+		float WaterAbyss = MapScene.Current.map.Water.ElevationAbyss * 0.1f;
 
 		float DeepDifference = (WaterHeight - WaterAbyss) / WaterHeight;
 		//float AbyssDifference = (WaterDeep - WaterAbyss) / WaterDeep;
@@ -84,12 +84,12 @@ public class GenerateControlTex : MonoBehaviour
 		//float WaterDepthAbyss = 0;
 
 		yield return Ninja.JumpToUnity;
-		int Width = ScmapEditor.Current.map.UncompressedWatermapTex.width;
-		int Height = ScmapEditor.Current.map.UncompressedWatermapTex.height;
-		Color[] AllColors = ScmapEditor.Current.map.UncompressedWatermapTex.GetPixels();
-		float[,] HeightmapPixels = ScmapEditor.Current.Teren.terrainData.GetHeights(0, 0, ScmapEditor.Current.Teren.terrainData.heightmapResolution, ScmapEditor.Current.Teren.terrainData.heightmapResolution);
-		int HeightmapWidth = ScmapEditor.Current.Teren.terrainData.heightmapResolution - 1;
-		int HeightmapHeight = ScmapEditor.Current.Teren.terrainData.heightmapResolution - 1;
+		int Width = MapScene.Current.map.UncompressedWatermapTex.width;
+		int Height = MapScene.Current.map.UncompressedWatermapTex.height;
+		Color[] AllColors = MapScene.Current.map.UncompressedWatermapTex.GetPixels();
+		float[,] HeightmapPixels = MapScene.Current.Teren.terrainData.GetHeights(0, 0, MapScene.Current.Teren.terrainData.heightmapResolution, MapScene.Current.Teren.terrainData.heightmapResolution);
+		int HeightmapWidth = MapScene.Current.Teren.terrainData.heightmapResolution - 1;
+		int HeightmapHeight = MapScene.Current.Teren.terrainData.heightmapResolution - 1;
 
 		//yield return Ninja.JumpBack;
 
@@ -99,7 +99,7 @@ public class GenerateControlTex : MonoBehaviour
 			{
 				i = y + x * Height;
 
-				//WaterDepth = ScmapEditor.Current.Data.GetInterpolatedHeight((x + 0.5f) / (Width + 1f), 1f - (y + 0.5f) / (Height + 1f));
+				//WaterDepth = MapScene.Current.Data.GetInterpolatedHeight((x + 0.5f) / (Width + 1f), 1f - (y + 0.5f) / (Height + 1f));
 				int LerpX = (int)(HeightmapWidth * (1f - (x) / ((float)Width)));
 				int LerpY = (int)(HeightmapHeight * ((y) / ((float)Height)));
 
@@ -113,7 +113,7 @@ public class GenerateControlTex : MonoBehaviour
 
 				WaterDepth = HeightmapPixels[LerpX, LerpY] + HeightmapPixels[LerpX + 1, LerpY] + HeightmapPixels[LerpX, LerpY + 1] + HeightmapPixels[LerpX + 1, LerpY + 1];
 				WaterDepth /= 4f;
-				WaterDepth *= ScmapEditor.TerrainHeight; //16
+				WaterDepth *= MapScene.TerrainHeight; //16
 														 //WaterDepth /= 0.1f;
 
 
@@ -132,8 +132,8 @@ public class GenerateControlTex : MonoBehaviour
 
 		//yield return Ninja.JumpToUnity;
 
-		ScmapEditor.Current.map.UncompressedWatermapTex.SetPixels(AllColors);
-		ScmapEditor.Current.map.UncompressedWatermapTex.Apply(false);
+		MapScene.Current.map.UncompressedWatermapTex.SetPixels(AllColors);
+		MapScene.Current.map.UncompressedWatermapTex.Apply(false);
 
 		WaterCoroutine = null;
 
@@ -174,7 +174,7 @@ public class GenerateControlTex : MonoBehaviour
 			BufforNormalTex = false;
 			Current.StopCoroutine(NormalCoroutine);
 			NormalCoroutine = null;
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 0);
 
 		}
 	}
@@ -192,11 +192,11 @@ public class GenerateControlTex : MonoBehaviour
 	public IEnumerator GeneratingNormal()
 	{
 		//Debug.Log("Begin Generate Normals");
-		ScmapEditor.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 1);
-		Color[] AllColors = ScmapEditor.Current.map.UncompressedNormalmapTex.GetPixels();
+		MapScene.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 1);
+		Color[] AllColors = MapScene.Current.map.UncompressedNormalmapTex.GetPixels();
 
-		float Width = ScmapEditor.Current.map.UncompressedNormalmapTex.width;
-		float Height = ScmapEditor.Current.map.UncompressedNormalmapTex.height;
+		float Width = MapScene.Current.map.UncompressedNormalmapTex.width;
+		float Height = MapScene.Current.map.UncompressedNormalmapTex.height;
 		int i = 0;
 		int x = 0;
 		int y = 0;
@@ -210,8 +210,8 @@ public class GenerateControlTex : MonoBehaviour
 		{
 			for (y = 0; y < Height; y++)
 			{
-				i = x + y * ScmapEditor.Current.map.UncompressedNormalmapTex.width;
-				Normal = ScmapEditor.Current.Data.GetInterpolatedNormal((x + 0.5f) / (Width), 1f - (y + 0.5f) / (Height));
+				i = x + y * MapScene.Current.map.UncompressedNormalmapTex.width;
+				Normal = MapScene.Current.Data.GetInterpolatedNormal((x + 0.5f) / (Width), 1f - (y + 0.5f) / (Height));
 				AllColors[i] = new Color(0, 1f - (Normal.z * 0.5f + 0.5f), 0, Normal.x * 0.5f + 0.5f);
 
 				if (Time.realtimeSinceStartup - Realtime > MaxAllowedOverhead)
@@ -231,10 +231,10 @@ public class GenerateControlTex : MonoBehaviour
 		}
 
 		//Debug.Log("Success Generate Normals");
-		ScmapEditor.Current.map.UncompressedNormalmapTex.SetPixels(AllColors);
-		ScmapEditor.Current.map.UncompressedNormalmapTex.Apply(false);
-		ScmapEditor.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 0);
-		ScmapEditor.Current.TerrainMaterial.SetTexture("_TerrainNormal", ScmapEditor.Current.map.UncompressedNormalmapTex);
+		MapScene.Current.map.UncompressedNormalmapTex.SetPixels(AllColors);
+		MapScene.Current.map.UncompressedNormalmapTex.Apply(false);
+		MapScene.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 0);
+		MapScene.Current.TerrainMaterial.SetTexture("_TerrainNormal", MapScene.Current.map.UncompressedNormalmapTex);
 
 		yield return null;
 		//Debug.Log("Finalize Generate Normals");
@@ -258,9 +258,9 @@ public class GenerateControlTex : MonoBehaviour
 
 	public void GenerateSlopeTexture()
 	{
-		if (SlopeData == null || SlopeData.width != ScmapEditor.Current.map.Width || SlopeData.height != ScmapEditor.Current.map.Height)
+		if (SlopeData == null || SlopeData.width != MapScene.Current.map.Width || SlopeData.height != MapScene.Current.map.Height)
 		{
-			SlopeData = new Texture2D(ScmapEditor.Current.map.Width, ScmapEditor.Current.map.Height, TextureFormat.RGB24, false);
+			SlopeData = new Texture2D(MapScene.Current.map.Width, MapScene.Current.map.Height, TextureFormat.RGB24, false);
 			SlopeData.filterMode = FilterMode.Point;
 			SlopeData.wrapMode = TextureWrapMode.Clamp;
 		}
@@ -292,10 +292,10 @@ public class GenerateControlTex : MonoBehaviour
 
 	IEnumerator GeneratingSlope()
 	{
-		//ScmapEditor.Current.TerrainMaterial.SetFloat("_UseSlopeTex", 0);
+		//MapScene.Current.TerrainMaterial.SetFloat("_UseSlopeTex", 0);
 		
 
-		//SlopeHeightmapPixels = ScmapEditor.Current.Teren.terrainData.GetHeights(0, 0, ScmapEditor.Current.Teren.terrainData.heightmapResolution, ScmapEditor.Current.Teren.terrainData.heightmapResolution);
+		//SlopeHeightmapPixels = MapScene.Current.Teren.terrainData.GetHeights(0, 0, MapScene.Current.Teren.terrainData.heightmapResolution, MapScene.Current.Teren.terrainData.heightmapResolution);
 		Task task;
 		this.StartCoroutineAsync(GeneratingSlopeTask(), out task);
 		yield return StartCoroutine(task.Wait());
@@ -332,7 +332,7 @@ public class GenerateControlTex : MonoBehaviour
 
 	IEnumerator GeneratingSlopeTask()
 	{
-		Color[] Pixels = new Color[ScmapEditor.Current.map.Width * ScmapEditor.Current.map.Height];
+		Color[] Pixels = new Color[MapScene.Current.map.Width * MapScene.Current.map.Height];
 		
 		int x = 0;
 		int y = 0;
@@ -344,11 +344,11 @@ public class GenerateControlTex : MonoBehaviour
 		Vector3 Vert3 = Vector3.zero;
 
 
-		for (x = 0; x < ScmapEditor.Current.map.Width; x++)
+		for (x = 0; x < MapScene.Current.map.Width; x++)
 		{
-			for (y = 0; y < ScmapEditor.Current.map.Height; y++)
+			for (y = 0; y < MapScene.Current.map.Height; y++)
 			{
-				i = y + x * ScmapEditor.Current.map.Height;
+				i = y + x * MapScene.Current.map.Height;
 
 				Vert0.x = x;
 				Vert1.x = x + 1;
@@ -388,10 +388,10 @@ public class GenerateControlTex : MonoBehaviour
 				*/
 
 
-				Vert0.y = ScmapEditor.GetHeight(x, y) * ScaleHeight;
-				Vert1.y = ScmapEditor.GetHeight(x + 1, y) * ScaleHeight;
-				Vert2.y = ScmapEditor.GetHeight(x + 1, y + 1) * ScaleHeight;
-				Vert3.y = ScmapEditor.GetHeight(x, y + 1) * ScaleHeight;
+				Vert0.y = MapScene.GetHeight(x, y) * ScaleHeight;
+				Vert1.y = MapScene.GetHeight(x + 1, y) * ScaleHeight;
+				Vert2.y = MapScene.GetHeight(x + 1, y + 1) * ScaleHeight;
+				Vert3.y = MapScene.GetHeight(x, y + 1) * ScaleHeight;
 
 				float Dot = getSupComSlope(Vert0.y, Vert1.y, Vert2.y, Vert3.y);
 
@@ -431,7 +431,7 @@ public class GenerateControlTex : MonoBehaviour
 		SlopeData.SetPixels(Pixels);
 		SlopeData.Apply(false);
 
-		ScmapEditor.Current.TerrainMaterial.SetTexture("_SlopeTex", SlopeData);
+		MapScene.Current.TerrainMaterial.SetTexture("_SlopeTex", SlopeData);
 		//yield return null;
 	}
 

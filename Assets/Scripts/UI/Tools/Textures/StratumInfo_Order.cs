@@ -72,12 +72,12 @@ namespace EditMap
 				layers[ToLayer] = a.DeepClone();
 			}
 
-			ScmapEditor.TerrainTexture Prev = ScmapEditor.Current.Textures[FromLayer];
-			ScmapEditor.Current.Textures[FromLayer] = ScmapEditor.Current.Textures[ToLayer];
-			ScmapEditor.Current.Textures[ToLayer] = Prev;
+			MapScene.TerrainTexture Prev = MapScene.Current.Textures[FromLayer];
+			MapScene.Current.Textures[FromLayer] = MapScene.Current.Textures[ToLayer];
+			MapScene.Current.Textures[ToLayer] = Prev;
 
-			ScmapEditor.Current.SetTextures(FromLayer);
-			ScmapEditor.Current.SetTextures(ToLayer);
+			MapScene.Current.SetTextures(FromLayer);
+			MapScene.Current.SetTextures(ToLayer);
 
 			ReloadStratums();
 			SelectStratum(ToLayer);

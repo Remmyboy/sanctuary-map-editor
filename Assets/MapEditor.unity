@@ -10359,7 +10359,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 314935272}
-        m_TargetAssemblyTypeName: FafEditorSettings, Assembly-CSharp
+        m_TargetAssemblyTypeName: EditorPreferences, Assembly-CSharp
         m_MethodName: ResetFafData
         m_Mode: 1
         m_Arguments:
@@ -74549,7 +74549,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Forged Alliance Forever data path
+  m_Text: Game data path
 --- !u!222 &1127411107
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -86546,7 +86546,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 314935272}
-        m_TargetAssemblyTypeName: FafEditorSettings, Assembly-CSharp
+        m_TargetAssemblyTypeName: EditorPreferences, Assembly-CSharp
         m_MethodName: BrowseFafDataPath
         m_Mode: 1
         m_Arguments:
@@ -104127,7 +104127,7 @@ PrefabInstance:
     - target: {fileID: 114549324857000576, guid: 148b00b6296385545afdc97e83496834,
         type: 3}
       propertyPath: OnEndEdit.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: ScmapEditor, Assembly-CSharp
+      value: MapScene, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 114549324857000576, guid: 148b00b6296385545afdc97e83496834,
         type: 3}

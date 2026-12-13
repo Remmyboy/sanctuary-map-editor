@@ -7,7 +7,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public partial class ScmapEditor : MonoBehaviour
+public partial class MapScene : MonoBehaviour
 {
 
 	static int heightsLength;

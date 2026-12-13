@@ -188,7 +188,7 @@ namespace Sanctuary
 
 		static void WriteHeights(SanMapFolder folder, Report report)
 		{
-			var data = ScmapEditor.Current.Teren.terrainData;
+			var data = MapScene.Current.Teren.terrainData;
 			int res = data.heightmapResolution;
 			var hm = folder.Heightmap;
 			if (hm.Resolution != res) throw new InvalidOperationException($"terrain is {res}, heightmap {hm.Resolution}");
@@ -216,7 +216,7 @@ namespace Sanctuary
 
 		static void WriteMasks(SanMapFolder folder)
 		{
-			var map = ScmapEditor.Current.map;
+			var map = MapScene.Current.map;
 			SanGamedata.TextureToTga(map.TexturemapTex, folder.GetTexture("stratums_1_4"), northUp: true);
 			SanGamedata.TextureToTga(map.TexturemapTex2, folder.GetTexture("stratums_5_8"), northUp: true);
 		}
@@ -366,7 +366,7 @@ namespace Sanctuary
 		static void WriteLayerTiling(SanMapFolder folder)
 		{
 			var layers = folder.Map.StratumLayers;
-			var tex = ScmapEditor.Current.Textures;
+			var tex = MapScene.Current.Textures;
 			if (layers == null) return;
 			for (int i = 0; i < Math.Min(layers.Count, tex.Length); i++)
 			{
@@ -384,7 +384,7 @@ namespace Sanctuary
 		static void WriteWater(SanMapFolder folder)
 		{
 			var doc = folder.Map;
-			var w = ScmapEditor.Current.map.Water;
+			var w = MapScene.Current.map.Water;
 			if (doc.HasWater != w.HasWater) doc.HasWater = w.HasWater;
 			if ((float)doc.WaterLevel != w.Elevation) doc.WaterLevel = w.Elevation;
 		}

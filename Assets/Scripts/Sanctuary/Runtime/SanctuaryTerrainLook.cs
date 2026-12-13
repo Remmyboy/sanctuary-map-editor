@@ -1,5 +1,5 @@
 // Inputs the game's terrain shader (RTS/TerrainLit) gets that FA's did not,
-// fed to the editor's terrain shader as globals (FaTerrainShader,
+// fed to the editor's terrain shader as globals (SanctuaryTerrain,
 // TerrainAlbedoXP). Read from the game's compiled GBuffer pass (2026-11-10):
 //   tint_colors.tga  colour x tint.rgb x 2, always (0.5 neutral); its alpha
 //                    only changes smoothness (+2a-1), not drawn here

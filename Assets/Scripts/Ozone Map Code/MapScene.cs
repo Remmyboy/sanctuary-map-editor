@@ -9,10 +9,10 @@ using System.Collections.Generic;
 using UnityStandardAssets.ImageEffects;
 //using UnityEngine.PostProcessing;
 
-public partial class ScmapEditor : MonoBehaviour
+public partial class MapScene : MonoBehaviour
 {
 
-	public static ScmapEditor Current;
+	public static MapScene Current;
 
 	[Header("Connections")]
 	public Camera Cam;
@@ -544,7 +544,7 @@ public partial class ScmapEditor : MonoBehaviour
 	{
 		int xRes = (int)(256 + 1);
 		int zRes = (int)(256 + 1);
-		int yRes = (int)(ScmapEditor.MaxElevation);
+		int yRes = (int)(MapScene.MaxElevation);
 		heightsLength = xRes;
 		heights = new float[xRes, zRes];
 

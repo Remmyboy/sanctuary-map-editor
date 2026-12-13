@@ -75,8 +75,8 @@ public class BuildWithResources : MonoBehaviour
 	/*
 	public static void ChangeModelVerts()
 	{
-		//ScmapEditor From = UnityEditor.Selection.gameObjects[0].GetComponent<ScmapEditor>();
-		//ScmapEditor To = UnityEditor.Selection.gameObjects[1].GetComponent<ScmapEditor>();
+		//MapScene From = UnityEditor.Selection.gameObjects[0].GetComponent<MapScene>();
+		//MapScene To = UnityEditor.Selection.gameObjects[1].GetComponent<MapScene>();
 
 		//To.DefaultSkyboxData = From.DefaultSkyboxData;
 
@@ -87,7 +87,7 @@ public class BuildWithResources : MonoBehaviour
 			return;
 
 		string data = System.IO.File.ReadAllText(path);
-		ScmapEditor To = UnityEditor.Selection.activeGameObject.GetComponent<ScmapEditor>();
+		MapScene To = UnityEditor.Selection.activeGameObject.GetComponent<MapScene>();
 		SkyboxData NewSkybox = UnityEngine.JsonUtility.FromJson<SkyboxData>(data);
 		To.DefaultSkyboxData = NewSkybox.Data;
 		EditorUtility.SetDirty(To);

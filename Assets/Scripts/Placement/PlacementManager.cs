@@ -201,9 +201,9 @@ public class PlacementManager : MonoBehaviour {
 					Point = LastHitPoint;
 
 				if (SelectionManager.Current.SnapToGrid)
-					PlacementObject.transform.position = ScmapEditor.SnapToGridCenter(Point, true, SnapToWater);
+					PlacementObject.transform.position = MapScene.SnapToGridCenter(Point, true, SnapToWater);
 				else if (SnapToWater)
-					PlacementObject.transform.position = ScmapEditor.ClampToWater(Point);
+					PlacementObject.transform.position = MapScene.ClampToWater(Point);
 				else
 					PlacementObject.transform.position = Point;
 			}

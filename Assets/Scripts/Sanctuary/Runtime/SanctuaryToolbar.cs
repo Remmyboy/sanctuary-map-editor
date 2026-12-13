@@ -415,7 +415,7 @@ namespace Sanctuary
 
 		static Texture2D MaskTexture(int layer, out int channel)
 		{
-			var map = ScmapEditor.Current.map;
+			var map = MapScene.Current.map;
 			channel = (layer - 1) % 4;
 			return layer <= 4 ? map.TexturemapTex : map.TexturemapTex2;
 		}

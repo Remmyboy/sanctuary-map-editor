@@ -14,7 +14,7 @@
 // corners is below the water level, or if it is outside PlayableArea.
 // (Alloy spots are always buildable for extractors, whatever the slope.)
 //
-// Drawn on the terrain by FaTerrainShader (_SanPath, _SanPathOn: 1 pathing,
+// Drawn on the terrain by SanctuaryTerrain (_SanPath, _SanPathOn: 1 pathing,
 // 2 build).
 using UnityEngine;
 
@@ -57,7 +57,7 @@ namespace Sanctuary
 		/// Rebuilds the overlay from the terrain as it is now.
 		public static void Recompute()
 		{
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			var doc = SanctuaryMapLoader.Folder?.Map;
 			if (ed == null || ed.Teren == null || doc == null) return;
 			var td = ed.Teren.terrainData;

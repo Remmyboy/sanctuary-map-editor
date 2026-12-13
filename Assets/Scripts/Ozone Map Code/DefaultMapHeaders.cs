@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class DefaultScmapHeaders : MonoBehaviour {
+public class DefaultMapHeaders : MonoBehaviour {
 
-	public static DefaultScmapHeaders Current;
+	public static DefaultMapHeaders Current;
 
 
 	public GetGamedataFile.HeaderClass PreviewTextHeader;

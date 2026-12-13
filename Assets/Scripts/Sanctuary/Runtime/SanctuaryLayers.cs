@@ -125,7 +125,7 @@ namespace Sanctuary
 		/// the shipped maps use for it (else the layer keeps its tint).
 		public static void SetTexture(int i, string albedoStem)
 		{
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			var layer = Layer(i);
 			if (layer == null) return;
 			string albedo = albedoStem + MapTextureExtension;
@@ -157,7 +157,7 @@ namespace Sanctuary
 			var layer = Layer(i);
 			if (layer == null) return () => { };
 			var json = (JObject)layer.DeepClone();
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			string albedo = ed.Textures[i].AlbedoPath, normal = ed.Textures[i].NormalPath;
 			float scale = ed.Textures[i].AlbedoScale, normalScale = ed.Textures[i].NormalScale;
 			return () =>
@@ -191,14 +191,14 @@ namespace Sanctuary
 			if (layer == null) return;
 			SetTintJson(layer, c);
 			// Rebake from the raw texture, not the already-baked display copy.
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			ed.Textures[i].Albedo = SanGamedata.LoadTexture(ed.Textures[i].AlbedoPath, false) ?? ed.Textures[i].Albedo;
 			RefreshLayer(i);
 		}
 
 		internal static void RefreshLayer(int i)
 		{
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			var tex = ed.Textures[i].Albedo;
 			if (tex != null && tex.mipmapCount <= 1 && tex.width > 4) ed.Textures[i].Albedo = GetGamedataFile.ConvertWithMipmaps(tex);
 			SanctuaryMapLoader.BakeLayer(i);

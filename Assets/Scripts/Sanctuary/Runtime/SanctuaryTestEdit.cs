@@ -56,7 +56,7 @@ namespace Sanctuary
 		{
 			if (!SanctuaryMapLoader.IsActive) return;
 			SanctuaryLayers.SetTexture(2, "Environment/Winter/Stratum/dirty_ground_albedo");
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			ed.Textures[1].AlbedoScale *= 2;
 			ed.SetTextures(1);
 			SanctuaryTexturePicker.Open(2);
@@ -86,7 +86,7 @@ namespace Sanctuary
 			int placed = SanctuaryProps.Paint("Environment/01_Highlands/Props/edbm0149/edbm0149.santp", c, c, 30, 25, new System.Random(1));
 			int erased = SanctuaryProps.Erase(c + 120, c, 40);
 			var world = new Vector3(c / 10f, 0, (c - SanctuaryMapLoader.Size) / 10f);
-			world.y = ScmapEditor.Current.Teren.SampleHeight(world);
+			world.y = MapScene.Current.Teren.SampleHeight(world);
 			CameraControler.FocusCamera(world, Quaternion.Euler(35, 0, 0), 3);
 			Debug.Log($"Sanctuary test props: painted {placed}, erased {erased}; {SanctuaryProps.Count} props now");
 		}
@@ -109,8 +109,8 @@ namespace Sanctuary
 				int before = markers.Count;
 				EditMap.NewMarkersInfo.Current.SelectCreateNew(button);
 				var pm = PlacementManager.Current;
-				var world = ScmapEditor.ScmapPosToWorld(new Vector3(c + east, 0, c));
-				world.y = ScmapEditor.Current.Teren.SampleHeight(world);
+				var world = MapScene.ScmapPosToWorld(new Vector3(c + east, 0, c));
+				world.y = MapScene.Current.Teren.SampleHeight(world);
 				string error = null;
 				if (pm == null || pm.PlacementObject == null) error = "no placement object";
 				else
@@ -126,8 +126,8 @@ namespace Sanctuary
 					(r != null ? $", mesh {obj.Mf.sharedMesh?.name} {r.bounds.size}, material {r.sharedMaterial?.name} shader {r.sharedMaterial?.shader?.name} supported {r.sharedMaterial?.shader?.isSupported}, at world {r.bounds.center}, on screen {Camera.main.WorldToScreenPoint(r.bounds.center)}" : "") + (error != null ? "; error " + error : ""));
 				EditMap.NewMarkersInfo.Current.SelectCreateNew(button); // back to selection
 			}
-			var focus = ScmapEditor.ScmapPosToWorld(new Vector3(c + 50, 0, c));
-			focus.y = ScmapEditor.Current.Teren.SampleHeight(focus);
+			var focus = MapScene.ScmapPosToWorld(new Vector3(c + 50, 0, c));
+			focus.y = MapScene.Current.Teren.SampleHeight(focus);
 			CameraControler.FocusCamera(focus, Quaternion.Euler(50, 0, 0), 4);
 		}
 
@@ -193,7 +193,7 @@ namespace Sanctuary
 			SanctuaryLayers.SetTexture(3, "Environment/Winter/Stratum/dirty_ground_albedo");
 			Check("texture pick changes layer 3", layers[3].ToString() != json0);
 			undo.DoUndo();
-			Check("undo texture pick restores layer 3 exactly", layers[3].ToString() == json0 && ScmapEditor.Current.Textures[3].AlbedoPath != null && !ScmapEditor.Current.Textures[3].AlbedoPath.Contains("Winter"));
+			Check("undo texture pick restores layer 3 exactly", layers[3].ToString() == json0 && MapScene.Current.Textures[3].AlbedoPath != null && !MapScene.Current.Textures[3].AlbedoPath.Contains("Winter"));
 			undo.DoRedo();
 			Check("redo texture pick", layers[3].ToString() != json0);
 			undo.DoUndo();
@@ -229,15 +229,15 @@ namespace Sanctuary
 		/// Markers tool places them.
 		static Vector3 OnGround(float x, float z)
 		{
-			var world = ScmapEditor.ScmapPosToWorld(new Vector3(x, 0, z));
-			world.y = ScmapEditor.Current.Teren.SampleHeight(world) + ScmapEditor.Current.Teren.transform.position.y;
-			return ScmapEditor.WorldPosToScmap(world);
+			var world = MapScene.ScmapPosToWorld(new Vector3(x, 0, z));
+			world.y = MapScene.Current.Teren.SampleHeight(world) + MapScene.Current.Teren.transform.position.y;
+			return MapScene.WorldPosToScmap(world);
 		}
 
 		public static void Apply()
 		{
 			if (!SanctuaryMapLoader.IsActive) return;
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 
 			var data = ed.Teren.terrainData;
 			int c = data.heightmapResolution / 2 - HeightBox / 2;
@@ -276,7 +276,7 @@ namespace Sanctuary
 		{
 			if (!SanctuaryMapLoader.IsActive) return;
 			System.IO.Directory.CreateDirectory(dir);
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			var doc = SanctuaryMapLoader.Folder.Map;
 			float size = SanctuaryMapLoader.Size, c = size / 2f;
 			void Check(string what, bool ok, string detail) => Debug.Log($"Sanctuary test features: {(ok ? "PASS" : "FAIL")} {what}: {detail}");

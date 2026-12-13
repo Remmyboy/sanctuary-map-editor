@@ -185,7 +185,7 @@ namespace Sanctuary
 			catch (Exception e) { Show("Couldn't start the update: " + e.Message, 15); yield break; }
 			PlayerPrefs.SetString(PendingKey, latest);
 			PlayerPrefs.Save();
-			OnFafEditorQuit.ForceQuit();
+			OnEditorQuit.ForceQuit();
 		}
 
 		void Launch(string zip)

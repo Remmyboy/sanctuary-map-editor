@@ -397,7 +397,7 @@ namespace MapLua
 				amount = CopyMarker.amount;
 
 
-				position = ScmapEditor.WorldPosToScmap(CopyMarker.MarkerObj.transform.position);
+				position = MapScene.WorldPosToScmap(CopyMarker.MarkerObj.transform.position);
 				orientation = Markers.MarkerObject.MarkerRotToScmapRot(CopyMarker.MarkerObj.Tr.localRotation, CopyMarker.MarkerType);
 				prop = "/env/common/props/markers/M_Blank_prop.bp";
 
@@ -439,7 +439,7 @@ namespace MapLua
 
 			public bool IsOnWater()
 			{
-				return ScmapEditor.Current.Teren.SampleHeight(MarkerObj.transform.position) < ScmapEditor.GetWaterLevel() && ScmapEditor.Current.map.Water.HasWater;
+				return MapScene.Current.Teren.SampleHeight(MarkerObj.transform.position) < MapScene.GetWaterLevel() && MapScene.Current.map.Water.HasWater;
 			}
 
 

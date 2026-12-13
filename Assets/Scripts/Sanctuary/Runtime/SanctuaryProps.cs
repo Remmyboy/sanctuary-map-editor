@@ -129,7 +129,7 @@ namespace Sanctuary
 		/// Ground height in metres at Sanctuary (x, z).
 		public static double GroundAt(double x, double z)
 		{
-			var terrain = ScmapEditor.Current.Teren;
+			var terrain = MapScene.Current.Teren;
 			var world = new Vector3((float)x / 10f, 0, ((float)z - SanctuaryMapLoader.Size) / 10f);
 			return (terrain.SampleHeight(world) + terrain.transform.position.y) * 10.0;
 		}
@@ -287,7 +287,7 @@ namespace Sanctuary
 		{
 			var t = Type(blueprintPath);
 			if (t.Failed) return 0;
-			var terrain = ScmapEditor.Current.Teren;
+			var terrain = MapScene.Current.Teren;
 			int placed = 0;
 			for (int i = 0; i < count; i++)
 			{

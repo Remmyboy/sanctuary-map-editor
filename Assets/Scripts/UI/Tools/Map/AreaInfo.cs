@@ -142,7 +142,7 @@ public class AreaInfo : MonoBehaviour {
 	{
 		at = default;
 		var cam = Camera.main;
-		var col = ScmapEditor.Current.Teren.GetComponent<TerrainCollider>();
+		var col = MapScene.Current.Teren.GetComponent<TerrainCollider>();
 		if (cam == null || col == null) return false;
 		if (!col.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var hit, 100000f)) return false;
 		at = new Vector2(hit.point.x * 10f, hit.point.z * 10f + global::Sanctuary.SanctuaryMapLoader.Size);
@@ -207,8 +207,8 @@ public class AreaInfo : MonoBehaviour {
 
 			if (BorderRelative.isOn)
 			{
-				AreaObject.SizeWidth.SetTextWithoutNotify((ScmapEditor.Current.map.Width - Areas[i].rectangle.width).ToString());
-				AreaObject.SizeHeight.SetTextWithoutNotify((ScmapEditor.Current.map.Height - Areas[i].rectangle.height).ToString());
+				AreaObject.SizeWidth.SetTextWithoutNotify((MapScene.Current.map.Width - Areas[i].rectangle.width).ToString());
+				AreaObject.SizeHeight.SetTextWithoutNotify((MapScene.Current.map.Height - Areas[i].rectangle.height).ToString());
 			}
 			else
 			{
@@ -315,8 +315,8 @@ public class AreaInfo : MonoBehaviour {
 
 		if (BorderRelative.isOn)
 		{
-			targetDataObject.rectangle.width = ScmapEditor.Current.map.Width - TextNumbers.StringToFloat(editedArea.SizeWidth.text);
-			targetDataObject.rectangle.height = ScmapEditor.Current.map.Height - TextNumbers.StringToFloat(editedArea.SizeHeight.text);
+			targetDataObject.rectangle.width = MapScene.Current.map.Width - TextNumbers.StringToFloat(editedArea.SizeWidth.text);
+			targetDataObject.rectangle.height = MapScene.Current.map.Height - TextNumbers.StringToFloat(editedArea.SizeHeight.text);
 		}
 		else
 		{
@@ -360,7 +360,7 @@ public class AreaInfo : MonoBehaviour {
 		}
 
 		NewArea.Name = DefaultMapArea + ((NextAreaName > 0)?(" " + NextAreaName.ToString()) :(""));
-		NewArea.rectangle = new Rect(0, 0, ScmapEditor.Current.map.Width, ScmapEditor.Current.map.Height);
+		NewArea.rectangle = new Rect(0, 0, MapScene.Current.map.Width, MapScene.Current.map.Height);
 		Areas.Add(NewArea);
 
 		MapLuaParser.Current.SaveLuaFile.Data.areas = Areas.ToArray();

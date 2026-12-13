@@ -457,8 +457,8 @@ namespace Selection
 
 			if (On)
 			{
-				Vector2 startPosition = BeginMousePos / FafEditorSettings.GetUiScale();
-				Vector2 currentPosition = Input.mousePosition / FafEditorSettings.GetUiScale();
+				Vector2 startPosition = BeginMousePos / EditorPreferences.GetUiScale();
+				Vector2 currentPosition = Input.mousePosition / EditorPreferences.GetUiScale();
 				Vector2 difference = currentPosition - startPosition;
 
 				SelBox.sizeDelta = new Vector2(Mathf.Abs(difference.x), Mathf.Abs(difference.y));
@@ -630,7 +630,7 @@ namespace Selection
 				Offset.z = 0;
 
 			if (SnapToGrid)
-				Offset = ScmapEditor.SnapToGrid(Offset);
+				Offset = MapScene.SnapToGrid(Offset);
 
 			Controls.position = ControlerBegin + Offset;
 			Selection.OffsetPosition(Offset);

@@ -154,7 +154,7 @@ namespace Sanctuary
 		public static void Apply(Preset p)
 		{
 			var layers = SanctuaryMapLoader.Folder?.Map.StratumLayers;
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			if (layers == null || ed == null || p?.Layers == null) return;
 			var copy = (JArray)p.Layers.DeepClone();
 			SanctuaryLayers.FixTextureExtensions(copy);

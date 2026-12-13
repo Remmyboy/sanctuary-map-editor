@@ -12,12 +12,12 @@ public class RenderAreas : MonoBehaviour {
 		if (PreviewTex.IsPreview)
 			return;
 
-		if (Camera.current != RenderCamera || ScmapEditor.Current == null || ScmapEditor.Current.Teren == null)
+		if (Camera.current != RenderCamera || MapScene.Current == null || MapScene.Current.Teren == null)
 			return;
 
 		if (MapLuaParser.Current.SaveLuaFile.Data.areas.Length == 0)
 			return;
-		float Height = ScmapEditor.GetWaterLevel();
+		float Height = MapScene.GetWaterLevel();
 
 		GL.PushMatrix();
 		// Set transformation matrix for drawing to
@@ -33,10 +33,10 @@ public class RenderAreas : MonoBehaviour {
 
 			GL.Begin(GL.LINES);
 
-			Vector3 Pos0 = ScmapEditor.ScmapPosToWorld(new Vector3(MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.x, 0, MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.y));
-			Pos0.y = ScmapEditor.Current.Teren.SampleHeight(Pos0);
-			Vector3 Pos1 = ScmapEditor.ScmapPosToWorld(new Vector3(MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.width, 10, MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.height));
-			Pos1.y = ScmapEditor.Current.Teren.SampleHeight(Pos1);
+			Vector3 Pos0 = MapScene.ScmapPosToWorld(new Vector3(MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.x, 0, MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.y));
+			Pos0.y = MapScene.Current.Teren.SampleHeight(Pos0);
+			Vector3 Pos1 = MapScene.ScmapPosToWorld(new Vector3(MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.width, 10, MapLuaParser.Current.SaveLuaFile.Data.areas[a].rectangle.height));
+			Pos1.y = MapScene.Current.Teren.SampleHeight(Pos1);
 
 			Pos0.y = Mathf.Lerp(Pos0.y, Pos1.y, 0.5f);
 			if (Pos0.y < Height)

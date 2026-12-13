@@ -551,7 +551,7 @@ First read on 2026-11-10 from the compiled shader (D3D11 bytecode in
 source to make the editor match, so it was checked against the source in
 their art repository (`SanAssets`, `Content/Sanctuary/Shaders/Terrain/`)
 and the game's map loader. **No game code or assets are copied into the
-editor**; the maths below is reimplemented in `FaTerrainShader`
+editor**; the maths below is reimplemented in `SanctuaryTerrain`
 (`TerrainAlbedoXP`, `SanBlend`), `SanctuaryTerrainLook` and
 `SanctuaryMapLoader.BakeLayer`. The game renders with HDRP; per pixel, in
 linear light:

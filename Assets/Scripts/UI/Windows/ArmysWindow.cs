@@ -34,10 +34,10 @@ public class ArmysWindow : MonoBehaviour {
 
 		Rect AreaSize = MapLuaParser.Current.GetAreaRect();
 
-		float X = (AreaSize.x / ScmapEditor.Current.map.Width) * ImageSize;
-		float Y = (AreaSize.y / ScmapEditor.Current.map.Height) * ImageSize;
-		float W = ((ScmapEditor.Current.map.Width - AreaSize.width) / ScmapEditor.Current.map.Width) * ImageSize;
-		float H = ((ScmapEditor.Current.map.Height - AreaSize.height) / ScmapEditor.Current.map.Height) * ImageSize;
+		float X = (AreaSize.x / MapScene.Current.map.Width) * ImageSize;
+		float Y = (AreaSize.y / MapScene.Current.map.Height) * ImageSize;
+		float W = ((MapScene.Current.map.Width - AreaSize.width) / MapScene.Current.map.Width) * ImageSize;
+		float H = ((MapScene.Current.map.Height - AreaSize.height) / MapScene.Current.map.Height) * ImageSize;
 
 		AreaImages[0].sizeDelta = new Vector2(Mathf.Clamp(X, 0, ImageSize), 0);
 		AreaImages[1].sizeDelta = new Vector2(0, Mathf.Clamp(Y, 0, ImageSize));

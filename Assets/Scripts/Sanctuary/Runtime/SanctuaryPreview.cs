@@ -30,13 +30,13 @@ namespace Sanctuary
 			float side = (float)Math.Max(area.Width, area.Height);
 			float cx = (float)(area.X + area.Width / 2), cz = (float)(area.Y + area.Height / 2);
 			var center = new Vector3(cx / 10f, 0, (cz - terrain) / 10f);
-			var ter = ScmapEditor.Current.Teren;
+			var ter = MapScene.Current.Teren;
 			float top = ter.terrainData.size.y + 1f;
 
 			// Frame at the mean ground height of the area (water surface where
 			// it is higher), so the edges line up with the playable area.
 			float sum = 0; int n = 0;
-			float water = ScmapEditor.Current.map.Water.HasWater ? ScmapEditor.Current.map.Water.Elevation / 10f : 0f;
+			float water = MapScene.Current.map.Water.HasWater ? MapScene.Current.map.Water.Elevation / 10f : 0f;
 			for (int gy = 0; gy < 16; gy++)
 				for (int gx = 0; gx < 16; gx++)
 				{
@@ -47,7 +47,7 @@ namespace Sanctuary
 			// Rendered at 2x and box-filtered down: at 1x the strata's detail
 			// (sand ripples, heather patches) went to mush next to the game's.
 			const int ss = 2;
-			var tex = ScmapEditor.Current.PreviewRenderer.RenderPreviewOrtho(center, side / 10f, size * ss, size * ss, top, sum / n);
+			var tex = MapScene.Current.PreviewRenderer.RenderPreviewOrtho(center, side / 10f, size * ss, size * ss, top, sum / n);
 			var px = Downsample(tex.GetPixels32(), size * ss, ss);
 			// marks drawn top-down in floats (SanPreviewMarks, shared with the
 			// generator); texture row 0 is the bottom (south) edge

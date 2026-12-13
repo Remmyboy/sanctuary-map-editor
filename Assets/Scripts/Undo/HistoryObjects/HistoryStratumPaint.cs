@@ -43,11 +43,11 @@ namespace UndoHistory
 
 				if (Id == 1)
 				{
-					Stratum = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+					Stratum = MapScene.Current.map.TexturemapTex2.GetPixels();
 				}
 				else
 				{
-					Stratum = ScmapEditor.Current.map.TexturemapTex.GetPixels();
+					Stratum = MapScene.Current.map.TexturemapTex.GetPixels();
 				}
 
 				Undo.RegisterRedo(new HistoryStratumPaint(), new StratumPaintHistoryParameter(Id, Stratum));
@@ -62,13 +62,13 @@ namespace UndoHistory
 
 			if (Id == 1)
 			{
-				ScmapEditor.Current.map.TexturemapTex2.SetPixels(Colors);
-				ScmapEditor.Current.map.TexturemapTex2.Apply();
+				MapScene.Current.map.TexturemapTex2.SetPixels(Colors);
+				MapScene.Current.map.TexturemapTex2.Apply();
 			}
 			else
 			{
-				ScmapEditor.Current.map.TexturemapTex.SetPixels(Colors);
-				ScmapEditor.Current.map.TexturemapTex.Apply();
+				MapScene.Current.map.TexturemapTex.SetPixels(Colors);
+				MapScene.Current.map.TexturemapTex.Apply();
 			}
 
 		}

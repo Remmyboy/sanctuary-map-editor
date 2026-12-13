@@ -71,7 +71,7 @@ namespace Sanctuary
 		{
 			float size = SanctuaryMapLoader.Size;
 			x = Mathf.Clamp(x, 0, size); z = Mathf.Clamp(z, 0, size);
-			var terrain = ScmapEditor.Current.Teren;
+			var terrain = MapScene.Current.Teren;
 			var w = new Vector3(x / 10f, 0, (z - size) / 10f);
 			w.y = terrain.SampleHeight(w) + terrain.transform.position.y + 0.05f;
 			return w;

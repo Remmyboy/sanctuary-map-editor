@@ -278,7 +278,7 @@ namespace Sanctuary
 		{
 			at = default;
 			var cam = Camera.main;
-			var col = ScmapEditor.Current.Teren.GetComponent<TerrainCollider>();
+			var col = MapScene.Current.Teren.GetComponent<TerrainCollider>();
 			if (cam == null || col == null) return false;
 			if (!col.Raycast(cam.ScreenPointToRay(Input.mousePosition), out var hit, 100000f)) return false;
 			at = new Vector2(hit.point.x * 10f, hit.point.z * 10f + SanctuaryMapLoader.Size);

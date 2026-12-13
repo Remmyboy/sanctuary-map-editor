@@ -161,7 +161,7 @@ namespace Sanctuary
 			if (c != null && c.Length == 5)
 			{
 				float size = SanctuaryMapLoader.Size;
-				float h = ScmapEditor.Current.Teren.SampleHeight(new Vector3(c[0] / 10f, 0, (c[1] - size) / 10f));
+				float h = MapScene.Current.Teren.SampleHeight(new Vector3(c[0] / 10f, 0, (c[1] - size) / 10f));
 				CameraControler.FocusCamera(new Vector3(c[0] / 10f, h, (c[1] - size) / 10f), Quaternion.Euler(c[3], c[4], 0), c[2]);
 			}
 			for (int i = 0; i < 60; i++) yield return null;
@@ -171,7 +171,7 @@ namespace Sanctuary
 				ScreenCapture.CaptureScreenshot(shot);
 				yield return null; yield return null;
 			}
-			if (quit) OnFafEditorQuit.ForceQuit();
+			if (quit) OnEditorQuit.ForceQuit();
 		}
 
 		// ------------------------------------------------------------ worker

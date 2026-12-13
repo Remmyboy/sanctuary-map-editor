@@ -29,7 +29,7 @@ public class RenderMap : MonoBehaviour {
 				QualitySettings.lodBias = 2000;
 				QualitySettings.shadowResolution = ShadowResolution.VeryHigh;
 				QualitySettings.shadowDistance = 500;
-				ScmapEditor.Current.TerrainMaterial.EnableKeyword("PREVIEW_ON");
+				MapScene.Current.TerrainMaterial.EnableKeyword("PREVIEW_ON");
 
 				//for (int i = 0; i < Canvases.Length; i++)
 				//	Canvases[i].enabled = false;
@@ -63,12 +63,12 @@ public class RenderMap : MonoBehaviour {
 				//yield return null;
 
 				float Elevation = 0;
-				if (ScmapEditor.Current.map.Water.HasWater)
+				if (MapScene.Current.map.Water.HasWater)
 				{
-					Elevation = ScmapEditor.Current.WaterLevel.position.y;
+					Elevation = MapScene.Current.WaterLevel.position.y;
 				}
 
-				Texture2D screenShot = ScmapEditor.Current.PreviewRenderer.RenderPreview(Elevation, Res, Res, false, true);
+				Texture2D screenShot = MapScene.Current.PreviewRenderer.RenderPreview(Elevation, Res, Res, false, true);
 				CameraControler.SaveTexture(screenShot, path);
 
 				//Screen.SetResolution(width, height, false);
@@ -84,7 +84,7 @@ public class RenderMap : MonoBehaviour {
 				QualitySettings.lodBias = 4;
 				QualitySettings.shadowResolution = ShadowResolution.Low;
 				QualitySettings.shadowDistance = 23;
-				ScmapEditor.Current.TerrainMaterial.DisableKeyword("PREVIEW_ON");
+				MapScene.Current.TerrainMaterial.DisableKeyword("PREVIEW_ON");
 			}
 			else
 			{

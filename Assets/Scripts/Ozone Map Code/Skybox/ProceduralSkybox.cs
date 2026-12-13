@@ -17,11 +17,11 @@ public class ProceduralSkybox : MonoBehaviour {
 	SkyboxData SkyData;
 	public void LoadSkybox()
 	{
-		SkyData = ScmapEditor.Current.map.AdditionalSkyboxData;
+		SkyData = MapScene.Current.map.AdditionalSkyboxData;
 
 		CreateMesh();
 
-		transform.position = ScmapEditor.ScmapPosToWorld(SkyData.Data.Position) + Vector3.up * (SkyData.Data.HorizonHeight * 0.1f);
+		transform.position = MapScene.ScmapPosToWorld(SkyData.Data.Position) + Vector3.up * (SkyData.Data.HorizonHeight * 0.1f);
 		transform.localScale = Vector3.one * (SkyData.Data.Scale * 0.1f);
 
 		Mat.SetFloat("_HorizonHeight", SkyData.Data.HorizonHeight * 0.1f);

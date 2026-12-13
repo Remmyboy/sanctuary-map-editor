@@ -152,32 +152,32 @@ public partial struct GetGamedataFile
 	{
 		if (NormalMap)
 		{
-			ScmapEditor.Current.Textures[Id].Normal = Sanctuary.SanGamedata.LoadTexture(LocalPath, NormalMap);
+			MapScene.Current.Textures[Id].Normal = Sanctuary.SanGamedata.LoadTexture(LocalPath, NormalMap);
 
-			if (ScmapEditor.Current.Textures[Id].Normal == null)
+			if (MapScene.Current.Textures[Id].Normal == null)
 			{
 				Debug.LogError("Loaded normal texture is empty, this should not happen!");
-				ScmapEditor.Current.Textures[Id].Normal = emptyNormalTexture;
+				MapScene.Current.Textures[Id].Normal = emptyNormalTexture;
 			}
-			else if (ScmapEditor.Current.Textures[Id].Normal.width > 4 && ScmapEditor.Current.Textures[Id].Normal.height > 4 && ScmapEditor.Current.Textures[Id].Normal.mipmapCount <= 1)
+			else if (MapScene.Current.Textures[Id].Normal.width > 4 && MapScene.Current.Textures[Id].Normal.height > 4 && MapScene.Current.Textures[Id].Normal.mipmapCount <= 1)
 			{
-				//Debug.Log("Force mipmaps: " + LocalPath + " has " + ScmapEditor.Current.Textures[Id].Normal.mipmapCount + " mipmaps");
-				ScmapEditor.Current.Textures[Id].Normal = ConvertWithMipmaps(ScmapEditor.Current.Textures[Id].Normal);
+				//Debug.Log("Force mipmaps: " + LocalPath + " has " + MapScene.Current.Textures[Id].Normal.mipmapCount + " mipmaps");
+				MapScene.Current.Textures[Id].Normal = ConvertWithMipmaps(MapScene.Current.Textures[Id].Normal);
 			}
 		}
 		else
 		{
-			ScmapEditor.Current.Textures[Id].Albedo = Sanctuary.SanGamedata.LoadTexture(LocalPath, NormalMap);
+			MapScene.Current.Textures[Id].Albedo = Sanctuary.SanGamedata.LoadTexture(LocalPath, NormalMap);
 
-			if(ScmapEditor.Current.Textures[Id].Albedo == null)
+			if(MapScene.Current.Textures[Id].Albedo == null)
 			{
 				Debug.LogError("Loaded albedo texture is empty, this should not happen!");
-				ScmapEditor.Current.Textures[Id].Albedo = Texture2D.whiteTexture;
+				MapScene.Current.Textures[Id].Albedo = Texture2D.whiteTexture;
 			}
-			else if (ScmapEditor.Current.Textures[Id].Albedo.width > 4 && ScmapEditor.Current.Textures[Id].Albedo.height > 4 && ScmapEditor.Current.Textures[Id].Albedo.mipmapCount <= 1)
+			else if (MapScene.Current.Textures[Id].Albedo.width > 4 && MapScene.Current.Textures[Id].Albedo.height > 4 && MapScene.Current.Textures[Id].Albedo.mipmapCount <= 1)
 			{
-				Debug.Log("Force mipmaps: " + LocalPath + " has " + ScmapEditor.Current.Textures[Id].Albedo.mipmapCount + " mipmaps");
-				ScmapEditor.Current.Textures[Id].Albedo = ConvertWithMipmaps(ScmapEditor.Current.Textures[Id].Albedo);
+				Debug.Log("Force mipmaps: " + LocalPath + " has " + MapScene.Current.Textures[Id].Albedo.mipmapCount + " mipmaps");
+				MapScene.Current.Textures[Id].Albedo = ConvertWithMipmaps(MapScene.Current.Textures[Id].Albedo);
 			}
 			// The display copy carries the layer's tint (undo reloads by path).
 			Sanctuary.SanctuaryMapLoader.BakeLayer(Id);

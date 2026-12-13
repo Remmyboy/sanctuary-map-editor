@@ -8,7 +8,7 @@ using Ozone.UI;
 /// depth, 2D markers, UI scale. The FA install, FAF data folder, FA maps
 /// folder and "play in FA" options are gone; their fields are hidden in the
 /// scene and left unread.
-public class FafEditorSettings : MonoBehaviour
+public class EditorPreferences : MonoBehaviour
 {
 	public InputField PathField;
 	public InputField FafPathField;

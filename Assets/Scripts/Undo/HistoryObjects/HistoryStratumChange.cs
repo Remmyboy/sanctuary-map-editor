@@ -21,7 +21,7 @@ namespace UndoHistory
 		}
 
 		public int i = 0;
-		public ScmapEditor.TerrainTexture Textures;
+		public MapScene.TerrainTexture Textures;
 
 
 
@@ -30,19 +30,19 @@ namespace UndoHistory
 			UndoCommandName = "Stratum change";
 			parameter = (Param as StratumChangeHistoryParameter);
 
-			Textures = new ScmapEditor.TerrainTexture();
+			Textures = new MapScene.TerrainTexture();
 
 			i = parameter.StratumId;
 
-			Textures.Albedo = ScmapEditor.Current.Textures[i].Albedo;
-			Textures.AlbedoPath = ScmapEditor.Current.Textures[i].AlbedoPath;
-			Textures.AlbedoScale = ScmapEditor.Current.Textures[i].AlbedoScale;
+			Textures.Albedo = MapScene.Current.Textures[i].Albedo;
+			Textures.AlbedoPath = MapScene.Current.Textures[i].AlbedoPath;
+			Textures.AlbedoScale = MapScene.Current.Textures[i].AlbedoScale;
 
-			Textures.Normal = ScmapEditor.Current.Textures[i].Normal;
-			Textures.NormalPath = ScmapEditor.Current.Textures[i].NormalPath;
-			Textures.NormalScale = ScmapEditor.Current.Textures[i].NormalScale;
+			Textures.Normal = MapScene.Current.Textures[i].Normal;
+			Textures.NormalPath = MapScene.Current.Textures[i].NormalPath;
+			Textures.NormalScale = MapScene.Current.Textures[i].NormalScale;
 
-			Textures.Tilling = ScmapEditor.Current.Textures[i].Tilling;
+			Textures.Tilling = MapScene.Current.Textures[i].Tilling;
 		}
 
 
@@ -58,30 +58,30 @@ namespace UndoHistory
 		{
 			Undo.Current.EditMenu.SetState(Editing.EditStates.TexturesStat);
 
-			ScmapEditor.Current.Textures[i].Albedo = Textures.Albedo;
-			ScmapEditor.Current.Textures[i].AlbedoPath = Textures.AlbedoPath;
-			ScmapEditor.Current.Textures[i].AlbedoScale = Textures.AlbedoScale;
+			MapScene.Current.Textures[i].Albedo = Textures.Albedo;
+			MapScene.Current.Textures[i].AlbedoPath = Textures.AlbedoPath;
+			MapScene.Current.Textures[i].AlbedoScale = Textures.AlbedoScale;
 
-			ScmapEditor.Current.Textures[i].Normal = Textures.Normal;
-			ScmapEditor.Current.Textures[i].NormalPath = Textures.NormalPath;
-			ScmapEditor.Current.Textures[i].NormalScale = Textures.NormalScale;
+			MapScene.Current.Textures[i].Normal = Textures.Normal;
+			MapScene.Current.Textures[i].NormalPath = Textures.NormalPath;
+			MapScene.Current.Textures[i].NormalScale = Textures.NormalScale;
 
-			ScmapEditor.Current.map.Layers[i].PathTexture = Textures.AlbedoPath;
-			ScmapEditor.Current.map.Layers[i].PathNormalmap = Textures.NormalPath;
+			MapScene.Current.map.Layers[i].PathTexture = Textures.AlbedoPath;
+			MapScene.Current.map.Layers[i].PathNormalmap = Textures.NormalPath;
 
-			ScmapEditor.Current.Textures[i].Tilling = Textures.Tilling;
+			MapScene.Current.Textures[i].Tilling = Textures.Tilling;
 
-			if(ScmapEditor.Current.Textures[i].Albedo == null)
+			if(MapScene.Current.Textures[i].Albedo == null)
 			{
 				GetGamedataFile.LoadTextureFromGamedata(Textures.AlbedoPath, i, false);
 			}
 
-			if (ScmapEditor.Current.Textures[i].Normal == null)
+			if (MapScene.Current.Textures[i].Normal == null)
 			{
 				GetGamedataFile.LoadTextureFromGamedata(Textures.NormalPath, i, true);
 			}
 
-			ScmapEditor.Current.SetTextures(i);
+			MapScene.Current.SetTextures(i);
 
 			Undo.Current.EditMenu.EditStratum.ReloadStratums();
 			Undo.Current.EditMenu.EditStratum.SelectStratum(i);

@@ -116,10 +116,10 @@ public class SkyboxData
 
 		public void UpdateSize()
 		{
-			Position = ScmapEditor.WorldPosToScmap( MapLuaParser.Current.MapCenterPoint);
-			Scale = Mathf.Max(ScmapEditor.Current.map.Width, ScmapEditor.Current.map.Height) * 2.288245f;
+			Position = MapScene.WorldPosToScmap( MapLuaParser.Current.MapCenterPoint);
+			Scale = Mathf.Max(MapScene.Current.map.Width, MapScene.Current.map.Height) * 2.288245f;
 
-			ScmapEditor.Current.Skybox.LoadSkybox();
+			MapScene.Current.Skybox.LoadSkybox();
 		}
 	}
 	#endregion

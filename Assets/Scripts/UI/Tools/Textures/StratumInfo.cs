@@ -20,7 +20,7 @@ namespace EditMap
 		[Header("Stratum Info")]
 		public StratumSettingsUi StratumSettings;
 		public Editing Edit;
-		//public ScmapEditor Map;
+		//public MapScene Map;
 
 		public int Selected = 0;
 		public GameObject[] Stratum_Selections;
@@ -129,7 +129,7 @@ namespace EditMap
 		void OnEnable()
 		{
 			ImagePathField.text = EnvPaths.GetImagePath();
-			Blurriness.SetValue(ScmapEditor.Current.map.SpecularColor.x);
+			Blurriness.SetValue(MapScene.Current.map.SpecularColor.x);
 			BrushGenerator.Current.LoadBrushes();
 			ReloadStratums();
 
@@ -359,15 +359,15 @@ namespace EditMap
 		#region Stratums
 		public void VisibleStratums()
 		{
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum0", StratumHide[1] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum1", StratumHide[2] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum2", StratumHide[3] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum3", StratumHide[4] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum4", StratumHide[5] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum5", StratumHide[6] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum6", StratumHide[7] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum7", StratumHide[8] ? 1 : 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideStratum8", StratumHide[9] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum0", StratumHide[1] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum1", StratumHide[2] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum2", StratumHide[3] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum3", StratumHide[4] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum4", StratumHide[5] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum5", StratumHide[6] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum6", StratumHide[7] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum7", StratumHide[8] ? 1 : 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideStratum8", StratumHide[9] ? 1 : 0);
 
 
 			const string TextVisible = "V";
@@ -386,45 +386,45 @@ namespace EditMap
 
 		public void ReloadStratums()
 		{
-			StratumSettings.Stratum0_Albedo.texture = ScmapEditor.Current.Textures[0].Albedo;
-			StratumSettings.Stratum0_Normal.texture = ScmapEditor.Current.Textures[0].Normal;
+			StratumSettings.Stratum0_Albedo.texture = MapScene.Current.Textures[0].Albedo;
+			StratumSettings.Stratum0_Normal.texture = MapScene.Current.Textures[0].Normal;
 
-			StratumSettings.Stratum1_Albedo.texture = ScmapEditor.Current.Textures[1].Albedo;
-			StratumSettings.Stratum1_Normal.texture = ScmapEditor.Current.Textures[1].Normal;
+			StratumSettings.Stratum1_Albedo.texture = MapScene.Current.Textures[1].Albedo;
+			StratumSettings.Stratum1_Normal.texture = MapScene.Current.Textures[1].Normal;
 
-			StratumSettings.Stratum2_Albedo.texture = ScmapEditor.Current.Textures[2].Albedo;
-			StratumSettings.Stratum2_Normal.texture = ScmapEditor.Current.Textures[2].Normal;
+			StratumSettings.Stratum2_Albedo.texture = MapScene.Current.Textures[2].Albedo;
+			StratumSettings.Stratum2_Normal.texture = MapScene.Current.Textures[2].Normal;
 
-			StratumSettings.Stratum3_Albedo.texture = ScmapEditor.Current.Textures[3].Albedo;
-			StratumSettings.Stratum3_Normal.texture = ScmapEditor.Current.Textures[3].Normal;
+			StratumSettings.Stratum3_Albedo.texture = MapScene.Current.Textures[3].Albedo;
+			StratumSettings.Stratum3_Normal.texture = MapScene.Current.Textures[3].Normal;
 
-			StratumSettings.Stratum4_Albedo.texture = ScmapEditor.Current.Textures[4].Albedo;
-			StratumSettings.Stratum4_Normal.texture = ScmapEditor.Current.Textures[4].Normal;
+			StratumSettings.Stratum4_Albedo.texture = MapScene.Current.Textures[4].Albedo;
+			StratumSettings.Stratum4_Normal.texture = MapScene.Current.Textures[4].Normal;
 
-			StratumSettings.Stratum5_Albedo.texture = ScmapEditor.Current.Textures[5].Albedo;
-			StratumSettings.Stratum5_Normal.texture = ScmapEditor.Current.Textures[5].Normal;
+			StratumSettings.Stratum5_Albedo.texture = MapScene.Current.Textures[5].Albedo;
+			StratumSettings.Stratum5_Normal.texture = MapScene.Current.Textures[5].Normal;
 
-			StratumSettings.Stratum6_Albedo.texture = ScmapEditor.Current.Textures[6].Albedo;
-			StratumSettings.Stratum6_Normal.texture = ScmapEditor.Current.Textures[6].Normal;
+			StratumSettings.Stratum6_Albedo.texture = MapScene.Current.Textures[6].Albedo;
+			StratumSettings.Stratum6_Normal.texture = MapScene.Current.Textures[6].Normal;
 
-			StratumSettings.Stratum7_Albedo.texture = ScmapEditor.Current.Textures[7].Albedo;
-			StratumSettings.Stratum7_Normal.texture = ScmapEditor.Current.Textures[7].Normal;
+			StratumSettings.Stratum7_Albedo.texture = MapScene.Current.Textures[7].Albedo;
+			StratumSettings.Stratum7_Normal.texture = MapScene.Current.Textures[7].Normal;
 
-			StratumSettings.Stratum8_Albedo.texture = ScmapEditor.Current.Textures[8].Albedo;
-			StratumSettings.Stratum8_Normal.texture = ScmapEditor.Current.Textures[8].Normal;
+			StratumSettings.Stratum8_Albedo.texture = MapScene.Current.Textures[8].Albedo;
+			StratumSettings.Stratum8_Normal.texture = MapScene.Current.Textures[8].Normal;
 
-			StratumSettings.Stratum9_Albedo.texture = ScmapEditor.Current.Textures[9].Albedo;
+			StratumSettings.Stratum9_Albedo.texture = MapScene.Current.Textures[9].Albedo;
 
 
-			StratumSettings.Stratum1_Mask.texture = ScmapEditor.Current.map.TexturemapTex;
-			StratumSettings.Stratum2_Mask.texture = ScmapEditor.Current.map.TexturemapTex;
-			StratumSettings.Stratum3_Mask.texture = ScmapEditor.Current.map.TexturemapTex;
-			StratumSettings.Stratum4_Mask.texture = ScmapEditor.Current.map.TexturemapTex;
+			StratumSettings.Stratum1_Mask.texture = MapScene.Current.map.TexturemapTex;
+			StratumSettings.Stratum2_Mask.texture = MapScene.Current.map.TexturemapTex;
+			StratumSettings.Stratum3_Mask.texture = MapScene.Current.map.TexturemapTex;
+			StratumSettings.Stratum4_Mask.texture = MapScene.Current.map.TexturemapTex;
 
-			StratumSettings.Stratum5_Mask.texture = ScmapEditor.Current.map.TexturemapTex2;
-			StratumSettings.Stratum6_Mask.texture = ScmapEditor.Current.map.TexturemapTex2;
-			StratumSettings.Stratum7_Mask.texture = ScmapEditor.Current.map.TexturemapTex2;
-			StratumSettings.Stratum8_Mask.texture = ScmapEditor.Current.map.TexturemapTex2;
+			StratumSettings.Stratum5_Mask.texture = MapScene.Current.map.TexturemapTex2;
+			StratumSettings.Stratum6_Mask.texture = MapScene.Current.map.TexturemapTex2;
+			StratumSettings.Stratum7_Mask.texture = MapScene.Current.map.TexturemapTex2;
+			StratumSettings.Stratum8_Mask.texture = MapScene.Current.map.TexturemapTex2;
 
 			RefreshLayerUI();
 
@@ -441,10 +441,10 @@ namespace EditMap
 
 			Stratum_Selections[Selected].SetActive(true);
 
-			Stratum_Albedo.texture = ScmapEditor.Current.Textures[Selected].Albedo;
-			Stratum_Albedo_Path.text = ScmapEditor.Current.Textures[Selected].AlbedoPath;
-			Stratum_Albedo_Input.SetValue(ScmapEditor.Current.Textures[Selected].AlbedoScale);
-			Stratum_Albedo_Input2.SetValue(ScmapEditor.Current.Textures[Selected].AlbedoScale);
+			Stratum_Albedo.texture = MapScene.Current.Textures[Selected].Albedo;
+			Stratum_Albedo_Path.text = MapScene.Current.Textures[Selected].AlbedoPath;
+			Stratum_Albedo_Input.SetValue(MapScene.Current.Textures[Selected].AlbedoScale);
+			Stratum_Albedo_Input2.SetValue(MapScene.Current.Textures[Selected].AlbedoScale);
 
 			// Set default visibility
 			Stratum_Settings_Title.gameObject.SetActive(false);
@@ -462,9 +462,9 @@ namespace EditMap
 			else
 			{
 				Stratum_Albedo_Title.Title.text = "Albedo";
-				Stratum_Normal.texture = ScmapEditor.Current.Textures[Selected].Normal;
-				Stratum_Normal_Path.text = ScmapEditor.Current.Textures[Selected].NormalPath;
-				Stratum_Normal_Input.SetValue(ScmapEditor.Current.Textures[Selected].NormalScale);
+				Stratum_Normal.texture = MapScene.Current.Textures[Selected].Normal;
+				Stratum_Normal_Path.text = MapScene.Current.Textures[Selected].NormalPath;
+				Stratum_Normal_Input.SetValue(MapScene.Current.Textures[Selected].NormalScale);
 				Stratum_Normal_Title.Title.text = "Normal";
 				Stratum_Normal_Title.gameObject.SetActive(true);
 				Stratum_Normal.gameObject.SetActive(true);
@@ -621,16 +621,16 @@ namespace EditMap
 				{
 					if (Stratum_Albedo_Input.gameObject.activeSelf)
 					{
-						ScmapEditor.Current.Textures[Selected].AlbedoScale = Stratum_Albedo_Input.value;
+						MapScene.Current.Textures[Selected].AlbedoScale = Stratum_Albedo_Input.value;
 					}
 					if (Stratum_Albedo_Input2.gameObject.activeSelf)
 					{
-						ScmapEditor.Current.Textures[Selected].AlbedoScale = Stratum_Albedo_Input2.value;
+						MapScene.Current.Textures[Selected].AlbedoScale = Stratum_Albedo_Input2.value;
 					}
-					ScmapEditor.Current.Textures[Selected].NormalScale = Stratum_Normal_Input.value;
+					MapScene.Current.Textures[Selected].NormalScale = Stratum_Normal_Input.value;
 				}
 
-				ScmapEditor.Current.UpdateScales(Selected);
+				MapScene.Current.UpdateScales(Selected);
 
 			}
 			else if (Pages[paintPageIndex].gameObject.activeSelf)
@@ -684,9 +684,9 @@ namespace EditMap
 
 		public void updateShaderSettings()
 		{
-			Vector4 oldSpecular = ScmapEditor.Current.map.SpecularColor;
-			ScmapEditor.Current.map.SpecularColor = new Vector4(Blurriness.value, oldSpecular.y, oldSpecular.z, oldSpecular.w);
-			Shader.SetGlobalVector("SpecularColor", ScmapEditor.Current.map.SpecularColor);
+			Vector4 oldSpecular = MapScene.Current.map.SpecularColor;
+			MapScene.Current.map.SpecularColor = new Vector4(Blurriness.value, oldSpecular.y, oldSpecular.z, oldSpecular.w);
+			Shader.SetGlobalVector("SpecularColor", MapScene.Current.map.SpecularColor);
 		}
         #endregion
 
@@ -785,14 +785,14 @@ namespace EditMap
 			if (Physics.Raycast(ray, out hit, 2000, TerrainMask))
 			{
 				BrushPos = hit.point;
-				BrushPos.y = ScmapEditor.Current.Teren.SampleHeight(BrushPos);
+				BrushPos.y = MapScene.Current.Teren.SampleHeight(BrushPos);
 
-				Vector3 tempCoord = ScmapEditor.Current.Teren.gameObject.transform.InverseTransformPoint(BrushPos);
+				Vector3 tempCoord = MapScene.Current.Teren.gameObject.transform.InverseTransformPoint(BrushPos);
 				Vector3 coord = Vector3.zero;
 				float SizeX = (int)((BrushSizeValue / SizeXprop) * 100) * 0.01f;
 				float SizeZ = (int)((BrushSizeValue / SizeZprop) * 100) * 0.01f;
-				coord.x = (tempCoord.x - SizeX * MapLuaParser.GetMapSizeX() * 0.0001f) / ScmapEditor.Current.Teren.terrainData.size.x;
-				coord.z = (tempCoord.z - SizeZ * MapLuaParser.GetMapSizeY() * 0.0001f) / ScmapEditor.Current.Teren.terrainData.size.z;
+				coord.x = (tempCoord.x - SizeX * MapLuaParser.GetMapSizeX() * 0.0001f) / MapScene.Current.Teren.terrainData.size.x;
+				coord.z = (tempCoord.z - SizeZ * MapLuaParser.GetMapSizeY() * 0.0001f) / MapScene.Current.Teren.terrainData.size.z;
 
 				TerrainMaterial.SetFloat("_BrushSize", BrushSizeValue / ((SizeXprop + SizeZprop) / 2f));
 				TerrainMaterial.SetFloat("_BrushUvX", coord.x);
@@ -822,7 +822,7 @@ namespace EditMap
 		void SymmetryPaint()
 		{
 			Painting = true;
-			float SizeProportion = (float)ScmapEditor.Current.map.TexturemapTex.width / (float)ScmapEditor.Current.map.Width;
+			float SizeProportion = (float)MapScene.Current.map.TexturemapTex.width / (float)MapScene.Current.map.Width;
 			size = (int)(BrushSize.value * SizeProportion);
 			ScatterValue = Scatter.value;
 
@@ -849,11 +849,11 @@ namespace EditMap
 
 			if (Selected > 0 && Selected < 5)
 			{
-				ScmapEditor.Current.map.TexturemapTex.Apply();
+				MapScene.Current.map.TexturemapTex.Apply();
 			}
 			else if (Selected > 4 && Selected < 9)
 			{
-				ScmapEditor.Current.map.TexturemapTex2.Apply();
+				MapScene.Current.map.TexturemapTex2.Apply();
 			}
 		}
 
@@ -864,14 +864,14 @@ namespace EditMap
 		void Paint(Vector3 AtPosition, int id = 0)
 		{
 
-			int hmWidth = ScmapEditor.Current.map.TexturemapTex.width;
-			int hmHeight = ScmapEditor.Current.map.TexturemapTex.height;
+			int hmWidth = MapScene.Current.map.TexturemapTex.width;
+			int hmHeight = MapScene.Current.map.TexturemapTex.height;
 
-			Vector3 tempCoord = ScmapEditor.Current.Teren.gameObject.transform.InverseTransformPoint(AtPosition);
+			Vector3 tempCoord = MapScene.Current.Teren.gameObject.transform.InverseTransformPoint(AtPosition);
 			Vector3 coord = Vector3.zero;
-			coord.x = tempCoord.x / ScmapEditor.Current.Teren.terrainData.size.x;
+			coord.x = tempCoord.x / MapScene.Current.Teren.terrainData.size.x;
 			//coord.y = tempCoord.y / Map.Teren.terrainData.size.y;
-			coord.z = 1 - tempCoord.z / ScmapEditor.Current.Teren.terrainData.size.z;
+			coord.z = 1 - tempCoord.z / MapScene.Current.Teren.terrainData.size.z;
 
 			if (coord.x > 1) return;
 			if (coord.x < 0) return;
@@ -913,11 +913,11 @@ namespace EditMap
 
 			if (Selected > 0 && Selected < 5)
 			{
-				StratumData = ScmapEditor.Current.map.TexturemapTex.GetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, SizeLeft, SizeDown);
+				StratumData = MapScene.Current.map.TexturemapTex.GetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, SizeLeft, SizeDown);
 			}
 			else if (Selected > 4 && Selected < 9)
 			{
-				StratumData = ScmapEditor.Current.map.TexturemapTex2.GetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, SizeLeft, SizeDown);
+				StratumData = MapScene.Current.map.TexturemapTex2.GetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, SizeLeft, SizeDown);
 			}
 			else
 				return;
@@ -929,7 +929,7 @@ namespace EditMap
 
 					if (Min > 0 || Max < 90)
 					{
-						float angle = Vector3.Angle(Vector3.up, ScmapEditor.Current.Teren.terrainData.GetInterpolatedNormal((posXInTerrain - offset + OffsetLeft + i) / (float)hmWidth, 1 - (posYInTerrain - offset + OffsetDown + j) / (float)hmHeight));
+						float angle = Vector3.Angle(Vector3.up, MapScene.Current.Teren.terrainData.GetInterpolatedNormal((posXInTerrain - offset + OffsetLeft + i) / (float)hmWidth, 1 - (posYInTerrain - offset + OffsetDown + j) / (float)hmHeight));
 						if ((angle < Min && Min > 0) || (angle > Max && Max < 90))
 							continue;
 					}
@@ -984,22 +984,22 @@ namespace EditMap
 			{
 				if (Selected > 0 && Selected < 5)
 				{
-					beginColors = ScmapEditor.Current.map.TexturemapTex.GetPixels();
+					beginColors = MapScene.Current.map.TexturemapTex.GetPixels();
 				}
 				else if (Selected > 4 && Selected < 9)
 				{
-					beginColors = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+					beginColors = MapScene.Current.map.TexturemapTex2.GetPixels();
 				}
 
 				TerainChanged = true;
 			}
 			if (Selected > 0 && Selected < 5)
 			{
-				ScmapEditor.Current.map.TexturemapTex.SetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, (size - OffsetLeft) - OffsetRight, (size - OffsetDown) - OffsetTop, StratumData);
+				MapScene.Current.map.TexturemapTex.SetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, (size - OffsetLeft) - OffsetRight, (size - OffsetDown) - OffsetTop, StratumData);
 			}
 			else
 			{
-				ScmapEditor.Current.map.TexturemapTex2.SetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, (size - OffsetLeft) - OffsetRight, (size - OffsetDown) - OffsetTop, StratumData);
+				MapScene.Current.map.TexturemapTex2.SetPixels(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, (size - OffsetLeft) - OffsetRight, (size - OffsetDown) - OffsetTop, StratumData);
 			}
 			//Map.map.TexturemapTex.SetPixels(StratumData);
 		}
@@ -1033,11 +1033,11 @@ namespace EditMap
 		{
 			if (layer > 4)
 			{
-				return ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+				return MapScene.Current.map.TexturemapTex2.GetPixels();
 			}
 			else
 			{
-				return ScmapEditor.Current.map.TexturemapTex.GetPixels();
+				return MapScene.Current.map.TexturemapTex.GetPixels();
 			}
 		}
 
@@ -1045,13 +1045,13 @@ namespace EditMap
 		{
 			if (layer > 4)
 			{
-				ScmapEditor.Current.map.TexturemapTex2.SetPixels(Colors);
-				ScmapEditor.Current.map.TexturemapTex2.Apply(false);
+				MapScene.Current.map.TexturemapTex2.SetPixels(Colors);
+				MapScene.Current.map.TexturemapTex2.Apply(false);
 			}
 			else
 			{
-				ScmapEditor.Current.map.TexturemapTex.SetPixels(Colors);
-				ScmapEditor.Current.map.TexturemapTex.Apply(false);
+				MapScene.Current.map.TexturemapTex.SetPixels(Colors);
+				MapScene.Current.map.TexturemapTex.Apply(false);
 			}
 		}
 
@@ -1110,8 +1110,8 @@ namespace EditMap
 
         public void ResetRoughnessMask()
         {
-	        Color[] data = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
-	        beginColors = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+	        Color[] data = MapScene.Current.map.TexturemapTex2.GetPixels();
+	        beginColors = MapScene.Current.map.TexturemapTex2.GetPixels();
 	        Undo.RegisterUndo(new UndoHistory.HistoryStratumPaint(), new UndoHistory.HistoryStratumPaint.StratumPaintHistoryParameter(1, beginColors));
 	        
 	        for (int i = 0; i < data.Length; i++)
@@ -1119,8 +1119,8 @@ namespace EditMap
 		        data[i].a = 0.5f;
 	        }
 
-	        ScmapEditor.Current.map.TexturemapTex2.SetPixels(data);
-	        ScmapEditor.Current.map.TexturemapTex2.Apply(false);
+	        MapScene.Current.map.TexturemapTex2.SetPixels(data);
+	        MapScene.Current.map.TexturemapTex2.Apply(false);
         }
 
         #endregion
@@ -1137,13 +1137,13 @@ namespace EditMap
 			Color[] StratumData;
 			if (Selected > 4)
 			{
-				StratumData = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
-				beginColors = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+				StratumData = MapScene.Current.map.TexturemapTex2.GetPixels();
+				beginColors = MapScene.Current.map.TexturemapTex2.GetPixels();
 			}
 			else
 			{
-				StratumData = ScmapEditor.Current.map.TexturemapTex.GetPixels();
-				beginColors = ScmapEditor.Current.map.TexturemapTex.GetPixels();
+				StratumData = MapScene.Current.map.TexturemapTex.GetPixels();
+				beginColors = MapScene.Current.map.TexturemapTex.GetPixels();
 			}
 
 			if (Selected > 0 && Selected < 5)
@@ -1167,13 +1167,13 @@ namespace EditMap
 
 			if (Selected > 4)
 			{
-				ScmapEditor.Current.map.TexturemapTex2.SetPixels(StratumData);
-				ScmapEditor.Current.map.TexturemapTex2.Apply(false);
+				MapScene.Current.map.TexturemapTex2.SetPixels(StratumData);
+				MapScene.Current.map.TexturemapTex2.Apply(false);
 			}
 			else
 			{
-				ScmapEditor.Current.map.TexturemapTex.SetPixels(StratumData);
-				ScmapEditor.Current.map.TexturemapTex.Apply(false);
+				MapScene.Current.map.TexturemapTex.SetPixels(StratumData);
+				MapScene.Current.map.TexturemapTex.Apply(false);
 			}
 
 			GenericInfoPopup.ShowInfo("Cleared stratum mask for layer " + Selected);
@@ -1198,13 +1198,13 @@ namespace EditMap
 					Color[] data;
 					if (Selected > 4)
 					{
-						data = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
-						beginColors = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+						data = MapScene.Current.map.TexturemapTex2.GetPixels();
+						beginColors = MapScene.Current.map.TexturemapTex2.GetPixels();
 					}
 					else
 					{
-						data = ScmapEditor.Current.map.TexturemapTex.GetPixels();
-						beginColors = ScmapEditor.Current.map.TexturemapTex.GetPixels();
+						data = MapScene.Current.map.TexturemapTex.GetPixels();
+						beginColors = MapScene.Current.map.TexturemapTex.GetPixels();
 					}
 
 					if (Selected > 0 && Selected < 5)
@@ -1213,8 +1213,8 @@ namespace EditMap
 						Undo.RegisterUndo(new UndoHistory.HistoryStratumPaint(), new UndoHistory.HistoryStratumPaint.StratumPaintHistoryParameter(1, beginColors));
 
 					byte[] binaryImageData = File.ReadAllBytes(paths[0]);
-					Texture2D ImportedImage = new Texture2D(ScmapEditor.Current.map.TexturemapTex.width,
-						ScmapEditor.Current.map.TexturemapTex.height);
+					Texture2D ImportedImage = new Texture2D(MapScene.Current.map.TexturemapTex.width,
+						MapScene.Current.map.TexturemapTex.height);
 					ImportedImage.LoadImage(binaryImageData);
 
 					ImportedImage = TextureFlip.FlipTextureVertical(ImportedImage, false);
@@ -1236,29 +1236,29 @@ namespace EditMap
 
 					if (Selected > 4)
 					{
-						ScmapEditor.Current.map.TexturemapTex2.SetPixels(data);
-						ScmapEditor.Current.map.TexturemapTex2.Apply(false);
+						MapScene.Current.map.TexturemapTex2.SetPixels(data);
+						MapScene.Current.map.TexturemapTex2.Apply(false);
 					}
 					else
 					{
-						ScmapEditor.Current.map.TexturemapTex.SetPixels(data);
-						ScmapEditor.Current.map.TexturemapTex.Apply(false);
+						MapScene.Current.map.TexturemapTex.SetPixels(data);
+						MapScene.Current.map.TexturemapTex.Apply(false);
 					}
 					GenericInfoPopup.ShowInfo("Stratum mask import success!\n" + System.IO.Path.GetFileName(paths[0]));
 
 				}
 				else if(paths[0].ToLower().EndsWith("raw"))
 				{
-					int h = ScmapEditor.Current.map.TexturemapTex.width;
-					int w = ScmapEditor.Current.map.TexturemapTex.height;
+					int h = MapScene.Current.map.TexturemapTex.width;
+					int w = MapScene.Current.map.TexturemapTex.height;
 					int i = 0;
 
 					Color[] data;
 
 					if (Selected > 4)
-						data = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+						data = MapScene.Current.map.TexturemapTex2.GetPixels();
 					else
-						data = ScmapEditor.Current.map.TexturemapTex.GetPixels();
+						data = MapScene.Current.map.TexturemapTex.GetPixels();
 
 
 					//byte[,] data = new byte[h, w];
@@ -1288,13 +1288,13 @@ namespace EditMap
 
 					if (Selected > 4)
 					{
-						ScmapEditor.Current.map.TexturemapTex2.SetPixels(data);
-						ScmapEditor.Current.map.TexturemapTex2.Apply(false);
+						MapScene.Current.map.TexturemapTex2.SetPixels(data);
+						MapScene.Current.map.TexturemapTex2.Apply(false);
 					}
 					else
 					{
-						ScmapEditor.Current.map.TexturemapTex.SetPixels(data);
-						ScmapEditor.Current.map.TexturemapTex.Apply(false);
+						MapScene.Current.map.TexturemapTex.SetPixels(data);
+						MapScene.Current.map.TexturemapTex.Apply(false);
 					}
 
 
@@ -1310,7 +1310,7 @@ namespace EditMap
 
 				EnvPaths.SetLastPath(ExportPathKey, System.IO.Path.GetDirectoryName(paths[0]));
 
-				ScmapEditor.Current.SetTextures(Selected);
+				MapScene.Current.SetTextures(Selected);
 
 				ReloadStratums();
 
@@ -1342,8 +1342,8 @@ namespace EditMap
 			if (!string.IsNullOrEmpty(path))
 			{
 
-				int h = ScmapEditor.Current.map.TexturemapTex.width;
-				int w = ScmapEditor.Current.map.TexturemapTex.height;
+				int h = MapScene.Current.map.TexturemapTex.width;
+				int w = MapScene.Current.map.TexturemapTex.height;
 				int x = 0;
 				int y = 0;
 				int i = 0;
@@ -1352,9 +1352,9 @@ namespace EditMap
 				Color[] data;
 
 				if (Selected > 4)
-					data = ScmapEditor.Current.map.TexturemapTex2.GetPixels();
+					data = MapScene.Current.map.TexturemapTex2.GetPixels();
 				else
-					data = ScmapEditor.Current.map.TexturemapTex.GetPixels();
+					data = MapScene.Current.map.TexturemapTex.GetPixels();
 
 				using (BinaryWriter writer = new BinaryWriter(new System.IO.FileStream(path, System.IO.FileMode.Create)))
 				{
@@ -1412,7 +1412,7 @@ namespace EditMap
 
 			if(!string.IsNullOrEmpty(paths))
 			{
-				string data = UnityEngine.JsonUtility.ToJson(ScmapEditor.Current.Textures[Selected], true);
+				string data = UnityEngine.JsonUtility.ToJson(MapScene.Current.Textures[Selected], true);
 
 				File.WriteAllText(paths, data);
 
@@ -1435,14 +1435,14 @@ namespace EditMap
 			{
 				string data = File.ReadAllText(paths[0]);
 
-				ScmapEditor.TerrainTexture NewTexture = UnityEngine.JsonUtility.FromJson<ScmapEditor.TerrainTexture>(data);
+				MapScene.TerrainTexture NewTexture = UnityEngine.JsonUtility.FromJson<MapScene.TerrainTexture>(data);
 
-				ScmapEditor.Current.Textures[Selected] = NewTexture;
+				MapScene.Current.Textures[Selected] = NewTexture;
 
-				GetGamedataFile.LoadTextureFromGamedata(ScmapEditor.Current.Textures[Selected].AlbedoPath, Selected, false);
-				GetGamedataFile.LoadTextureFromGamedata(ScmapEditor.Current.Textures[Selected].NormalPath, Selected, true);
+				GetGamedataFile.LoadTextureFromGamedata(MapScene.Current.Textures[Selected].AlbedoPath, Selected, false);
+				GetGamedataFile.LoadTextureFromGamedata(MapScene.Current.Textures[Selected].NormalPath, Selected, true);
 
-				ScmapEditor.Current.SetTextures(Selected);
+				MapScene.Current.SetTextures(Selected);
 
 				ReloadStratums();
 
@@ -1454,16 +1454,16 @@ namespace EditMap
 		class StratumTemplate
 		{
 			public string ShaderName;
-			public ScmapEditor.TerrainTexture Stratum0;
-			public ScmapEditor.TerrainTexture Stratum1;
-			public ScmapEditor.TerrainTexture Stratum2;
-			public ScmapEditor.TerrainTexture Stratum3;
-			public ScmapEditor.TerrainTexture Stratum4;
-			public ScmapEditor.TerrainTexture Stratum5;
-			public ScmapEditor.TerrainTexture Stratum6;
-			public ScmapEditor.TerrainTexture Stratum7;
-			public ScmapEditor.TerrainTexture Stratum8;
-			public ScmapEditor.TerrainTexture Stratum9;
+			public MapScene.TerrainTexture Stratum0;
+			public MapScene.TerrainTexture Stratum1;
+			public MapScene.TerrainTexture Stratum2;
+			public MapScene.TerrainTexture Stratum3;
+			public MapScene.TerrainTexture Stratum4;
+			public MapScene.TerrainTexture Stratum5;
+			public MapScene.TerrainTexture Stratum6;
+			public MapScene.TerrainTexture Stratum7;
+			public MapScene.TerrainTexture Stratum8;
+			public MapScene.TerrainTexture Stratum9;
 		}
 
 		public void ExportStratumTemplate()
@@ -1481,16 +1481,16 @@ namespace EditMap
 
 				StratumTemplate NewTemplate = new StratumTemplate();
 				NewTemplate.ShaderName = MapLuaParser.Current.EditMenu.MapInfoMenu.ShaderName.text;
-				NewTemplate.Stratum0 = ScmapEditor.Current.Textures[0];
-				NewTemplate.Stratum1 = ScmapEditor.Current.Textures[1];
-				NewTemplate.Stratum2 = ScmapEditor.Current.Textures[2];
-				NewTemplate.Stratum3 = ScmapEditor.Current.Textures[3];
-				NewTemplate.Stratum4 = ScmapEditor.Current.Textures[4];
-				NewTemplate.Stratum5 = ScmapEditor.Current.Textures[5];
-				NewTemplate.Stratum6 = ScmapEditor.Current.Textures[6];
-				NewTemplate.Stratum7 = ScmapEditor.Current.Textures[7];
-				NewTemplate.Stratum8 = ScmapEditor.Current.Textures[8];
-				NewTemplate.Stratum9 = ScmapEditor.Current.Textures[9];
+				NewTemplate.Stratum0 = MapScene.Current.Textures[0];
+				NewTemplate.Stratum1 = MapScene.Current.Textures[1];
+				NewTemplate.Stratum2 = MapScene.Current.Textures[2];
+				NewTemplate.Stratum3 = MapScene.Current.Textures[3];
+				NewTemplate.Stratum4 = MapScene.Current.Textures[4];
+				NewTemplate.Stratum5 = MapScene.Current.Textures[5];
+				NewTemplate.Stratum6 = MapScene.Current.Textures[6];
+				NewTemplate.Stratum7 = MapScene.Current.Textures[7];
+				NewTemplate.Stratum8 = MapScene.Current.Textures[8];
+				NewTemplate.Stratum9 = MapScene.Current.Textures[9];
 
 				string data = UnityEngine.JsonUtility.ToJson(NewTemplate, true);
 
@@ -1517,22 +1517,22 @@ namespace EditMap
 
 
                 MapLuaParser.Current.EditMenu.MapInfoMenu.ShaderName.SetValue(NewTemplate.ShaderName);
-				ScmapEditor.Current.Textures[0] = NewTemplate.Stratum0;
-				ScmapEditor.Current.Textures[1] = NewTemplate.Stratum1;
-				ScmapEditor.Current.Textures[2] = NewTemplate.Stratum2;
-				ScmapEditor.Current.Textures[3] = NewTemplate.Stratum3;
-				ScmapEditor.Current.Textures[4] = NewTemplate.Stratum4;
-				ScmapEditor.Current.Textures[5] = NewTemplate.Stratum5;
-				ScmapEditor.Current.Textures[6] = NewTemplate.Stratum6;
-				ScmapEditor.Current.Textures[7] = NewTemplate.Stratum7;
-				ScmapEditor.Current.Textures[8] = NewTemplate.Stratum8;
-				ScmapEditor.Current.Textures[9] = NewTemplate.Stratum9;
+				MapScene.Current.Textures[0] = NewTemplate.Stratum0;
+				MapScene.Current.Textures[1] = NewTemplate.Stratum1;
+				MapScene.Current.Textures[2] = NewTemplate.Stratum2;
+				MapScene.Current.Textures[3] = NewTemplate.Stratum3;
+				MapScene.Current.Textures[4] = NewTemplate.Stratum4;
+				MapScene.Current.Textures[5] = NewTemplate.Stratum5;
+				MapScene.Current.Textures[6] = NewTemplate.Stratum6;
+				MapScene.Current.Textures[7] = NewTemplate.Stratum7;
+				MapScene.Current.Textures[8] = NewTemplate.Stratum8;
+				MapScene.Current.Textures[9] = NewTemplate.Stratum9;
 
 
 
-				ScmapEditor.Current.LoadStratumScdTextures(false);
+				MapScene.Current.LoadStratumScdTextures(false);
 
-				ScmapEditor.Current.SetTextures();
+				MapScene.Current.SetTextures();
 				EnvPaths.SetLastPath(ExportPathKey, System.IO.Path.GetDirectoryName(paths[0]));
 
 				ReloadStratums();

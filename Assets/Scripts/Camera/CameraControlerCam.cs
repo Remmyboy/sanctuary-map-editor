@@ -202,14 +202,14 @@ public partial class CameraControler : MonoBehaviour {
 		if (Physics.Raycast(ray, out hit, MaxRaycastDistance, MaskCursor))
 		{
 			GameplayCursorPos = hit.point;
-			 GameplayCursorPosScm = ScmapEditor.WorldPosToScmap(GameplayCursorPos);
+			 GameplayCursorPosScm = MapScene.WorldPosToScmap(GameplayCursorPos);
 
 			if (GameplayCursorPosScm.x == LastCursorPos.x && GameplayCursorPosScm.z == LastCursorPos.z)
 				return;
 
 			GameplayCursorPosScm.y = hit.point.y * 10;
 
-			//GameplayCursorPosScm.z = ScmapEditor.Current.map.Height - GameplayCursorPosScm.z;
+			//GameplayCursorPosScm.z = MapScene.Current.map.Height - GameplayCursorPosScm.z;
 			string X = GameplayCursorPosScm.x.ToString("N2");
 			string Y = GameplayCursorPosScm.y.ToString("N2");
 			string Z = GameplayCursorPosScm.z.ToString("N2");

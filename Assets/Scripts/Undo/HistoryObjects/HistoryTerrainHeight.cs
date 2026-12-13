@@ -44,7 +44,7 @@ namespace UndoHistory
 			if (!RedoGenerated)
 			{
 				float[,] UndoData_newheights = new float[0, 0];
-				ScmapEditor.GetAllHeights(ref UndoData_newheights);
+				MapScene.GetAllHeights(ref UndoData_newheights);
 				Undo.RegisterRedo(new HistoryTerrainHeight(), new TerrainHeightHistoryParameter(UndoData_newheights));
 
 			}
@@ -59,7 +59,7 @@ namespace UndoHistory
 
 			Undo.Current.EditMenu.EditTerrain.ChangePage(0);
 
-			ScmapEditor.SetAllHeights(Pixels);
+			MapScene.SetAllHeights(Pixels);
 
 			Undo.Current.EditMenu.EditTerrain.OnTerrainChanged();
 			Undo.Current.EditMenu.EditTerrain.RegenerateMaps();

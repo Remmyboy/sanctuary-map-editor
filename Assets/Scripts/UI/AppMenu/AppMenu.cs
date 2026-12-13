@@ -153,37 +153,37 @@ public partial class AppMenu : MonoBehaviour
 				Symmetry.SetActive(true);
 				break;
 			case "CenterLines":
-				ScmapEditor.Current.ToogleCenterLines(GridToggle.isOn);
+				MapScene.Current.ToogleCenterLines(GridToggle.isOn);
 				break;
 			case "BuildGrid":
-				ScmapEditor.Current.ToogleBuildGrid(BuildGridToggle.isOn);
+				MapScene.Current.ToogleBuildGrid(BuildGridToggle.isOn);
 				break;
 			case "GeneralGrid":
-				ScmapEditor.Current.ToogleGeneraldGrid(GeneralGridToggle.isOn);
+				MapScene.Current.ToogleGeneraldGrid(GeneralGridToggle.isOn);
 				break;
 			case "AIGrid":
-				ScmapEditor.Current.ToogleAIGrid(AIGridToggle.isOn);
+				MapScene.Current.ToogleAIGrid(AIGridToggle.isOn);
 				break;
 			case "Slope":
-				ScmapEditor.Current.ToogleSlope(SlopeToggle.isOn);
+				MapScene.Current.ToogleSlope(SlopeToggle.isOn);
 				break;
 			case "Ruler":
 				Ruler.Toggle(RulerToggle.isOn);
 				break;
 			case "HideTextures":
-				ScmapEditor.Current.ToggleTexturesView(TexturesToggle.isOn);
+				MapScene.Current.ToggleTexturesView(TexturesToggle.isOn);
 				break;
 			case "ShowNormals":
-				ScmapEditor.Current.ToggleNormalsView(NormalsToggle.isOn);
+				MapScene.Current.ToggleNormalsView(NormalsToggle.isOn);
 				break;
 			case "ShowRoughness":
-				ScmapEditor.Current.ToggleRoughnessView(RoughnessToggle.isOn);
+				MapScene.Current.ToggleRoughnessView(RoughnessToggle.isOn);
 				break;
 			case "ShowAO":
-				ScmapEditor.Current.ToggleAOView(AOToggle.isOn);
+				MapScene.Current.ToggleAOView(AOToggle.isOn);
 				break;
 			case "ShowMask":
-				ScmapEditor.Current.ToggleMaskView(MaskToggle.isOn);
+				MapScene.Current.ToggleMaskView(MaskToggle.isOn);
 				break;
 			case "EditorLog":
 				ShowEditorLog();
@@ -198,19 +198,19 @@ public partial class AppMenu : MonoBehaviour
 
 	public void ToogleCurrentGrid()
 	{
-		switch (ScmapEditor.Current.GridType)
+		switch (MapScene.Current.GridType)
 		{
-			case ScmapEditor.GridTypes.Build:
+			case MapScene.GridTypes.Build:
 				BuildGridToggle.isOn = !BuildGridToggle.isOn;
-				ScmapEditor.Current.ToogleBuildGrid(BuildGridToggle.isOn);
+				MapScene.Current.ToogleBuildGrid(BuildGridToggle.isOn);
 				break;
-			case ScmapEditor.GridTypes.General:
+			case MapScene.GridTypes.General:
 				GeneralGridToggle.isOn = !GeneralGridToggle.isOn;
-				ScmapEditor.Current.ToogleGeneraldGrid(GeneralGridToggle.isOn);
+				MapScene.Current.ToogleGeneraldGrid(GeneralGridToggle.isOn);
 				break;
-			case ScmapEditor.GridTypes.AI:
+			case MapScene.GridTypes.AI:
 				AIGridToggle.isOn = !AIGridToggle.isOn;
-				ScmapEditor.Current.ToogleAIGrid(AIGridToggle.isOn);
+				MapScene.Current.ToogleAIGrid(AIGridToggle.isOn);
 				break;
 		}
 	}
@@ -308,7 +308,7 @@ public partial class AppMenu : MonoBehaviour
 
 	public void OpenMapNo()
 	{
-		ScmapEditor.Current.UnloadMap();
+		MapScene.Current.UnloadMap();
 		MapLuaParser.Current.ResetUI();
 		OpenMapProcess();
 	}
@@ -468,7 +468,7 @@ public partial class AppMenu : MonoBehaviour
 
 	public void OpenNewMapNo()
 	{
-		ScmapEditor.Current.UnloadMap();
+		MapScene.Current.UnloadMap();
 		MapLuaParser.Current.ResetUI();
 		NewMapWindow.SetActive(true);
 	}

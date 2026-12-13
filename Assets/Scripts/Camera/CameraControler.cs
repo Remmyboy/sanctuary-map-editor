@@ -142,7 +142,7 @@ public partial class CameraControler : MonoBehaviour {
 		for (int i = 0; i < 5; i++)
 			yield return new WaitForEndOfFrame();
 
-		Texture2D screenShot = ScmapEditor.Current.PreviewRenderer.RenderPreview(
+		Texture2D screenShot = MapScene.Current.PreviewRenderer.RenderPreview(
 			0f, resWidth, resHeight, false, true
 		);
 

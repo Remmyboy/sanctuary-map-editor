@@ -308,7 +308,7 @@ namespace Markers
 			NewObj.Bc.size = PropGraphic.SharedMesh.bounds.size;
 			NewObj.Bc.center = PropGraphic.SharedMesh.bounds.center;
 
-			NewObj.Tr.localPosition = ScmapEditor.ScmapPosToWorld(Owner.position);
+			NewObj.Tr.localPosition = MapScene.ScmapPosToWorld(Owner.position);
 			NewObj.Tr.localRotation = MarkerObject.ScmapRotToMarkerRot(Owner.orientation, Owner.MarkerType);
 
 			NewMarker.SetActive(Current.MarkerLayersSettings.ActiveByType(Owner.MarkerType));
@@ -485,7 +485,7 @@ namespace Markers
 
 		public static void UpdateMarkers2D()
 		{
-			if (!FafEditorSettings.GetMarkers2D())
+			if (!EditorPreferences.GetMarkers2D())
 				return;
 
 			var ListEnum = Marker2DComponents.GetEnumerator();
@@ -520,11 +520,11 @@ namespace Markers
 				{
 					if (!mk.MarkerObj) continue;
 					Vector3 now = mk.MarkerObj.Tr.localPosition;
-					Vector3 was = ScmapEditor.ScmapPosToWorld(mk.position);
+					Vector3 was = MapScene.ScmapPosToWorld(mk.position);
 					if (Mathf.Abs(now.x - was.x) < 0.001f && Mathf.Abs(now.z - was.z) < 0.001f) continue;
-					now.y = ScmapEditor.Current.Teren.SampleHeight(now);
+					now.y = MapScene.Current.Teren.SampleHeight(now);
 					mk.MarkerObj.Tr.localPosition = now;
-					mk.position = ScmapEditor.WorldPosToScmap(now);
+					mk.position = MapScene.WorldPosToScmap(now);
 					moved++;
 				}
 			return moved;
@@ -568,9 +568,9 @@ namespace Markers
 						continue;
 
 					Vector3 CurrPos = MapLuaParser.Current.SaveLuaFile.Data.MasterChains[mc].Markers[m].MarkerObj.Tr.localPosition;
-					CurrPos.y = ScmapEditor.Current.Teren.SampleHeight(CurrPos);
+					CurrPos.y = MapScene.Current.Teren.SampleHeight(CurrPos);
 					MapLuaParser.Current.SaveLuaFile.Data.MasterChains[mc].Markers[m].MarkerObj.Tr.localPosition = CurrPos;
-					MapLuaParser.Current.SaveLuaFile.Data.MasterChains[mc].Markers[m].position = ScmapEditor.WorldPosToScmap(CurrPos);
+					MapLuaParser.Current.SaveLuaFile.Data.MasterChains[mc].Markers[m].position = MapScene.WorldPosToScmap(CurrPos);
 
 
 					/*UpdateCount++;

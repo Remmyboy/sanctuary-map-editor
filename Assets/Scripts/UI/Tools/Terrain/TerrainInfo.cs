@@ -182,7 +182,7 @@ namespace EditMap
 
 			if (PaintStarted && Input.GetMouseButtonUp(0))
 			{
-				ScmapEditor.SyncHeightmap(true);
+				MapScene.SyncHeightmap(true);
 				
 			}
 
@@ -283,7 +283,7 @@ namespace EditMap
 						if (UpdateBrushPosition(true))
 						{
 							GenerateControlTex.StopGenerateNormal();
-							ScmapEditor.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 1);
+							MapScene.Current.TerrainMaterial.SetInteger("_GeneratingNormal", 1);
 							PaintStarted = true;
 							SymmetryPaint();
 						}
@@ -390,7 +390,7 @@ namespace EditMap
 		/// brush fields started at 256; every brush clamps the ground under it
 		/// to [Min height, Max height], so on a 410 m Sanctuary map a stroke
 		/// over high ground cut it down to 256 m.
-		static float MapTop => ScmapEditor.Current.Data.size.y * 10f;
+		static float MapTop => MapScene.Current.Data.size.y * 10f;
 
 		/// On map load: min/max span the whole map, target stays inside it.
 		public void FitHeightRange()
@@ -441,8 +441,8 @@ namespace EditMap
 
 			}
 
-			NormalizedMin = BrushMini.value / ScmapEditor.Current.Data.size.y / 10f;
-			NormalizedMax = BrushMax.value / ScmapEditor.Current.Data.size.y / 10f;
+			NormalizedMin = BrushMini.value / MapScene.Current.Data.size.y / 10f;
+			NormalizedMax = BrushMax.value / MapScene.Current.Data.size.y / 10f;
 
 			if (LastRotation != BrushRotation.intValue)
 			{
@@ -466,18 +466,18 @@ namespace EditMap
 
 		public void SetTerrainHeight()
 		{
-			int h = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			int w = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			ScmapEditor.GetAllHeights(ref beginHeights);
+			int h = MapScene.Current.Teren.terrainData.heightmapResolution;
+			int w = MapScene.Current.Teren.terrainData.heightmapResolution;
+			MapScene.GetAllHeights(ref beginHeights);
 
 			float Value = float.Parse(TerrainSet.text) * 0.1f;
-			Value /= ScmapEditor.TerrainHeight;
+			Value /= MapScene.TerrainHeight;
 
-			float[,] heights = ScmapEditor.Current.Teren.terrainData.GetHeights(0, 0, ScmapEditor.Current.Teren.terrainData.heightmapResolution, ScmapEditor.Current.Teren.terrainData.heightmapResolution);
+			float[,] heights = MapScene.Current.Teren.terrainData.GetHeights(0, 0, MapScene.Current.Teren.terrainData.heightmapResolution, MapScene.Current.Teren.terrainData.heightmapResolution);
 
-			for (int i = 0; i < ScmapEditor.Current.Teren.terrainData.heightmapResolution; i++)
+			for (int i = 0; i < MapScene.Current.Teren.terrainData.heightmapResolution; i++)
 			{
-				for (int j = 0; j < ScmapEditor.Current.Teren.terrainData.heightmapResolution; j++)
+				for (int j = 0; j < MapScene.Current.Teren.terrainData.heightmapResolution; j++)
 				{
 					heights[i, j] = Value;
 				}
@@ -485,9 +485,9 @@ namespace EditMap
 
 			Undo.RegisterUndo(new UndoHistory.HistoryTerrainHeight(), new UndoHistory.HistoryTerrainHeight.TerrainHeightHistoryParameter(beginHeights));
 
-			ScmapEditor.SetAllHeights(heights);
+			MapScene.SetAllHeights(heights);
 
-			//ScmapEditor.Current.Teren.terrainData.SetHeights(0, 0, heights);
+			//MapScene.Current.Teren.terrainData.SetHeights(0, 0, heights);
 			RegenerateMaps();
 			OnTerrainChanged();
 
@@ -495,25 +495,25 @@ namespace EditMap
 
 		public void AddTerrainHeight()
 		{
-			int h = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			int w = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			ScmapEditor.GetAllHeights(ref beginHeights);
+			int h = MapScene.Current.Teren.terrainData.heightmapResolution;
+			int w = MapScene.Current.Teren.terrainData.heightmapResolution;
+			MapScene.GetAllHeights(ref beginHeights);
 			Undo.RegisterUndo(new UndoHistory.HistoryTerrainHeight(), new UndoHistory.HistoryTerrainHeight.TerrainHeightHistoryParameter(beginHeights));
 
 			float Value = float.Parse(TerrainAdd.text) * 0.1f;
-			Value /= ScmapEditor.TerrainHeight;
+			Value /= MapScene.TerrainHeight;
 
-			float[,] heights = ScmapEditor.Current.Teren.terrainData.GetHeights(0, 0, ScmapEditor.Current.Teren.terrainData.heightmapResolution, ScmapEditor.Current.Teren.terrainData.heightmapResolution);
+			float[,] heights = MapScene.Current.Teren.terrainData.GetHeights(0, 0, MapScene.Current.Teren.terrainData.heightmapResolution, MapScene.Current.Teren.terrainData.heightmapResolution);
 
-			for (int i = 0; i < ScmapEditor.Current.Teren.terrainData.heightmapResolution; i++)
+			for (int i = 0; i < MapScene.Current.Teren.terrainData.heightmapResolution; i++)
 			{
-				for (int j = 0; j < ScmapEditor.Current.Teren.terrainData.heightmapResolution; j++)
+				for (int j = 0; j < MapScene.Current.Teren.terrainData.heightmapResolution; j++)
 				{
 					heights[i, j] += Value;
 				}
 			}
-			ScmapEditor.SetAllHeights(heights);
-			//ScmapEditor.Current.Teren.terrainData.SetHeights(0, 0, heights);
+			MapScene.SetAllHeights(heights);
+			//MapScene.Current.Teren.terrainData.SetHeights(0, 0, heights);
 			RegenerateMaps();
 			OnTerrainChanged();
 		}
@@ -521,7 +521,7 @@ namespace EditMap
 		/// Raw value per unit of normalised height. Sanctuary's heightmap.raw
 		/// divides by 65536 (SanHeightmap.RawScale); FA's 32768 doubled or
 		/// halved every height going in or out.
-		static double RawHeightScale => Sanctuary.SanctuaryMapLoader.IsActive ? Sanctuary.MapFormat.SanHeightmap.RawScale : ScmapEditor.HeightResize;
+		static double RawHeightScale => Sanctuary.SanctuaryMapLoader.IsActive ? Sanctuary.MapFormat.SanHeightmap.RawScale : MapScene.HeightResize;
 		static ushort ToRaw(float v) => (ushort)Mathf.Clamp((float)System.Math.Round(v * RawHeightScale), 0f, 65535f);
 
 		/// A 16-bit greyscale PNG laid out as the game's own editor writes it
@@ -580,10 +580,10 @@ namespace EditMap
 				return;
 
 
-			int h = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			int w = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
+			int h = MapScene.Current.Teren.terrainData.heightmapResolution;
+			int w = MapScene.Current.Teren.terrainData.heightmapResolution;
 
-			float[,] data = ScmapEditor.Current.Teren.terrainData.GetHeights(0, 0, w, h);
+			float[,] data = MapScene.Current.Teren.terrainData.GetHeights(0, 0, w, h);
 
 			if (paths.ToLower().EndsWith(".png"))
 			{
@@ -651,10 +651,10 @@ namespace EditMap
 			if (paths == null || string.IsNullOrEmpty(paths))
 				return;
 
-			float h = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			float w = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
+			float h = MapScene.Current.Teren.terrainData.heightmapResolution;
+			float w = MapScene.Current.Teren.terrainData.heightmapResolution;
 
-			float[,] data = ScmapEditor.Current.Teren.terrainData.GetHeights(0, 0, (int)w, (int)h);
+			float[,] data = MapScene.Current.Teren.terrainData.GetHeights(0, 0, (int)w, (int)h);
 
 			ExportAs = new Texture2D((int)w, (int)h, TextureFormat.RGB24, false, true);
 
@@ -727,14 +727,14 @@ namespace EditMap
 			if (paths == null || paths.Length == 0 || string.IsNullOrEmpty(paths[0]))
 				return;
 
-			int h = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			int w = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			ScmapEditor.GetAllHeights(ref beginHeights);
+			int h = MapScene.Current.Teren.terrainData.heightmapResolution;
+			int w = MapScene.Current.Teren.terrainData.heightmapResolution;
+			MapScene.GetAllHeights(ref beginHeights);
 			Undo.RegisterUndo(new UndoHistory.HistoryTerrainHeight(), new UndoHistory.HistoryTerrainHeight.TerrainHeightHistoryParameter(beginHeights));
 
 
 			float[,] data = new float[h, w];
-			//float[,] old = ScmapEditor.Current.Teren.terrainData.GetHeights(0, 0, w, h);
+			//float[,] old = MapScene.Current.Teren.terrainData.GetHeights(0, 0, w, h);
 
 			if (paths[0].ToLower().EndsWith("png"))
 			{
@@ -798,8 +798,8 @@ namespace EditMap
 				}
 			}
 
-			//ScmapEditor.Current.Teren.terrainData.SetHeights(0, 0, data);
-			ScmapEditor.SetAllHeights(data);
+			//MapScene.Current.Teren.terrainData.SetHeights(0, 0, data);
+			MapScene.SetAllHeights(data);
 			RegenerateMaps();
 			OnTerrainChanged();
 			EnvPaths.SetLastPath(ExportPathKey, Path.GetDirectoryName(paths[0]));
@@ -868,15 +868,15 @@ namespace EditMap
 			if (Physics.Raycast(ray, out hit, 2000, TerrainMask))
 			{
 				BrushPos = hit.point;
-				BrushPos.y = ScmapEditor.Current.Teren.SampleHeight(BrushPos);
+				BrushPos.y = MapScene.Current.Teren.SampleHeight(BrushPos);
 
-				Vector3 tempCoord = ScmapEditor.Current.Teren.gameObject.transform.InverseTransformPoint(BrushPos);
+				Vector3 tempCoord = MapScene.Current.Teren.gameObject.transform.InverseTransformPoint(BrushPos);
 				Vector3 coord = Vector3.zero;
 
 				float SizeX = (int)((BrushSizeValue / SizeXprop) * 100) * 0.01f;
 				float SizeZ = (int)((BrushSizeValue / SizeZprop) * 100) * 0.01f;
-				coord.x = (tempCoord.x - SizeX * MapLuaParser.GetMapSizeX() * 0.0001f) / ScmapEditor.Current.Teren.terrainData.size.x;
-				coord.z = (tempCoord.z - SizeZ * MapLuaParser.GetMapSizeY() * 0.0001f) / ScmapEditor.Current.Teren.terrainData.size.z;
+				coord.x = (tempCoord.x - SizeX * MapLuaParser.GetMapSizeX() * 0.0001f) / MapScene.Current.Teren.terrainData.size.x;
+				coord.z = (tempCoord.z - SizeZ * MapLuaParser.GetMapSizeY() * 0.0001f) / MapScene.Current.Teren.terrainData.size.z;
 
 				TerrainMaterial.SetFloat("_BrushSize", BrushSizeValue / ((SizeXprop + SizeZprop) / 2f));
 				TerrainMaterial.SetFloat("_BrushUvX", coord.x);
@@ -925,14 +925,14 @@ namespace EditMap
 
 
 
-			int hmWidth = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
-			int hmHeight = ScmapEditor.Current.Teren.terrainData.heightmapResolution;
+			int hmWidth = MapScene.Current.Teren.terrainData.heightmapResolution;
+			int hmHeight = MapScene.Current.Teren.terrainData.heightmapResolution;
 
-			Vector3 tempCoord = ScmapEditor.Current.Teren.gameObject.transform.InverseTransformPoint(AtPosition);
+			Vector3 tempCoord = MapScene.Current.Teren.gameObject.transform.InverseTransformPoint(AtPosition);
 			Vector3 coord = Vector3.zero;
-			coord.x = tempCoord.x / ScmapEditor.Current.Teren.terrainData.size.x;
-			//coord.y = tempCoord.y / ScmapEditor.Current.Teren.terrainData.size.y;
-			coord.z = tempCoord.z / ScmapEditor.Current.Teren.terrainData.size.z;
+			coord.x = tempCoord.x / MapScene.Current.Teren.terrainData.size.x;
+			//coord.y = tempCoord.y / MapScene.Current.Teren.terrainData.size.y;
+			coord.z = tempCoord.z / MapScene.Current.Teren.terrainData.size.z;
 
 			if (coord.x > 1) return;
 			if (coord.x < 0) return;
@@ -957,15 +957,15 @@ namespace EditMap
 			int OffsetLeft = 0;
 			if (posXInTerrain - offset < 0) OffsetLeft = Mathf.Abs(posXInTerrain - offset);
 			int OffsetRight = 0;
-			if (posXInTerrain - offset + size > ScmapEditor.Current.Teren.terrainData.heightmapResolution) OffsetRight = posXInTerrain - offset + size - ScmapEditor.Current.Teren.terrainData.heightmapResolution;
+			if (posXInTerrain - offset + size > MapScene.Current.Teren.terrainData.heightmapResolution) OffsetRight = posXInTerrain - offset + size - MapScene.Current.Teren.terrainData.heightmapResolution;
 
 			// Vertical Brush Offsets
 			int OffsetDown = 0;
 			if (posYInTerrain - offset < 0) OffsetDown = Mathf.Abs(posYInTerrain - offset);
 			int OffsetTop = 0;
-			if (posYInTerrain - offset + size > ScmapEditor.Current.Teren.terrainData.heightmapResolution) OffsetTop = posYInTerrain - offset + size - ScmapEditor.Current.Teren.terrainData.heightmapResolution;
+			if (posYInTerrain - offset + size > MapScene.Current.Teren.terrainData.heightmapResolution) OffsetTop = posYInTerrain - offset + size - MapScene.Current.Teren.terrainData.heightmapResolution;
 
-			//float[,] heights = ScmapEditor.Current.Teren.terrainData.GetHeights(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, (size - OffsetLeft) - OffsetRight, (size - OffsetDown) - OffsetTop);
+			//float[,] heights = MapScene.Current.Teren.terrainData.GetHeights(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, (size - OffsetLeft) - OffsetRight, (size - OffsetDown) - OffsetTop);
 
 			int GetX = posXInTerrain - offset + OffsetLeft;
 			int GetY = posYInTerrain - offset + OffsetDown;
@@ -974,7 +974,7 @@ namespace EditMap
 			int SizeDown = (size - OffsetDown) - OffsetTop;
 			int SizeLeft = (size - OffsetLeft) - OffsetRight;
 
-			ScmapEditor.GetValues(GetX, GetY, SizeDown, SizeLeft);
+			MapScene.GetValues(GetX, GetY, SizeDown, SizeLeft);
 
 
 			float CenterHeight = 0;
@@ -989,9 +989,9 @@ namespace EditMap
 			if (SelectedBrush == 1)
 			{
 				float Count = 0;
-				for (i = 0; i < ScmapEditor.LastGetWidth; i++)
+				for (i = 0; i < MapScene.LastGetWidth; i++)
 				{
-					for (j = 0; j < ScmapEditor.LastGetHeight; j++)
+					for (j = 0; j < MapScene.LastGetHeight; j++)
 					{
 						// Brush strength
 						x = (int)(((i + OffsetDown) / (float)size) * BrushGenerator.Current.PaintImageWidths[id]);
@@ -1000,7 +1000,7 @@ namespace EditMap
 						if (x < 0 || y < 0 || x >= BrushGenerator.Current.PaintImageWidths[id] || y >= BrushGenerator.Current.PaintImageHeights[id])
 							continue;
 						SampleBrush = Mathf.Clamp01(BrushGenerator.Current.Values[id][y + BrushGenerator.Current.PaintImageHeights[id] * x] - 0.0255f);
-						CenterHeight += ScmapEditor.ReturnValues[i, j] * SampleBrush;
+						CenterHeight += MapScene.ReturnValues[i, j] * SampleBrush;
 						Count += SampleBrush;
 					}
 				}
@@ -1009,9 +1009,9 @@ namespace EditMap
 			else if (SelectedBrush == 3)
 			{
 				float Count = 0;
-				for (i = 0; i < ScmapEditor.LastGetWidth; i++)
+				for (i = 0; i < MapScene.LastGetWidth; i++)
 				{
-					for (j = 0; j < ScmapEditor.LastGetHeight; j++)
+					for (j = 0; j < MapScene.LastGetHeight; j++)
 					{
 						// Brush strength
 						x = (int)(((i + OffsetDown) / (float)size) * BrushGenerator.Current.PaintImageWidths[id]);
@@ -1020,7 +1020,7 @@ namespace EditMap
 						if (x < 0 || y < 0 || x >= BrushGenerator.Current.PaintImageWidths[id] || y >= BrushGenerator.Current.PaintImageHeights[id])
 							continue;
 						SampleBrush = Mathf.Clamp01(BrushGenerator.Current.Values[id][y + BrushGenerator.Current.PaintImageHeights[id] * x] - 0.0255f);
-						CenterHeight += ScmapEditor.ReturnValues[i, j] * SampleBrush;
+						CenterHeight += MapScene.ReturnValues[i, j] * SampleBrush;
 						Count += SampleBrush;
 					}
 				}
@@ -1028,7 +1028,7 @@ namespace EditMap
 			}
 
 
-			float TargetHeight = Mathf.Clamp((Invert ? MapTop : BrushTarget.value) / ScmapEditor.Current.Data.size.y / 10f, NormalizedMin, NormalizedMax);
+			float TargetHeight = Mathf.Clamp((Invert ? MapTop : BrushTarget.value) / MapScene.Current.Data.size.y / 10f, NormalizedMin, NormalizedMax);
 
 			float BrushStrenghtValue = BrushStrength.value;
 			//float PaintStrength = BrushStrenghtValue * 0.00005f * (Invert ? (-1) : 1);
@@ -1052,9 +1052,9 @@ namespace EditMap
 
 			//float SizeSmooth = Mathf.Clamp01(size / 10f) * 15;
 
-			for (i = 0; i < ScmapEditor.LastGetWidth; i++)
+			for (i = 0; i < MapScene.LastGetWidth; i++)
 			{
-				for (j = 0; j < ScmapEditor.LastGetHeight; j++)
+				for (j = 0; j < MapScene.LastGetHeight; j++)
 				{
 					// Brush strength
 					x = (int)(((i + OffsetDown) / (float)size) * BrushGenerator.Current.PaintImageWidths[id]);
@@ -1067,38 +1067,38 @@ namespace EditMap
 
 					if (SampleBrush > 0)
 					{
-						//if (i < 0 || j < 0 || i >= ScmapEditor.LastGetWidth || j >= ScmapEditor.LastGetHeight)
+						//if (i < 0 || j < 0 || i >= MapScene.LastGetWidth || j >= MapScene.LastGetHeight)
 						//	continue;
 
 						switch (BrushPaintType)
 						{
 							case 1: // Flatten
-								PixelPower = Mathf.Pow(Mathf.Abs(ScmapEditor.ReturnValues[i, j] - CenterHeight), 0.454545f) + 1;
+								PixelPower = Mathf.Pow(Mathf.Abs(MapScene.ReturnValues[i, j] - CenterHeight), 0.454545f) + 1;
 								PixelPower /= 2f;
-								ScmapEditor.ReturnValues[i, j] = MoveToValue(ScmapEditor.ReturnValues[i, j], CenterHeight, StrengthMultiplier * SampleBrush * PixelPower, 0, ScmapEditor.MaxElevation);
+								MapScene.ReturnValues[i, j] = MoveToValue(MapScene.ReturnValues[i, j], CenterHeight, StrengthMultiplier * SampleBrush * PixelPower, 0, MapScene.MaxElevation);
 								break;
 							case 2: // Smooth
-								CenterHeight = GetNearValues(ref ScmapEditor.ReturnValues, i, j);
-								PixelPower = Mathf.Pow(Mathf.Abs(ScmapEditor.ReturnValues[i, j] - CenterHeight), 0.454545f) + 1;
+								CenterHeight = GetNearValues(ref MapScene.ReturnValues, i, j);
+								PixelPower = Mathf.Pow(Mathf.Abs(MapScene.ReturnValues[i, j] - CenterHeight), 0.454545f) + 1;
 								PixelPower /= 2f;
-								ScmapEditor.ReturnValues[i, j] = Mathf.Lerp(ScmapEditor.ReturnValues[i, j], CenterHeight, PixelPower * StrengthMultiplier * Mathf.Pow(SampleBrush, 2));
+								MapScene.ReturnValues[i, j] = Mathf.Lerp(MapScene.ReturnValues[i, j], CenterHeight, PixelPower * StrengthMultiplier * Mathf.Pow(SampleBrush, 2));
 								break;
 							case 3: // Sharp
-								PixelPower = Mathf.Pow(Mathf.Abs(ScmapEditor.ReturnValues[i, j] - CenterHeight), 0.454545f) + 1;
+								PixelPower = Mathf.Pow(Mathf.Abs(MapScene.ReturnValues[i, j] - CenterHeight), 0.454545f) + 1;
 								PixelPower /= 2f;
-								ScmapEditor.ReturnValues[i, j] = MoveToValue(ScmapEditor.ReturnValues[i, j], CenterHeight, -StrengthMultiplier * SampleBrush * PixelPower, NormalizedMin, NormalizedMax);
+								MapScene.ReturnValues[i, j] = MoveToValue(MapScene.ReturnValues[i, j], CenterHeight, -StrengthMultiplier * SampleBrush * PixelPower, NormalizedMin, NormalizedMax);
 								break;
 							default:
-								ScmapEditor.ReturnValues[i, j] = MoveToValue(ScmapEditor.ReturnValues[i, j], TargetHeight, SampleBrush * StrengthMultiplier, NormalizedMin, NormalizedMax);
+								MapScene.ReturnValues[i, j] = MoveToValue(MapScene.ReturnValues[i, j], TargetHeight, SampleBrush * StrengthMultiplier, NormalizedMin, NormalizedMax);
 								break;
 						}
 
-						/*if (FafEditorSettings.IsHeightmapClamp)
+						/*if (EditorPreferences.IsHeightmapClamp)
 						{
-							if (ScmapEditor.ReturnValues[i, j] > HeightmapMax)
-								ScmapEditor.ReturnValues[i, j] = HeightmapMax;
-							else if (ScmapEditor.ReturnValues[i, j] < HeightmapMin)
-								ScmapEditor.ReturnValues[i, j] = HeightmapMin;
+							if (MapScene.ReturnValues[i, j] > HeightmapMax)
+								MapScene.ReturnValues[i, j] = HeightmapMax;
+							else if (MapScene.ReturnValues[i, j] < HeightmapMin)
+								MapScene.ReturnValues[i, j] = HeightmapMin;
 						}*/
 
 					}
@@ -1108,14 +1108,14 @@ namespace EditMap
 			// set the new height
 			if (!TerainChanged)
 			{
-				ScmapEditor.GetAllHeights(ref beginHeights);
+				MapScene.GetAllHeights(ref beginHeights);
 
 				TerainChanged = true;
 			}
 
-			//ScmapEditor.Current.Teren.terrainData.SetHeightsDelayLOD(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, heights);
+			//MapScene.Current.Teren.terrainData.SetHeightsDelayLOD(posXInTerrain - offset + OffsetLeft, posYInTerrain - offset + OffsetDown, heights);
 
-			ScmapEditor.ApplyChanges(GetX, GetY);
+			MapScene.ApplyChanges(GetX, GetY);
 
 			//Markers.MarkersControler.UpdateMarkersHeights();
 
@@ -1141,7 +1141,7 @@ namespace EditMap
 		{
 			Markers.MarkersControler.UpdateMarkersHeights();
 
-			if (ScmapEditor.Current.Slope)
+			if (MapScene.Current.Slope)
 				GenerateControlTex.Current.GenerateSlopeTexture();
 		}
 

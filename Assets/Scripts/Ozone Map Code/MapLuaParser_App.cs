@@ -58,7 +58,7 @@ public partial class MapLuaParser : MonoBehaviour
 				yield return null; yield return null;
 			}
 		for (int i = 1; i < Args.Length; i++)
-			if (Args[i] == "-quit") OnFafEditorQuit.ForceQuit();
+			if (Args[i] == "-quit") OnEditorQuit.ForceQuit();
 	}
 
 	IEnumerator OpenSanmapFromCommandLine(string path)
@@ -94,7 +94,7 @@ public partial class MapLuaParser : MonoBehaviour
 			if (Args[i] == "-previewdebug")
 			{
 				for (int f = 0; f < 5; f++) yield return new WaitForEndOfFrame();
-				var persp = ScmapEditor.Current.PreviewRenderer.RenderPreview(0, 400, 400, false, false);
+				var persp = MapScene.Current.PreviewRenderer.RenderPreview(0, 400, 400, false, false);
 				CameraControler.SaveTexture(persp, Args[i + 1] + "-persp.png");
 				yield return new WaitForEndOfFrame();
 				Sanctuary.SanctuaryPreview.WriteTo(Sanctuary.SanctuaryMapLoader.Folder, Args[i + 1] + "-ortho.png");
@@ -118,7 +118,7 @@ public partial class MapLuaParser : MonoBehaviour
 			yield return null;
 			Debug.Log("Screenshot: " + shot);
 		}
-		if (quit) OnFafEditorQuit.ForceQuit();
+		if (quit) OnEditorQuit.ForceQuit();
 	}
 
 }

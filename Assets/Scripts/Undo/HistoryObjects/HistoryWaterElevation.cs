@@ -16,10 +16,10 @@ namespace UndoHistory
 		public override void Register(HistoryParameter Param)
 		{
 
-			HasWater = ScmapEditor.Current.map.Water.HasWater;
-			Elevation = ScmapEditor.Current.map.Water.Elevation;
-			ElevationDeep = ScmapEditor.Current.map.Water.ElevationDeep;
-			ElevationAbyss = ScmapEditor.Current.map.Water.ElevationAbyss;
+			HasWater = MapScene.Current.map.Water.HasWater;
+			Elevation = MapScene.Current.map.Water.Elevation;
+			ElevationDeep = MapScene.Current.map.Water.ElevationDeep;
+			ElevationAbyss = MapScene.Current.map.Water.ElevationAbyss;
 		}
 
 
@@ -44,10 +44,10 @@ namespace UndoHistory
 
 			Undo.Current.EditMenu.EditTerrain.ChangePage(1);
 
-			ScmapEditor.Current.map.Water.HasWater = HasWater;
-			ScmapEditor.Current.map.Water.Elevation = Elevation;
-			ScmapEditor.Current.map.Water.ElevationDeep = ElevationDeep;
-			ScmapEditor.Current.map.Water.ElevationAbyss = ElevationAbyss;
+			MapScene.Current.map.Water.HasWater = HasWater;
+			MapScene.Current.map.Water.Elevation = Elevation;
+			MapScene.Current.map.Water.ElevationDeep = ElevationDeep;
+			MapScene.Current.map.Water.ElevationAbyss = ElevationAbyss;
 
 			WaterInfo.Current.ReloadValues(true);
 		}

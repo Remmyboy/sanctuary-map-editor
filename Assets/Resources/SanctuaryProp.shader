@@ -1,6 +1,6 @@
 // Editor display of Sanctuary props: albedo with alpha cutout (foliage),
 // lit by the same globals as the terrain (SunDirection, SunColor,
-// SunAmbience, LightingMultiplier - set by ScmapEditor.UpdateLighting), GPU
+// SunAmbience, LightingMultiplier - set by MapScene.UpdateLighting), GPU
 // instancing so a map's tens of thousands of props draw in a few calls.
 // In Resources so builds always include it. Not the game's prop shader: no
 // normal/mask maps, no wind.

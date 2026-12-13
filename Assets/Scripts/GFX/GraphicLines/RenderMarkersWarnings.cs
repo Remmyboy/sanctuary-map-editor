@@ -50,7 +50,7 @@ public class RenderMarkersWarnings : MonoBehaviour {
 		if (MapLuaParser.Current.SaveLuaFile.Data.MasterChains == null || MapLuaParser.Current.SaveLuaFile.Data.MasterChains.Length <= 0 || MapLuaParser.Current.SaveLuaFile.Data.MasterChains[0].Markers == null || MapLuaParser.Current.SaveLuaFile.Data.MasterChains[0].Markers.Count == 0)
 			return;
 
-		Vector3 MapMaxPoint = ScmapEditor.ScmapPosToWorld(
+		Vector3 MapMaxPoint = MapScene.ScmapPosToWorld(
 			new Vector3(MapLuaParser.Current.ScenarioLuaFile.Data.Size[0], 0, MapLuaParser.Current.ScenarioLuaFile.Data.Size[1])
 			);
 

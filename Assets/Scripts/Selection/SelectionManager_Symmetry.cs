@@ -170,11 +170,11 @@ namespace Selection
 						/*
 						if (i >= count)
 						{
-							SelectionRings[i].transform.localPosition = ScmapEditor.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
+							SelectionRings[i].transform.localPosition = MapScene.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
 						}
 						else
 						{
-							Current.AffectedGameObjects[Ids[i]].transform.localPosition = ScmapEditor.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
+							Current.AffectedGameObjects[Ids[i]].transform.localPosition = MapScene.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
 							SelectionRings[i].transform.localPosition = Current.AffectedGameObjects[Ids[i]].transform.localPosition;
 						}*/
 
@@ -182,13 +182,13 @@ namespace Selection
 						if (Current.LastControlType == SelectionControlTypes.Marker)
 						{
 							if (i >= count)
-								NewPos = ScmapEditor.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
+								NewPos = MapScene.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
 							else
-								NewPos = ScmapEditor.SnapMarker(Positions[i] + Offset, Current.AffectedTypes[Ids[i]]);
+								NewPos = MapScene.SnapMarker(Positions[i] + Offset, Current.AffectedTypes[Ids[i]]);
 
 						}
 						else
-							NewPos = ScmapEditor.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
+							NewPos = MapScene.SnapToGridCenter(Positions[i] + Offset, true, Current.SnapToWater);
 
 						SelectionRings[i].transform.localPosition = NewPos;
 						if (CustomSnapAction != null)

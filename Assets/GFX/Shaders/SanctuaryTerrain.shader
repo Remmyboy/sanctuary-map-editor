@@ -1,4 +1,4 @@
-﻿Shader "FAShaders/Terrain"
+﻿Shader "Sanctuary/Terrain"
 {
     Properties
     {

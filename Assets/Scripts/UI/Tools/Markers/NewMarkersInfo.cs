@@ -195,12 +195,12 @@ namespace EditMap
 						NewPos = Positions[i] + Rotations[i] * CopyData[m].Position;
 
 						if (SelectionManager.Current.SnapToGrid)
-							NewPos = ScmapEditor.SnapToGridCenter(NewPos, true, SelectionManager.Current.SnapToWater);
+							NewPos = MapScene.SnapToGridCenter(NewPos, true, SelectionManager.Current.SnapToWater);
 
-						//NewPos.y = ScmapEditor.Current.Teren.SampleHeight(NewPos);
+						//NewPos.y = MapScene.Current.Teren.SampleHeight(NewPos);
 
 						MapLua.SaveLua.Marker NewMarker = new MapLua.SaveLua.Marker(CopyData[m].MarkerType, MapLua.SaveLua.GetLowestName(CopyData[m].Name));
-						NewMarker.position = ScmapEditor.WorldPosToScmap(NewPos);
+						NewMarker.position = MapScene.WorldPosToScmap(NewPos);
 						//NewMarker.orientation = 
 						MarkersControler.CreateMarker(NewMarker, mc);
 						ChainsList.AddToCurrentChain(NewMarker);
@@ -231,12 +231,12 @@ namespace EditMap
 						NewPos = Positions[i] + Rotations[i] * Mpreset.Markers[m].Tr.localPosition;
 
 						if (SelectionManager.Current.SnapToGrid)
-							NewPos = ScmapEditor.SnapToGridCenter(NewPos, true, SelectionManager.Current.SnapToWater);
+							NewPos = MapScene.SnapToGridCenter(NewPos, true, SelectionManager.Current.SnapToWater);
 
-						//NewPos.y = ScmapEditor.Current.Teren.SampleHeight(NewPos);
+						//NewPos.y = MapScene.Current.Teren.SampleHeight(NewPos);
 
 						MapLua.SaveLua.Marker NewMarker = new MapLua.SaveLua.Marker(Mpreset.Markers[m].MarkerType);
-						NewMarker.position = ScmapEditor.WorldPosToScmap(NewPos);
+						NewMarker.position = MapScene.WorldPosToScmap(NewPos);
 						//NewMarker.orientation = 
 						MarkersControler.CreateMarker(NewMarker, mc);
 						ChainsList.AddToCurrentChain(NewMarker);
@@ -264,13 +264,13 @@ namespace EditMap
 						snapToWater = false;
 
 					if (SelectionManager.Current.SnapToGrid)
-						Positions[i] = ScmapEditor.SnapToGridCenter(Positions[i], true, snapToWater);
+						Positions[i] = MapScene.SnapToGridCenter(Positions[i], true, snapToWater);
 
-					//Positions[i].y = ScmapEditor.Current.Teren.SampleHeight(Positions[i]);
+					//Positions[i].y = MapScene.Current.Teren.SampleHeight(Positions[i]);
 
 					ChainsList.AddToCurrentChain(NewMarker);
 
-					NewMarker.position = ScmapEditor.WorldPosToScmap(Positions[i]);
+					NewMarker.position = MapScene.WorldPosToScmap(Positions[i]);
 					if (CreationId == CREATE_CAM)
 						NewMarker.orientation = MarkerObject.MarkerRotToScmapRot(Rotations[i], MapLua.SaveLua.Marker.MarkerTypes.CameraInfo);
 					else
@@ -604,8 +604,8 @@ namespace EditMap
 			if (!string.IsNullOrEmpty(paths))
 			{
 				ExportMarkers ExpMarkers = new ExportMarkers();
-				ExpMarkers.MapWidth = ScmapEditor.Current.map.Width;
-				ExpMarkers.MapHeight = ScmapEditor.Current.map.Height;
+				ExpMarkers.MapWidth = MapScene.Current.map.Width;
+				ExpMarkers.MapHeight = MapScene.Current.map.Height;
 
 				List<MapLua.SaveLua.Marker> SelectedObjects = new List<MapLua.SaveLua.Marker>();
 				for (int i = 0; i < SelectionManager.Current.Selection.Ids.Count; i++)
@@ -666,11 +666,11 @@ namespace EditMap
 
 
 					if (SelectionManager.Current.SnapToGrid)
-						ImpMarkers.Markers[m].Pos = ScmapEditor.SnapToGridCenter(ImpMarkers.Markers[m].Pos, true, SelectionManager.Current.SnapToWater);
+						ImpMarkers.Markers[m].Pos = MapScene.SnapToGridCenter(ImpMarkers.Markers[m].Pos, true, SelectionManager.Current.SnapToWater);
 
 					MapLua.SaveLua.Marker NewMarker = new MapLua.SaveLua.Marker(ImpMarkers.Markers[m].MarkerType);
 					CreatedMarkers[m] = NewMarker;
-					NewMarker.position = ScmapEditor.WorldPosToScmap(ImpMarkers.Markers[m].Pos);
+					NewMarker.position = MapScene.WorldPosToScmap(ImpMarkers.Markers[m].Pos);
 					NewMarker.orientation = ImpMarkers.Markers[m].Rot.eulerAngles;
 					MarkersControler.CreateMarker(NewMarker, mc);
 					ChainsList.AddToCurrentChain(NewMarker);

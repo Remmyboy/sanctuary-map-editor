@@ -22,7 +22,7 @@ public partial class MapLuaParser : MonoBehaviour
 
 	#region Variables
 	[Header("Core")]
-	public ScmapEditor HeightmapControler;
+	public MapScene HeightmapControler;
 	public Editing EditMenu;
 	public Undo History;
 
@@ -192,14 +192,14 @@ public partial class MapLuaParser : MonoBehaviour
 			}
 
 			float LastY = bigestAreaRect.y;
-			bigestAreaRect.y = ScmapEditor.Current.map.Width - bigestAreaRect.height;
-			bigestAreaRect.height = ScmapEditor.Current.map.Width - LastY;
+			bigestAreaRect.y = MapScene.Current.map.Width - bigestAreaRect.height;
+			bigestAreaRect.height = MapScene.Current.map.Width - LastY;
 			return bigestAreaRect;
 		}
 		else
 		{
 
-			return new Rect(0, 0, ScmapEditor.Current.map.Width, ScmapEditor.Current.map.Height);
+			return new Rect(0, 0, MapScene.Current.map.Width, MapScene.Current.map.Height);
 		}
 
 	}
@@ -216,7 +216,7 @@ public partial class MapLuaParser : MonoBehaviour
 
 		Point0.y = -0.1f;
 		// FA terrain tops out at 25.6 units; Sanctuary maps go up to 160.
-		Point1.y = Mathf.Max(26f, ScmapEditor.TerrainHeight + 1f);
+		Point1.y = Mathf.Max(26f, MapScene.TerrainHeight + 1f);
 
 		//Debug.Log(Point0);
 		//Debug.Log(Point1);

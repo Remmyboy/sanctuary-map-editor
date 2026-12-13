@@ -208,11 +208,11 @@ public class Map
 
 
 
-		PreviewTextHeader = DefaultScmapHeaders.Current.PreviewTextHeader;
-		TextureMapHeader = DefaultScmapHeaders.Current.TextureMapHeader;
-		TextureMap2Header = DefaultScmapHeaders.Current.TextureMap2Header;
-		NormalmapHeader = DefaultScmapHeaders.Current.NormalmapHeader;
-		WatermapHeader = DefaultScmapHeaders.Current.WatermapHeader;
+		PreviewTextHeader = DefaultMapHeaders.Current.PreviewTextHeader;
+		TextureMapHeader = DefaultMapHeaders.Current.TextureMapHeader;
+		TextureMap2Header = DefaultMapHeaders.Current.TextureMap2Header;
+		NormalmapHeader = DefaultMapHeaders.Current.NormalmapHeader;
+		WatermapHeader = DefaultMapHeaders.Current.WatermapHeader;
 
 		TerrainTypeData = new byte[Height * Width];
 		//		TerrainTypeData = new List<byte>();

@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class OnFafEditorQuit : MonoBehaviour {
+public class OnEditorQuit : MonoBehaviour {
 
-	static OnFafEditorQuit Current;
+	static OnEditorQuit Current;
 	public bool AllowQuit = false;
 	public GameObject Popup;
 

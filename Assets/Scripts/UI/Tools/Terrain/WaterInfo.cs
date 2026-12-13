@@ -71,27 +71,27 @@ namespace EditMap
 		public void ReloadValues(bool Undo = false)
 		{
 			Loading = true;
-			HasWater.isOn = ScmapEditor.Current.map.Water.HasWater;
+			HasWater.isOn = MapScene.Current.map.Water.HasWater;
 
-			WaterElevation.SetValue(ScmapEditor.Current.map.Water.Elevation);
-			DepthElevation.SetValue(ScmapEditor.Current.map.Water.ElevationDeep);
-			AbyssElevation.SetValue(ScmapEditor.Current.map.Water.ElevationAbyss);
+			WaterElevation.SetValue(MapScene.Current.map.Water.Elevation);
+			DepthElevation.SetValue(MapScene.Current.map.Water.ElevationDeep);
+			AbyssElevation.SetValue(MapScene.Current.map.Water.ElevationAbyss);
 
-			ColorLerpXElevation.SetValue(ScmapEditor.Current.map.Water.ColorLerp.x);
-			ColorLerpYElevation.SetValue(ScmapEditor.Current.map.Water.ColorLerp.y);
+			ColorLerpXElevation.SetValue(MapScene.Current.map.Water.ColorLerp.x);
+			ColorLerpYElevation.SetValue(MapScene.Current.map.Water.ColorLerp.y);
 
-			WaterColor.SetColorField(ScmapEditor.Current.map.Water.SurfaceColor.x, ScmapEditor.Current.map.Water.SurfaceColor.y, ScmapEditor.Current.map.Water.SurfaceColor.z);
-            SunColor.SetColorField(ScmapEditor.Current.map.Water.SunColor.x, ScmapEditor.Current.map.Water.SunColor.y, ScmapEditor.Current.map.Water.SunColor.z);
-            SunDirection.Set(ScmapEditor.Current.map.Water.SunDirection.x, ScmapEditor.Current.map.Water.SunDirection.y, ScmapEditor.Current.map.Water.SunDirection.z);
+			WaterColor.SetColorField(MapScene.Current.map.Water.SurfaceColor.x, MapScene.Current.map.Water.SurfaceColor.y, MapScene.Current.map.Water.SurfaceColor.z);
+            SunColor.SetColorField(MapScene.Current.map.Water.SunColor.x, MapScene.Current.map.Water.SunColor.y, MapScene.Current.map.Water.SunColor.z);
+            SunDirection.Set(MapScene.Current.map.Water.SunDirection.x, MapScene.Current.map.Water.SunDirection.y, MapScene.Current.map.Water.SunDirection.z);
 
-			SunShininess.SetValue(ScmapEditor.Current.map.Water.SunShininess);
-			UnitReflection.SetValue(ScmapEditor.Current.map.Water.UnitReflection);
-			SkyReflection.SetValue(ScmapEditor.Current.map.Water.SkyReflection);
-			SunReflection.SetValue(ScmapEditor.Current.map.Water.SunReflection);
-			RefractionScale.SetValue(ScmapEditor.Current.map.Water.RefractionScale);
+			SunShininess.SetValue(MapScene.Current.map.Water.SunShininess);
+			UnitReflection.SetValue(MapScene.Current.map.Water.UnitReflection);
+			SkyReflection.SetValue(MapScene.Current.map.Water.SkyReflection);
+			SunReflection.SetValue(MapScene.Current.map.Water.SunReflection);
+			RefractionScale.SetValue(MapScene.Current.map.Water.RefractionScale);
 
-			WaterRamp.text = ScmapEditor.Current.map.Water.TexPathWaterRamp;
-			Cubemap.text = ScmapEditor.Current.map.Water.TexPathCubemap;
+			WaterRamp.text = MapScene.Current.map.Water.TexPathWaterRamp;
+			Cubemap.text = MapScene.Current.map.Water.TexPathCubemap;
 
 			WaterSettings.interactable = HasWater.isOn;
 			LightSettings.interactable = !UseLightingSettings.isOn;
@@ -108,24 +108,24 @@ namespace EditMap
 
 		private void SetWaves()
 		{
-			Waves0.SetTexPath(ScmapEditor.Current.map.Water.WaveTextures[0].TexPath);
-			Waves0.SetFrequency(ScmapEditor.Current.map.Water.WaveTextures[0].NormalRepeat);
-			Waves0.SetMovement(ScmapEditor.Current.map.Water.WaveTextures[0].NormalMovement);
-			Waves1.SetTexPath(ScmapEditor.Current.map.Water.WaveTextures[1].TexPath);
-			Waves1.SetFrequency(ScmapEditor.Current.map.Water.WaveTextures[1].NormalRepeat);
-			Waves1.SetMovement(ScmapEditor.Current.map.Water.WaveTextures[1].NormalMovement);
-			Waves2.SetTexPath(ScmapEditor.Current.map.Water.WaveTextures[2].TexPath);
-			Waves2.SetFrequency(ScmapEditor.Current.map.Water.WaveTextures[2].NormalRepeat);
-			Waves2.SetMovement(ScmapEditor.Current.map.Water.WaveTextures[2].NormalMovement);
-			Waves3.SetTexPath(ScmapEditor.Current.map.Water.WaveTextures[3].TexPath);
-			Waves3.SetFrequency(ScmapEditor.Current.map.Water.WaveTextures[3].NormalRepeat);
-			Waves3.SetMovement(ScmapEditor.Current.map.Water.WaveTextures[3].NormalMovement);
+			Waves0.SetTexPath(MapScene.Current.map.Water.WaveTextures[0].TexPath);
+			Waves0.SetFrequency(MapScene.Current.map.Water.WaveTextures[0].NormalRepeat);
+			Waves0.SetMovement(MapScene.Current.map.Water.WaveTextures[0].NormalMovement);
+			Waves1.SetTexPath(MapScene.Current.map.Water.WaveTextures[1].TexPath);
+			Waves1.SetFrequency(MapScene.Current.map.Water.WaveTextures[1].NormalRepeat);
+			Waves1.SetMovement(MapScene.Current.map.Water.WaveTextures[1].NormalMovement);
+			Waves2.SetTexPath(MapScene.Current.map.Water.WaveTextures[2].TexPath);
+			Waves2.SetFrequency(MapScene.Current.map.Water.WaveTextures[2].NormalRepeat);
+			Waves2.SetMovement(MapScene.Current.map.Water.WaveTextures[2].NormalMovement);
+			Waves3.SetTexPath(MapScene.Current.map.Water.WaveTextures[3].TexPath);
+			Waves3.SetFrequency(MapScene.Current.map.Water.WaveTextures[3].NormalRepeat);
+			Waves3.SetMovement(MapScene.Current.map.Water.WaveTextures[3].NormalMovement);
 		}
 
 		void UpdateScmap(bool Maps)
 		{
-			ScmapEditor.Current.SetWaterTextures();
-			ScmapEditor.Current.SetWater();
+			MapScene.Current.SetWaterTextures();
+			MapScene.Current.SetWater();
 
 			if (Maps)
 			{
@@ -170,10 +170,10 @@ namespace EditMap
 			else if (abyss < 0)
 				abyss = 0;
 
-			bool AnyChanged = ScmapEditor.Current.map.Water.HasWater != HasWater.isOn
-				|| !Mathf.Approximately(ScmapEditor.Current.map.Water.Elevation, water)
-				|| !Mathf.Approximately(ScmapEditor.Current.map.Water.ElevationDeep, depth)
-				|| !Mathf.Approximately(ScmapEditor.Current.map.Water.ElevationAbyss, abyss)
+			bool AnyChanged = MapScene.Current.map.Water.HasWater != HasWater.isOn
+				|| !Mathf.Approximately(MapScene.Current.map.Water.Elevation, water)
+				|| !Mathf.Approximately(MapScene.Current.map.Water.ElevationDeep, depth)
+				|| !Mathf.Approximately(MapScene.Current.map.Water.ElevationAbyss, abyss)
 				;
 
 			if (!AnyChanged)
@@ -186,10 +186,10 @@ namespace EditMap
 				ElevationChangeBegin();
 			UndoRegistered = false;
 
-			ScmapEditor.Current.map.Water.HasWater = HasWater.isOn;
-			ScmapEditor.Current.map.Water.Elevation = water;
-			ScmapEditor.Current.map.Water.ElevationDeep = depth;
-			ScmapEditor.Current.map.Water.ElevationAbyss = abyss;
+			MapScene.Current.map.Water.HasWater = HasWater.isOn;
+			MapScene.Current.map.Water.Elevation = water;
+			MapScene.Current.map.Water.ElevationDeep = depth;
+			MapScene.Current.map.Water.ElevationAbyss = abyss;
 
 			Loading = true;
 			WaterElevation.SetValue(water);
@@ -229,34 +229,34 @@ namespace EditMap
 			if(!Slider)
 				UndoRegistered = false;
 
-			ScmapEditor.Current.map.Water.ColorLerp.x = ColorLerpXElevation.value;
-			ScmapEditor.Current.map.Water.ColorLerp.y = ColorLerpYElevation.value;
+			MapScene.Current.map.Water.ColorLerp.x = ColorLerpXElevation.value;
+			MapScene.Current.map.Water.ColorLerp.y = ColorLerpYElevation.value;
 
-			ScmapEditor.Current.map.Water.SurfaceColor = WaterColor.GetVectorValue();
-			ScmapEditor.Current.map.Water.SunColor = SunColor.GetVectorValue();
-			ScmapEditor.Current.map.Water.SunDirection = SunDirection;
+			MapScene.Current.map.Water.SurfaceColor = WaterColor.GetVectorValue();
+			MapScene.Current.map.Water.SunColor = SunColor.GetVectorValue();
+			MapScene.Current.map.Water.SunDirection = SunDirection;
 
-			ScmapEditor.Current.map.Water.SunShininess = SunShininess.value;
-			ScmapEditor.Current.map.Water.UnitReflection = UnitReflection.value;
-			ScmapEditor.Current.map.Water.SkyReflection = SkyReflection.value;
-			ScmapEditor.Current.map.Water.SunReflection = SunReflection.value;
-			ScmapEditor.Current.map.Water.RefractionScale = RefractionScale.value;
+			MapScene.Current.map.Water.SunShininess = SunShininess.value;
+			MapScene.Current.map.Water.UnitReflection = UnitReflection.value;
+			MapScene.Current.map.Water.SkyReflection = SkyReflection.value;
+			MapScene.Current.map.Water.SunReflection = SunReflection.value;
+			MapScene.Current.map.Water.RefractionScale = RefractionScale.value;
 			
-			ScmapEditor.Current.map.Water.TexPathWaterRamp = WaterRamp.text;
-			ScmapEditor.Current.map.Water.TexPathCubemap = Cubemap.text;
+			MapScene.Current.map.Water.TexPathWaterRamp = WaterRamp.text;
+			MapScene.Current.map.Water.TexPathCubemap = Cubemap.text;
 			
-			ScmapEditor.Current.map.Water.WaveTextures[0].TexPath = Waves0.GetTexPath();
-			ScmapEditor.Current.map.Water.WaveTextures[0].NormalRepeat = Waves0.GetScale() ;
-			ScmapEditor.Current.map.Water.WaveTextures[0].NormalMovement = Waves0.GetMovement();
-			ScmapEditor.Current.map.Water.WaveTextures[1].TexPath = Waves1.GetTexPath() ;
-			ScmapEditor.Current.map.Water.WaveTextures[1].NormalRepeat = Waves1.GetScale() ;
-			ScmapEditor.Current.map.Water.WaveTextures[1].NormalMovement = Waves1.GetMovement();
-			ScmapEditor.Current.map.Water.WaveTextures[2].TexPath = Waves2.GetTexPath() ;
-			ScmapEditor.Current.map.Water.WaveTextures[2].NormalRepeat = Waves2.GetScale() ;
-			ScmapEditor.Current.map.Water.WaveTextures[2].NormalMovement = Waves2.GetMovement();
-			ScmapEditor.Current.map.Water.WaveTextures[3].TexPath = Waves3.GetTexPath() ;
-			ScmapEditor.Current.map.Water.WaveTextures[3].NormalRepeat = Waves3.GetScale() ;
-			ScmapEditor.Current.map.Water.WaveTextures[3].NormalMovement = Waves3.GetMovement();
+			MapScene.Current.map.Water.WaveTextures[0].TexPath = Waves0.GetTexPath();
+			MapScene.Current.map.Water.WaveTextures[0].NormalRepeat = Waves0.GetScale() ;
+			MapScene.Current.map.Water.WaveTextures[0].NormalMovement = Waves0.GetMovement();
+			MapScene.Current.map.Water.WaveTextures[1].TexPath = Waves1.GetTexPath() ;
+			MapScene.Current.map.Water.WaveTextures[1].NormalRepeat = Waves1.GetScale() ;
+			MapScene.Current.map.Water.WaveTextures[1].NormalMovement = Waves1.GetMovement();
+			MapScene.Current.map.Water.WaveTextures[2].TexPath = Waves2.GetTexPath() ;
+			MapScene.Current.map.Water.WaveTextures[2].NormalRepeat = Waves2.GetScale() ;
+			MapScene.Current.map.Water.WaveTextures[2].NormalMovement = Waves2.GetMovement();
+			MapScene.Current.map.Water.WaveTextures[3].TexPath = Waves3.GetTexPath() ;
+			MapScene.Current.map.Water.WaveTextures[3].NormalRepeat = Waves3.GetScale() ;
+			MapScene.Current.map.Water.WaveTextures[3].NormalMovement = Waves3.GetMovement();
 			
 			LightSettings.interactable = !UseLightingSettings.isOn;
 			
@@ -265,30 +265,30 @@ namespace EditMap
 
 		private bool AnyChanged()
 		{
-			return !Mathf.Approximately(ScmapEditor.Current.map.Water.ColorLerp.x, ColorLerpXElevation.value)
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.ColorLerp.y, ColorLerpYElevation.value)
-		        || ScmapEditor.Current.map.Water.SurfaceColor != WaterColor.GetVectorValue()
-		        || ScmapEditor.Current.map.Water.SunColor != SunColor.GetVectorValue()
-		        || ScmapEditor.Current.map.Water.SunDirection != SunDirection
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.SunShininess, SunShininess.value)
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.UnitReflection, UnitReflection.value)
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.SkyReflection, SkyReflection.value)
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.SunReflection, SunReflection.value)
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.RefractionScale, RefractionScale.value)
-		        || ScmapEditor.Current.map.Water.TexPathWaterRamp != WaterRamp.text
-		        || ScmapEditor.Current.map.Water.TexPathCubemap != Cubemap.text
-		        || ScmapEditor.Current.map.Water.WaveTextures[0].TexPath != Waves0.GetTexPath() 
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.WaveTextures[0].NormalRepeat, Waves0.GetScale()) 
-		        || ScmapEditor.Current.map.Water.WaveTextures[0].NormalMovement != Waves0.GetMovement()
-		        || ScmapEditor.Current.map.Water.WaveTextures[1].TexPath != Waves1.GetTexPath() 
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.WaveTextures[1].NormalRepeat, Waves1.GetScale()) 
-		        || ScmapEditor.Current.map.Water.WaveTextures[1].NormalMovement != Waves1.GetMovement()
-		        || ScmapEditor.Current.map.Water.WaveTextures[2].TexPath != Waves2.GetTexPath() 
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.WaveTextures[2].NormalRepeat, Waves2.GetScale()) 
-		        || ScmapEditor.Current.map.Water.WaveTextures[2].NormalMovement != Waves2.GetMovement()
-		        || ScmapEditor.Current.map.Water.WaveTextures[3].TexPath != Waves3.GetTexPath() 
-		        || !Mathf.Approximately(ScmapEditor.Current.map.Water.WaveTextures[3].NormalRepeat, Waves3.GetScale()) 
-		        || ScmapEditor.Current.map.Water.WaveTextures[3].NormalMovement != Waves3.GetMovement()
+			return !Mathf.Approximately(MapScene.Current.map.Water.ColorLerp.x, ColorLerpXElevation.value)
+		        || !Mathf.Approximately(MapScene.Current.map.Water.ColorLerp.y, ColorLerpYElevation.value)
+		        || MapScene.Current.map.Water.SurfaceColor != WaterColor.GetVectorValue()
+		        || MapScene.Current.map.Water.SunColor != SunColor.GetVectorValue()
+		        || MapScene.Current.map.Water.SunDirection != SunDirection
+		        || !Mathf.Approximately(MapScene.Current.map.Water.SunShininess, SunShininess.value)
+		        || !Mathf.Approximately(MapScene.Current.map.Water.UnitReflection, UnitReflection.value)
+		        || !Mathf.Approximately(MapScene.Current.map.Water.SkyReflection, SkyReflection.value)
+		        || !Mathf.Approximately(MapScene.Current.map.Water.SunReflection, SunReflection.value)
+		        || !Mathf.Approximately(MapScene.Current.map.Water.RefractionScale, RefractionScale.value)
+		        || MapScene.Current.map.Water.TexPathWaterRamp != WaterRamp.text
+		        || MapScene.Current.map.Water.TexPathCubemap != Cubemap.text
+		        || MapScene.Current.map.Water.WaveTextures[0].TexPath != Waves0.GetTexPath() 
+		        || !Mathf.Approximately(MapScene.Current.map.Water.WaveTextures[0].NormalRepeat, Waves0.GetScale()) 
+		        || MapScene.Current.map.Water.WaveTextures[0].NormalMovement != Waves0.GetMovement()
+		        || MapScene.Current.map.Water.WaveTextures[1].TexPath != Waves1.GetTexPath() 
+		        || !Mathf.Approximately(MapScene.Current.map.Water.WaveTextures[1].NormalRepeat, Waves1.GetScale()) 
+		        || MapScene.Current.map.Water.WaveTextures[1].NormalMovement != Waves1.GetMovement()
+		        || MapScene.Current.map.Water.WaveTextures[2].TexPath != Waves2.GetTexPath() 
+		        || !Mathf.Approximately(MapScene.Current.map.Water.WaveTextures[2].NormalRepeat, Waves2.GetScale()) 
+		        || MapScene.Current.map.Water.WaveTextures[2].NormalMovement != Waves2.GetMovement()
+		        || MapScene.Current.map.Water.WaveTextures[3].TexPath != Waves3.GetTexPath() 
+		        || !Mathf.Approximately(MapScene.Current.map.Water.WaveTextures[3].NormalRepeat, Waves3.GetScale()) 
+		        || MapScene.Current.map.Water.WaveTextures[3].NormalMovement != Waves3.GetMovement()
 				;
 		}
 
@@ -296,7 +296,7 @@ namespace EditMap
 		{
 			if (UseLightingSettings.isOn)
 			{
-				Map map = ScmapEditor.Current.map;
+				Map map = MapScene.Current.map;
 				SunColor.SetColorField(map.SunColor.x * (map.LightingMultiplier - map.ShadowFillColor.x),
 					map.SunColor.y * (map.LightingMultiplier - map.ShadowFillColor.y), 
 					map.SunColor.z * (map.LightingMultiplier - map.ShadowFillColor.z));
@@ -347,7 +347,7 @@ namespace EditMap
 				return;
 
 
-			string data = JsonUtility.ToJson(ScmapEditor.Current.map.Water, true);
+			string data = JsonUtility.ToJson(MapScene.Current.map.Water, true);
 
 			File.WriteAllText(path, data);
 			EnvPaths.SetLastPath(ExportPathKey, System.IO.Path.GetDirectoryName(path));
@@ -369,15 +369,15 @@ namespace EditMap
 
 			string data = File.ReadAllText(paths[0]);
 
-			float WaterLevel = ScmapEditor.Current.map.Water.Elevation;
-			float AbyssLevel = ScmapEditor.Current.map.Water.ElevationAbyss;
-			float DeepLevel = ScmapEditor.Current.map.Water.ElevationDeep;
+			float WaterLevel = MapScene.Current.map.Water.Elevation;
+			float AbyssLevel = MapScene.Current.map.Water.ElevationAbyss;
+			float DeepLevel = MapScene.Current.map.Water.ElevationDeep;
 
-			ScmapEditor.Current.map.Water = JsonUtility.FromJson<WaterShader>(data);
+			MapScene.Current.map.Water = JsonUtility.FromJson<WaterShader>(data);
 
-			ScmapEditor.Current.map.Water.Elevation = WaterLevel;
-			ScmapEditor.Current.map.Water.ElevationAbyss = AbyssLevel;
-			ScmapEditor.Current.map.Water.ElevationDeep = DeepLevel;
+			MapScene.Current.map.Water.Elevation = WaterLevel;
+			MapScene.Current.map.Water.ElevationAbyss = AbyssLevel;
+			MapScene.Current.map.Water.ElevationDeep = DeepLevel;
 
 			ReloadValues();
 

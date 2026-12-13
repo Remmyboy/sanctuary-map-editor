@@ -34,7 +34,7 @@ namespace Sanctuary
 		/// Marker name -> the .sanmap marker type it was loaded from, for saving.
 		public static readonly Dictionary<string, string> MarkerSourceType = new Dictionary<string, string>();
 
-		/// Unity terrain heights right after load (see ScmapEditor.LoadHeights).
+		/// Unity terrain heights right after load (see MapScene.LoadHeights).
 		public static float[,] TerrainAtLoad;
 
 		public static void Clear()
@@ -125,7 +125,7 @@ namespace Sanctuary
 			}
 
 			MapLuaParser.LoadingMapProcess = true;
-			ScmapEditor.Current.UnloadMap();
+			MapScene.Current.UnloadMap();
 			parser.ResetUI();
 			parser.SaveLuaFile.Unload();
 			Undo.Current.Clear();
@@ -204,14 +204,14 @@ namespace Sanctuary
 			map.Water.SurfaceColor = new Vector3(WaterColor.r, WaterColor.g, WaterColor.b);
 			map.Water.ColorLerp = new Vector2(WaterLerpMin, WaterLerpMax);
 			ApplyLighting(m, map);
-			ScmapEditor.Current.map = map;
+			MapScene.Current.map = map;
 
 			parser.InfoPopup.Show(true, "Loading map...\n( textures )");
 			yield return null;
-			ScmapEditor.Current.ApplyLoadedMap();
+			MapScene.Current.ApplyLoadedMap();
 			CameraControler.Current.RestartCam();
 			yield return null;
-			var ter = ScmapEditor.Current.Teren;
+			var ter = MapScene.Current.Teren;
 			Debug.Log($"Sanctuary terrain: pos {ter.transform.position} size {ter.terrainData.size} res {ter.terrainData.heightmapResolution}; camera {Camera.main?.transform.position} looking {Camera.main?.transform.forward}");
 
 			// ---- markers and playable area ------------------------------
@@ -301,9 +301,9 @@ namespace Sanctuary
 		/// the Lighting & water window changes them).
 		public static void RefreshLighting()
 		{
-			if (Folder == null || ScmapEditor.Current == null) return;
-			ApplyLighting(Folder.Map, ScmapEditor.Current.map);
-			ScmapEditor.Current.UpdateLighting();
+			if (Folder == null || MapScene.Current == null) return;
+			ApplyLighting(Folder.Map, MapScene.Current.map);
+			MapScene.Current.UpdateLighting();
 		}
 
 		static void ApplyLighting(SanMapDocument m, Map map)
@@ -495,12 +495,12 @@ namespace Sanctuary
 
 		static Texture2D clear;
 
-		/// Called by ScmapEditor.LoadStratumScdTextures in place of the FA
+		/// Called by MapScene.LoadStratumScdTextures in place of the FA
 		/// gamedata path. Sanctuary has 9 layers (0 = base, 1-8 masked); the
 		/// editor has 10 (9 = FA's "upper" macro layer), which stays empty.
 		public static void ApplyStratumTextures()
 		{
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			var m = Folder.Map;
 			var map = ed.map;
 
@@ -574,7 +574,7 @@ namespace Sanctuary
 		/// keeps the mean brightness of the layers as it was, which keeps
 		/// every layer's colour relative to the others. The textures written
 		/// back on save are untouched: only the copies on screen change.
-		static void BakeDiffuseRemap(ScmapEditor ed, SanMapDocument m)
+		static void BakeDiffuseRemap(MapScene ed, SanMapDocument m)
 		{
 			int n = Mathf.Min(SanMapDocument.StratumCount, ed.Textures.Length), baked = 0;
 			for (int i = 0; i < n; i++)
@@ -588,7 +588,7 @@ namespace Sanctuary
 		/// when the layer has no texture or remap to bake.
 		public static bool BakeLayer(int i)
 		{
-			var ed = ScmapEditor.Current;
+			var ed = MapScene.Current;
 			var m = Folder?.Map;
 			if (m == null || i < 0 || i >= SanMapDocument.StratumCount || i >= ed.Textures.Length) return false;
 			var src = ed.Textures[i].Albedo;
@@ -676,8 +676,8 @@ namespace Sanctuary
 			float worst = 0; string worstName = "";
 			foreach (var mk in markers)
 			{
-				Vector3 world = ScmapEditor.ScmapPosToWorld(mk.position);
-				float terrain = ScmapEditor.Current.Teren.SampleHeight(world) + ScmapEditor.Current.Teren.transform.position.y;
+				Vector3 world = MapScene.ScmapPosToWorld(mk.position);
+				float terrain = MapScene.Current.Teren.SampleHeight(world) + MapScene.Current.Teren.transform.position.y;
 				float d = Mathf.Abs(terrain - world.y) * 10f;
 				if (d > worst) { worst = d; worstName = mk.Name; }
 			}

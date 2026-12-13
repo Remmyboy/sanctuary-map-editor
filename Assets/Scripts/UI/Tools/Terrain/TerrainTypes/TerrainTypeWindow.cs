@@ -123,7 +123,7 @@ namespace EditMap.TerrainTypes
 
 		private Map Map
 		{
-			get { return ScmapEditor.Current.map; }
+			get { return MapScene.Current.map; }
 		}
 
 		private byte[] TerrainTypeData
@@ -413,11 +413,11 @@ namespace EditMap.TerrainTypes
 
 			RebuildBrush(BrushSize);
 
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_Brush", 1);
-			ScmapEditor.Current.TerrainMaterial.SetTexture("_BrushTex", brushTexture);
-			ScmapEditor.Current.TerrainMaterial.SetFloat("_BrushSize", BrushSizeRecalc);
-			ScmapEditor.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideTerrainType", 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_Brush", 1);
+			MapScene.Current.TerrainMaterial.SetTexture("_BrushTex", brushTexture);
+			MapScene.Current.TerrainMaterial.SetFloat("_BrushSize", BrushSizeRecalc);
+			MapScene.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideTerrainType", 0);
 
 			layerCapacityField.SetValue(0.228f * 100);
 			CreateUILayerSettings();
@@ -446,7 +446,7 @@ namespace EditMap.TerrainTypes
 
 			TerrainTypeData = TerrainTypeData.Select(b => defaultIndex).ToArray();
 			ApplyTerrainTypeChanges();
-			ScmapEditor.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
+			MapScene.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
 		}
 
 		private void OnClearCurrentButtonPressed()
@@ -469,7 +469,7 @@ namespace EditMap.TerrainTypes
 			//            TerrainTypeTexture.SetPixels(new byte[TerrainTypeTexture.width*TerrainTypeTexture.height].Select(b => defaultColor).ToArray());
 			TerrainTypeTexture = null;
 			ApplyTerrainTypeChanges();
-			ScmapEditor.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
+			MapScene.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
 		}
 
 		private void CreateUILayerSettings()
@@ -580,9 +580,9 @@ namespace EditMap.TerrainTypes
 			ApplyTerrainTypeChanges();
 			HideMoreLayerInfo();
 
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_Brush", 0);
-			ScmapEditor.Current.TerrainMaterial.SetInteger("_HideTerrainType", 1);
-			ScmapEditor.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", null);
+			MapScene.Current.TerrainMaterial.SetInteger("_Brush", 0);
+			MapScene.Current.TerrainMaterial.SetInteger("_HideTerrainType", 1);
+			MapScene.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", null);
 
 			TerrainTypeTexture = null;
 			TerrainTypeData2D = null;
@@ -604,12 +604,12 @@ namespace EditMap.TerrainTypes
 
 		private void OnSizeChanged()
 		{
-			ScmapEditor.Current.TerrainMaterial.SetFloat("_BrushSize", BrushSizeRecalc);
+			MapScene.Current.TerrainMaterial.SetFloat("_BrushSize", BrushSizeRecalc);
 		}
 
 		private void OnCapacityChanged()
 		{
-			ScmapEditor.Current.TerrainMaterial.SetFloat("_TerrainTypeCapacity", layerCapacityField.value * 0.01f);
+			MapScene.Current.TerrainMaterial.SetFloat("_TerrainTypeCapacity", layerCapacityField.value * 0.01f);
 		}
 
 		private void OnSizeChangeEnd()
@@ -631,8 +631,8 @@ namespace EditMap.TerrainTypes
 
 		private void UpdateBrushPos(Vector2 position)
 		{
-			ScmapEditor.Current.TerrainMaterial.SetFloat("_BrushUvX", position.x);
-			ScmapEditor.Current.TerrainMaterial.SetFloat("_BrushUvY", position.y);
+			MapScene.Current.TerrainMaterial.SetFloat("_BrushUvX", position.x);
+			MapScene.Current.TerrainMaterial.SetFloat("_BrushUvY", position.y);
 			//            Debug.LogFormat("Pos:{0}, Size:{1}", position, BrushSize);
 		}
 
@@ -784,7 +784,7 @@ namespace EditMap.TerrainTypes
 			TerrainTypeTexture = null;
 			//            TerrainTypeTexture.SetPixels(texData);
 			//            TerrainTypeTexture.Apply();
-			ScmapEditor.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
+			MapScene.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
 		}
 
 		private byte[] GetToUndo()
@@ -906,7 +906,7 @@ namespace EditMap.TerrainTypes
 
 			TerrainTypeTexture = null;
 			ApplyTerrainTypeChanges();
-			ScmapEditor.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
+			MapScene.Current.TerrainMaterial.SetTexture("_TerrainTypeAlbedo", TerrainTypeTexture);
 		}
 	}
 }

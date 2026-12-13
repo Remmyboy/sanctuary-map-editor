@@ -58,23 +58,23 @@ public class PreviewTex : MonoBehaviour {
 	public Texture2D RenderPreview(float HeightOffset = 0, int Width = 256, int Height = 256, bool Flip = true, bool RenderEverything = false, Vector3? CameraPosition = null) {
 		RenderingPreview = true;
 
-		//Sbool Slope = ScmapEditor.Current.Slope;
-		//bool Grid = ScmapEditor.Current.Grid;
+		//Sbool Slope = MapScene.Current.Slope;
+		//bool Grid = MapScene.Current.Grid;
 
 		//if (Slope)
-		//ScmapEditor.Current.ToogleSlope(false);
+		//MapScene.Current.ToogleSlope(false);
 		//if(Grid)
-		//ScmapEditor.Current.ToogleGrid(false);
+		//MapScene.Current.ToogleGrid(false);
 
 		if (RenderEverything)
 			Cam.cullingMask = FullLayers;
 		else
 			Cam.cullingMask = Layers;
 
-		ScmapEditor.Current.TerrainMaterial.EnableKeyword("PREVIEW_ON");
+		MapScene.Current.TerrainMaterial.EnableKeyword("PREVIEW_ON");
 
 		Vector3 CamPos = MapLuaParser.Current.MapCenterPoint;
-		float Size = Mathf.Max(ScmapEditor.Current.map.Width, ScmapEditor.Current.map.Height) * 0.1f;
+		float Size = Mathf.Max(MapScene.Current.map.Width, MapScene.Current.map.Height) * 0.1f;
 		float distance = Size * (2.0f * Mathf.Tan(0.5f * Cam.fieldOfView * Mathf.Deg2Rad));
 
 		distance = (Size) * 0.5f / Mathf.Tan(Cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
@@ -124,10 +124,10 @@ public class PreviewTex : MonoBehaviour {
 		}
 
 		//if(Slope)
-		//ScmapEditor.Current.ToogleSlope(Slope);
+		//MapScene.Current.ToogleSlope(Slope);
 		//if(Grid)
-		//ScmapEditor.Current.ToogleGrid(Grid);
-		ScmapEditor.Current.TerrainMaterial.DisableKeyword("PREVIEW_ON");
+		//MapScene.Current.ToogleGrid(Grid);
+		MapScene.Current.TerrainMaterial.DisableKeyword("PREVIEW_ON");
 
 		RenderingPreview = false;
 
