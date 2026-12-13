@@ -119,7 +119,9 @@ namespace Sanctuary.MapFormat
 			Fill(SanTga.Create(maskRes, maskRes), 0, 0, 0, 0).Write(Path.Combine(tex, "stratums_1_4.tga"));
 			Fill(SanTga.Create(maskRes, maskRes), 0, 0, 0, 0).Write(Path.Combine(tex, "stratums_5_8.tga"));
 			int tintRes = Math.Min(2048, terrain);
-			Fill(SanTga.Create(tintRes, tintRes), 127, 127, 127, 128).Write(Path.Combine(tex, "tint_colors.tga"));
+			// neutral colour (128 = x1 after the game's x2); alpha 0 = matte
+			// (the game adds 2a - 1 to smoothness), as on the newer shipped maps
+			Fill(SanTga.Create(tintRes, tintRes), 128, 128, 128, 0).Write(Path.Combine(tex, "tint_colors.tga"));
 			Fill(SanTga.Create(tintRes, tintRes), 127, 127, 255, 255).Write(Path.Combine(tex, "tint_geometry.tga"));
 
 			// Map-local textures the template's layers name ("map/...").

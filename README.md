@@ -546,38 +546,74 @@ gets and what its editor edits. Taken from it (2026-11-10):
 
 ### The game's terrain shader
 
-`RTS/TerrainLit` ships compiled (D3D11 bytecode in `sharedassets0.assets`).
-Read on 2026-11-10 by pulling its GBuffer pass out with UnityPy, naming the
-registers from Unity's parameter tables, and disassembling it with
-`d3dcompiler_47.dll`'s `D3DDisassemble`. Nothing of the game's is copied
-into the editor; the maths below is reimplemented in `FaTerrainShader`
-(`TerrainAlbedoXP`, `SanBlend`) and `SanctuaryMapLoader.BakeLayer`. In
-linear light, per pixel:
+First read on 2026-11-10 from the compiled shader (D3D11 bytecode in
+`sharedassets0.assets`). In December 2026 the game's team OK'd reading their
+source to make the editor match, so it was checked against the source in
+their art repository (`SanAssets`, `Content/Sanctuary/Shaders/Terrain/`)
+and the game's map loader. **No game code or assets are copied into the
+editor**; the maths below is reimplemented in `FaTerrainShader`
+(`TerrainAlbedoXP`, `SanBlend`), `SanctuaryTerrainLook` and
+`SanctuaryMapLoader.BakeLayer`. The game renders with HDRP; per pixel, in
+linear light:
 
-- **Layer colour:** albedo x 2 x `diffuseRemap.rgb`.
-- **Masks:** each layer's mask texture is remapped per channel,
-  saturate((m - maskRemapMin) / (maskRemapMax - maskRemapMin)); R metallic,
-  G occlusion, B height, A smoothness.
-- **Blend:** base layer, then layers 1-8 in order. A layer with weight w
-  (its alphamap channel) and height H over the running height A:
-  t = saturate(saturate(H - A) - 1 + 2w), then
-  t = saturate((t - 0.217637) x max(HT, 0.5) + 0.217637), and
-  b = w + saturate(HT) x (t - w), with HT = `_HeightTransition` (the map's
-  `heightTransition` squared). Colour, normal and masks lerp by b; w >= 0.99
-  replaces outright.
-- **Distance:** beyond `fadeStartDistance` + `fadeDistance` a layer uses
-  albedo x lerp(1, 2 x remap, remap.a) blended to `farColorRemap.rgb` by its
-  alpha. Every shipped map checked has far alpha 0 and remap.a 1, so far and
-  near match; the editor doesn't model it.
-- **Tint:** colour x `tint.rgb` x 2, always. Its alpha is not a strength: it
-  shifts smoothness by 2a - 1 (0.5 neutral), so a tint alpha near 1 makes
-  ground shinier.
-- **Near water:** ground just above the water line darkens by up to 40%, and
-  `_WaterDepthMask` colours what's below it; the editor's water draws its own.
+- **Layer colour (near):** albedo x 2 x `diffuseRemap.rgb`.
+- **Masks:** remapped per channel, saturate((m - maskRemapMin) /
+  (maskRemapMax - maskRemapMin)); R metallic, G occlusion, B height,
+  A smoothness.
+- **Blend:** base layer, then layers 1-8 in order. A layer with weight w and
+  height H over the running height A: t = saturate(saturate(H - A) - 1 + 2w),
+  t = saturate((t - 0.217637) x max(HT, 0.5) + 0.217637),
+  b = w + saturate(HT) x (t - w), with HT = max(`heightTransition`², 0.0001)
+  (default `heightTransition` 0.5). w >= 0.99 replaces outright.
+- **Far pass:** the same blend again with each layer's `tileSizeFar`, colour
+  albedo x lerp(1, 2 x remap, remap.a) (so a layer whose remap alpha is under
+  1 is paler far away), and height lerp(far-tiled mask, near height,
+  `heightFarNearBlend`). It fades in from `fadeStartDistance` over
+  `fadeDistance` metres from the camera (defaults 1 and 128; the shipped maps
+  use 30/50 to 80/250). At the usual camera distance only the far pass shows.
+- **Tint:** colour x 2 x `tint.rgb`, per channel, in linear light (the TGA is
+  loaded as linear). 0.5 leaves a channel as it is; unequal channels tint the
+  ground that colour, up to x2. Shipped maps use it as a colour wash (White
+  Desert brown, There Is Time near white).
+- **Tint alpha:** only smoothness, + (2a - 1): 0 is fully matte, 128 keeps
+  each layer's own smoothness, 255 is glossy (with screen-space
+  reflections). The newer shipped maps use 0, and the game's team recommends
+  0; the generator and New Map write 0.
+- **Wet ground:** with S = saturate(saturate(H - 0.5) - 1 + 2 x
+  saturate(4 x (waterLevel - y) + 0.8)), colour x lerp(1, 0.6, S): x0.6 under
+  water, fading out by 0.2 m above it. A map without water counts as level 0.
+- **Under water:** the colour lerps to a depth gradient texture, smoothness
+  towards 0.3; the editor's water draws its own colour instead.
+- **Brightness:** HDRP lights with the map's sun (lux) and sky, and a fixed
+  camera exposure per map. The editor turns those into one brightness
+  multiplier per map (`SanctuaryMapLoader.MapExposure`, `-noexposure` to turn
+  it off), relative to The Forge, with the sky's share fitted to the shipped
+  maps' previews.
 
 The editor bakes albedo x 2 x remap (times one display exposure) into each
 layer's on-screen texture, with the mask height in its alpha, and does the
-blend and tint in the shader.
+blend, the far pass and its fade, the wet-ground darkening and the tint in
+the shader, in gamma space. It doesn't model HDRP's lighting, exposure,
+fog, smoothness, metallic, occlusion or the underwater colour, so colours
+are close but not identical. `-nofar`, `-nowatertint`, `-notint`,
+`-noheightblend` and `-nogeometry` turn the parts off for comparisons.
+
+What came from where in the game's code:
+
+| Fact | Source (game's repositories) |
+|---|---|
+| HDRP Lit terrain, alpha clip 0.5 | `TerrainLit.shadergraph` |
+| Near colour, mask remap, height blend and its 0.217637 midpoint | `TerrainSG_Splatmap.hlsl` (`TerrainSplatBlend_float`, `RemapMasksCustom`, `heightlerpUnreal`) |
+| Far tiling, far colour, far height blend | `TerrainSG_Splatmap.hlsl` (`TerrainSplatBlendFar_float`) |
+| Near/far fade by camera distance | `TerrainLit.shadergraph` |
+| HT = max(heightTransition², 0.0001); far tile and remap uniforms | `MapManager.cs` (stratum material setup) |
+| Defaults: heightTransition 0.5, fade 1 / 128, heightFarNearBlend 0.5, tileSizeFar 1 | `SanMap.cs`, `SanMap.Components.cs` |
+| Tint x 2 per channel; alpha as 2a - 1 smoothness | `SampleTintMap.shadersubgraph`, `TerrainLit_ApplyTints.shadersubgraph` |
+| Map TGAs load as linear | `TGALoader.cs` |
+| Wet-ground darkening | `TerrainSG_Background.hlsl` (`WaterTintStrength_float`), `SampleTintMap.shadersubgraph` |
+| Underwater colour (not modelled) | `TerrainLit_WaterColor.shadersubgraph` |
+| Normal tint and holes (`tint_geometry`) | `SampleNormalTintMap.shadersubgraph` |
+| Per-map brightness: sun in lux at the map's altitude, HDRI sky at `skyboxExposure`, fixed `exposure` and `exposureCompensation` (EV) | `MapManager.cs` (`SetLightToMap`, `SetMapVolume`) |
 
 `-testfeatures <dir>` checks each tool (pathability, tint paint and undo,
 mask export and import, layer reorder, heightmap PNG round trip, decals,
@@ -593,9 +629,12 @@ is a separate step.
 
 ## What's next
 
-- **Rendering:** layer colours are calibrated by eye against the game's own
-  previews (above); White Desert is still about 30% dark. Matching the game's
-  terrain and water shaders needs the game's shader code.
+- **Rendering:** with the far pass, wet ground and per-map exposure (v0.3.9)
+  the total error against four shipped maps' previews fell 31% and every
+  map's brightness is within about 20% of the game's. Still off: White Desert
+  leans orange where the game is pinkish tan, There Is Time's cliffs are
+  brown where the game's are dark grey, and HDRP's specular, fog and
+  underwater colour aren't modelled.
 - **Unity version:** 6000.3 LTS (6000.3.28f1), the same line the game is
   built on (6000.3.22f1), so loading the game's own assets stays possible.
 

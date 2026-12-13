@@ -357,7 +357,7 @@ namespace Sanctuary
 		void DrawTint()
 		{
 			if (SanctuaryTerrainLook.Tint == null) { GUILayout.Label("This map has no tint_colors.tga."); return; }
-			GUILayout.Label("Colours the ground: 0.5 leaves it as it is, higher\nbrightens that channel, lower darkens it.");
+			GUILayout.Label("Multiplies the ground's colour, per channel, by up to x2.\n0.5 leaves it as it is. Unequal R, G, B tint it that colour;\nall higher brightens, all lower darkens.");
 			tintMode = GUILayout.Toolbar(tintMode, new[] { "Off", "Paint", "Back to neutral" });
 			GUILayout.Label($"Brush radius {tintRadius:0} m   ([ and ] change it)");
 			tintRadius = GUILayout.HorizontalSlider(tintRadius, 2f, 400f);

@@ -174,6 +174,16 @@
             float _SanMaskFull;
             float _SanHeightBlend;
             float _SanHeightTransition; // the map's heightTransition squared, at least 0.0001
+            // The game's far pass (TerrainSG_Splatmap.hlsl TerrainSplatBlendFar):
+            // per layer (0 = base, 1-8), x = tileSize / tileSizeFar (multiplies
+            // the near UV), y = heightFarNearBlend; _SanFarTint.rgb = the far
+            // colour over the near one, lerp(1, 2 remap, remap.a) / (2 remap),
+            // in gamma. _SanFade = (fadeStartDistance, fadeDistance, on).
+            float4 _SanFar[9];
+            float4 _SanFarTint[9];
+            float4 _SanFade;
+            float _SanWaterTint;
+            int _Water;
 
             // One layer onto the running colour, as RTS/TerrainLit does it:
             // w is the layer's painted weight, .a its height (mask blue,
@@ -221,6 +231,7 @@
 
                 float SlopeLerp;
                 half fog;
+                float sanDist; // camera distance in game metres
             };
 
             float4 StratumAlbedoSampler(int layer, float2 uv) {
@@ -297,6 +308,7 @@
 
                 result.SlopeLerp = dot(v.normal, half3(0,1,0));
                 float pos = length(UnityObjectToViewPos(v.vertex).xyz);
+                result.sanDist = pos * 10;
 				float diff = unity_FogEnd.x - unity_FogStart.x;
 			    float invDiff = 1.0f / diff;
 		    	result.fog = saturate((unity_FogEnd.x - pos) * invDiff);
@@ -415,12 +427,12 @@
                 float4 upperAlbedo = tex2D(UpperAlbedoSampler,position*UpperAlbedoTile);
 
                 float4 albedo = lowerAlbedo;
+                float accH = lowerAlbedo.a;
                 if (_SanHeightBlend > 0.5)
                 {
                     // Sanctuary: the game's height blend (RTS/TerrainLit's
                     // GBuffer pass). Layer textures carry their mask height
                     // in alpha (SanctuaryMapLoader.BakeLayer).
-                    float accH = lowerAlbedo.a;
                     if(_HideStratum0 == 0) SanBlend(albedo, accH, stratum0Albedo, mask0.x);
                     if(_HideStratum1 == 0) SanBlend(albedo, accH, stratum1Albedo, mask0.y);
                     if(_HideStratum2 == 0) SanBlend(albedo, accH, stratum2Albedo, mask0.z);
@@ -429,6 +441,29 @@
                     if(_HideStratum5 == 0) SanBlend(albedo, accH, stratum5Albedo, mask1.y);
                     if(_HideStratum6 == 0) SanBlend(albedo, accH, stratum6Albedo, mask1.z);
                     if(_HideStratum7 == 0) SanBlend(albedo, accH, stratum7Albedo, mask1.w);
+
+                    // The game's far pass and its fade (TerrainLit.shadergraph):
+                    // past fadeStartDistance from the camera the same blend is
+                    // drawn again with each layer's tileSizeFar and far colour,
+                    // and lerped in over fadeDistance. At the usual camera
+                    // distance only the far pass shows.
+                    float nf = _SanFade.z > 0.5 ? saturate((pixel.sanDist - _SanFade.x) / max(_SanFade.y, 0.1)) : 0;
+                    if (nf > 0.001)
+                    {
+                        #define SAN_FAR(tex, nearA, i) float4((tex).rgb * _SanFarTint[i].rgb, lerp((tex).a, nearA, _SanFar[i].y))
+                        float4 farCol = SAN_FAR(tex2D(LowerAlbedoSampler, position * LowerAlbedoTile * _SanFar[0].x), lowerAlbedo.a, 0);
+                        float farH = farCol.a;
+                        if(_HideStratum0 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(0, position * Stratum0AlbedoTile * _SanFar[1].x), stratum0Albedo.a, 1), mask0.x);
+                        if(_HideStratum1 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(1, position * Stratum1AlbedoTile * _SanFar[2].x), stratum1Albedo.a, 2), mask0.y);
+                        if(_HideStratum2 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(2, position * Stratum2AlbedoTile * _SanFar[3].x), stratum2Albedo.a, 3), mask0.z);
+                        if(_HideStratum3 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(3, position * Stratum3AlbedoTile * _SanFar[4].x), stratum3Albedo.a, 4), mask0.w);
+                        if(_HideStratum4 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(4, position * Stratum4AlbedoTile * _SanFar[5].x), stratum4Albedo.a, 5), mask1.x);
+                        if(_HideStratum5 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(5, position * Stratum5AlbedoTile * _SanFar[6].x), stratum5Albedo.a, 6), mask1.y);
+                        if(_HideStratum6 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(6, position * Stratum6AlbedoTile * _SanFar[7].x), stratum6Albedo.a, 7), mask1.z);
+                        if(_HideStratum7 == 0) SanBlend(farCol, farH, SAN_FAR(tex2D(Stratum7AlbedoSampler, position * Stratum7AlbedoTile * _SanFar[8].x), stratum7Albedo.a, 8), mask1.w);
+                        albedo.rgb = lerp(albedo.rgb, farCol.rgb, nf);
+                        accH = lerp(accH, farH, nf);
+                    }
                 }
                 else
                 {
@@ -457,6 +492,17 @@
                 // smoothness (+2a-1), which the editor doesn't draw. The factor
                 // is linear light; the editor works in gamma, so it is raised
                 // to _SanTintGamma (1/2.2).
+                // Wet ground (TerrainSG_Background.hlsl WaterTintStrength, used
+                // by SampleTintMap): ground below the water line is x0.6 in
+                // linear light, fading out up to 0.2 m above it, where higher
+                // layer heights darken first. No water counts as level 0.
+                if (_SanWaterTint > 0.5)
+                {
+                    float wl = _Water > 0 ? WaterElevation * 10 : 0;
+                    float wet = saturate((wl - pixel.mTexWT.z) * 4 + 0.8);
+                    float S = saturate(saturate(accH - 0.5) - 1 + 2 * wet);
+                    albedo.rgb *= pow(lerp(1, 0.6, S), _SanTintGamma);
+                }
                 if (_SanTintOn > 0.5)
                 {
                     float4 tint = UNITY_SAMPLE_TEX2D_SAMPLER(_SanTint, _StratumAlbedoArray, saturate(position.xy));

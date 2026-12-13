@@ -159,7 +159,7 @@ game's team OK'd reading their code for this and sharing the result
 | Alloys are the only resource type | only `Alloys` markers are written | `lua/common/resourceSpot.lua` |
 | Map props do not block movement or building and cannot be reclaimed | props are scenery and may sit near lanes | `propTemplateLoader.lua` |
 | Layer blending: the masks are per-layer opacities applied 1→8 over layer 0, not normalised | `Paint.cs` writes independent opacities | `TerrainSG_Splatmap.hlsl` |
-| `tint_colors` RGB is a ×2 albedo multiplier and A is a smoothness offset (128 is neutral for both) | tint written around 128, A = 128 | `SampleTintMap` / `TerrainLit_ApplyTints` subgraphs |
+| `tint_colors` RGB is a ×2 albedo multiplier per channel (128 neutral; unequal channels tint the colour). A adds 2a − 1 to smoothness: 0 is matte, 128 neutral, 255 glossy | tint written around 128; A = 0 (matte), as on the newer shipped maps and as the game's team recommends | `SampleTintMap` / `TerrainLit_ApplyTints` subgraphs |
 | `tint_geometry` R and G form a normal tint, with (128,128) flat. **B is terrain alpha: under ~128 cuts a hole.** | written as 127,127,255,255 | `SampleNormalTintMap` subgraph |
 | Map decals render; their projectors point down | alloy-spot decals written with the stock rotation | `mapUtils.lua`, `decalTemplateLoader.lua` |
 | Required JSON: 9 stratum layers; `props`, `decals`, `markers`, `armies` and `areas` present even when empty; `PlayableArea` as `{x,y,width,height}` | `Generator.Write` | `SanMap.Load.cs`, `mapUtils.lua`, `area.lua` |

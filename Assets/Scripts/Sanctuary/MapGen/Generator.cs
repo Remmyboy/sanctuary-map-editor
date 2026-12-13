@@ -217,7 +217,11 @@ namespace Sanctuary.MapGen
 			int tr = Math.Min(4096, T * 2);
 			WriteTga(Path.Combine(tex, "stratums_1_4.tga"), tr, T, s.Layers[1], s.Layers[2], s.Layers[3], s.Layers[4], 255, null);
 			WriteTga(Path.Combine(tex, "stratums_5_8.tga"), tr, T, s.Layers[5], s.Layers[6], s.Layers[7], s.Layers[8], 255, null);
-			WriteTga(Path.Combine(tex, "tint_colors.tga"), tr, T, s.TintR, s.TintG, s.TintB, null, 1, 128);
+			// Alpha 0: the game adds 2a - 1 to smoothness (SampleTintMap), so 0
+			// is fully matte, as on the newer shipped maps (There Is Time,
+			// Two Step Shuffle) and as the game's team recommends; 128 keeps
+			// each layer's own smoothness, 255 is glossy.
+			WriteTga(Path.Combine(tex, "tint_colors.tga"), tr, T, s.TintR, s.TintG, s.TintB, null, 1, 0);
 			Detail.Bake(L, H, s, tr, log).Write(Path.Combine(tex, "tint_geometry.tga"));
 
 			Preview.Write(Path.Combine(folder, "preview.png"), L, f, s, props);

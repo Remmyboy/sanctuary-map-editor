@@ -324,7 +324,7 @@ namespace Sanctuary
 			Color sky = SkyColor(m);
 			map.SunColor = new Vector3(sun.r, sun.g, sun.b) * SunLevel;
 			map.SunAmbience = new Vector3(sky.r, sky.g, sky.b) * AmbientLevel;
-			map.LightingMultiplier = 1f;
+			map.LightingMultiplier = ExposureOn ? MapExposure(m, da) : 1f;
 			map.ShadowFillColor = Vector3.zero;
 			map.SpecularColor = Vector4.zero;
 		}
@@ -335,10 +335,41 @@ namespace Sanctuary
 		/// 2 x a display exposure of 0.7. With the game's own layer maths
 		/// (x2 remap, tint x2, height blend) 1.4 gave the lowest total RGB
 		/// error over five maps' previews (137.7 vs 138.5 at 1.2, 140.6 at
-		/// 1.0) and the best pattern match on four. Per-map brightness
-		/// still varies (There Is Time ~1.3x bright, White Desert ~0.75x):
-		/// the game's per-map sun and exposure explain only part of it.
+		/// 1.0) and the best pattern match on four. Per-map brightness comes from
+		/// MapExposure.
 		public static float RemapGain = 1.4f;
+
+		/// How bright the game shows this map relative to The Forge, as a
+		/// display (gamma) multiplier. The game lights with HDRP: a sun in lux
+		/// at the map's altitude, an HDRI sky at skyboxExposure, and a fixed
+		/// camera exposure (exposure, exposureCompensation in EV; learned from
+		/// MapManager.cs SetMapVolume / SetLightToMap). On flat ground that is
+		/// (lux sin(alt) / pi + K 2^skyEV) / (1.2 x 2^(EV - comp)) in linear
+		/// light; the editor's own light already does the sun angle, so its
+		/// share is divided out. K (the sky's irradiance for its EV) and
+		/// ExposureScale were fitted to the shipped maps' preview.png: the
+		/// spread of brightness errors over four maps went from 0.52 to 0.20
+		/// (log scale); There Is Time stops being 1.4x bright, White Desert
+		/// most of the way from 0.75x dark. -noexposure turns it off.
+		public static bool ExposureOn = true;
+		const double SkyK = 1.5, ExposureScale = 1.36;
+
+		static float MapExposure(SanMapDocument m, float altitude)
+		{
+			double Get(string k, double d) => m.Json.Value<double?>(k) ?? d;
+			double Light(double ev, double comp, double lux, double skyEv, double skyMul, double alt)
+			{
+				double sin = Math.Max(0.1, Math.Sin(alt * Math.PI / 180));
+				double game = (lux * sin / Math.PI + SkyK * skyMul * Math.Pow(2, skyEv)) / (1.2 * Math.Pow(2, ev - comp));
+				return game / (SunLevel * sin + AmbientLevel);
+			}
+			double here = Light(Get("exposure", 11.5), Get("exposureCompensation", 0), Get("sunIntensity", 60000),
+				Get("skyboxExposure", 12.9), Get("skyboxMultiplier", 1), altitude);
+			double forge = Light(11.5, 0, 60000, 12.9, 1, 30); // The Forge, where the calibration was done
+			double linear = ExposureScale * here / forge;
+			// at most 2: the deferred shader reads LightingMultiplier > 2.1 as a switch (FA water absorption)
+			return Mathf.Clamp((float)Math.Pow(linear, 1 / 2.2), 0.3f, 2f);
+		}
 		public static float AmbientLevel = 0.6f;
 		public static float SunLevel = 0.8f;
 		/// The game's height and distance fog give its overhead views a cool
@@ -413,6 +444,7 @@ namespace Sanctuary
 			{
 				if (a[i] == "-remapgain") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out RemapGain);
 				if (a[i] == "-ambient") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out AmbientLevel);
+				if (a[i] == "-noexposure") ExposureOn = false;
 				if (a[i] == "-sunlevel") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out SunLevel);
 				if (a[i] == "-haze") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out HazeLevel);
 				if (a[i] == "-hazebright") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out HazeBright);

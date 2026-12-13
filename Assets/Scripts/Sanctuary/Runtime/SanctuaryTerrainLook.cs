@@ -26,6 +26,8 @@ namespace Sanctuary
 		public static bool TintOn = true;
 		public static bool HeightBlend = true;
 		public static bool GeometryOn = true;
+		public static bool FarOn = true;
+		public static bool WaterTintOn = true;
 
 		/// tint_geometry as shown, north in row 0; null when the map has none.
 		public static Texture2D Geometry { get; private set; }
@@ -40,7 +42,7 @@ namespace Sanctuary
 		{
 			ReadArgs();
 			TintDirty = false;
-			double ht = (double?)folder.Map.Json["heightTransition"] ?? 2.0;
+			double ht = (double?)folder.Map.Json["heightTransition"] ?? 0.5; // the game's default (SanMap.cs)
 			heightTransition = Mathf.Max((float)(ht * ht), 0.0001f); // as MapManager sets _HeightTransition
 			try
 			{
@@ -144,6 +146,43 @@ namespace Sanctuary
 			Shader.SetGlobalFloat("_SanHeightTransition", heightTransition);
 			Shader.SetGlobalTexture("_SanGeo", Geometry != null ? (Texture)Geometry : Texture2D.normalTexture);
 			Shader.SetGlobalFloat("_SanGeoOn", GeometryOn && Geometry != null ? 1f : 0f);
+			Shader.SetGlobalFloat("_SanWaterTint", WaterTintOn ? 1f : 0f);
+			ApplyFar();
+		}
+
+		static readonly Vector4[] far = new Vector4[9], farTint = new Vector4[9];
+
+		/// The game's far pass (learned from TerrainSG_Splatmap.hlsl
+		/// TerrainSplatBlendFar_float and MapManager.cs): past
+		/// fadeStartDistance from the camera, over fadeDistance, each layer
+		/// is drawn at tileSizeFar, coloured albedo x lerp(1, 2 remap, remap.a)
+		/// instead of albedo x 2 remap, with its height lerped from the
+		/// far-tiled mask to the near one by heightFarNearBlend. Missing
+		/// values take the game's defaults (SanMap.cs, SanMap.Components.cs).
+		/// farColorRemap is not modelled: its alpha is 0 on every shipped map.
+		public static void ApplyFar()
+		{
+			var m = SanctuaryMapLoader.Folder?.Map;
+			var layers = m?.StratumLayers;
+			for (int i = 0; i < 9; i++)
+			{
+				var l = layers != null && i < layers.Count ? layers[i] as Newtonsoft.Json.Linq.JObject : null;
+				float near = Mathf.Max(0.001f, (float?)l?["tileSize"]?["x"] ?? 1f);
+				float farSize = Mathf.Max(0.001f, (float?)l?["tileSizeFar"]?["x"] ?? 1f);
+				float hfnb = (float?)l?["heightFarNearBlend"] ?? 0.5f;
+				far[i] = new Vector4(near / farSize, hfnb, 0, 0);
+				var r = l?["diffuseRemap"];
+				Vector3 remap = new Vector3((float?)r?["r"] ?? 0.5f, (float?)r?["g"] ?? 0.5f, (float?)r?["b"] ?? 0.5f);
+				float a = (float?)r?["a"] ?? 1f;
+				// far colour over the near one (baked into the layer texture),
+				// a linear factor, applied in gamma
+				float Ratio(float c) => Mathf.Pow(Mathf.Lerp(1f, 2f * c, a) / Mathf.Max(2f * c, 0.0001f), 1f / 2.2f);
+				farTint[i] = new Vector4(Ratio(remap.x), Ratio(remap.y), Ratio(remap.z), 1);
+			}
+			Shader.SetGlobalVectorArray("_SanFar", far);
+			Shader.SetGlobalVectorArray("_SanFarTint", farTint);
+			float start = (float?)m?.Json["fadeStartDistance"] ?? 1f, dist = (float?)m?.Json["fadeDistance"] ?? 128f;
+			Shader.SetGlobalVector("_SanFade", new Vector4(start, dist, FarOn && m != null ? 1 : 0, 0));
 		}
 
 		static void ReadArgs()
@@ -157,6 +196,8 @@ namespace Sanctuary
 				if (a[i] == "-notint") TintOn = false;
 				if (a[i] == "-noheightblend") HeightBlend = false;
 				if (a[i] == "-nogeometry") GeometryOn = false;
+				if (a[i] == "-nofar") FarOn = false;
+				if (a[i] == "-nowatertint") WaterTintOn = false;
 			}
 		}
 	}
