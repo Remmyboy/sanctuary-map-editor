@@ -5,7 +5,7 @@
 # runtime files, the data folder, LICENSE.md and a short README.txt. Test
 # screenshots and other files left in Build\ are not included. Publishing
 # (a GitHub release) is a separate, deliberate step.
-param([string]$Version = "v0.3.7", [switch]$NoBuild, [string]$From = "Build")
+param([string]$Version = "v0.3.8", [switch]$NoBuild, [string]$From = "Build")
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $build = if ([IO.Path]::IsPathRooted($From)) { $From } else { Join-Path $root $From }
@@ -53,6 +53,9 @@ extracted folder. Run straight from inside the zip, it stops with
 - Generate (in the menu bar, on the start screen too) makes a new map from
   a seed: 256 to 4096 m, 2 to 16 players, teams or free for all. Keep in
   Maps saves the one you like into the game's Maps folder.
+
+- From this version on, the editor updates itself: when a new version is
+  out, a card in the corner offers to update it for you.
 
 The full guide is in User Guide.md (any text editor opens it).
 

@@ -19,6 +19,11 @@ through Steam. If it can't, set the game folder in **Edit > Preferences**.
   `%LOCALAPPDATA%\SanctuaryMapEditor\Backups` first. **Save As** copies the
   map to a new folder.
 - **Play it:** restart the game. It only looks for maps when it starts.
+- **Updates:** when a new version is out, a card in the bottom-right corner
+  offers to update. **Update now** downloads it, closes the editor and
+  reopens it on the new version. Your maps, backups and settings stay as they
+  are. Save your map first: if it has unsaved changes, the card asks before
+  going ahead.
 
 **Ctrl+Z** undoes and **Ctrl+Y** redoes, for everything.
 

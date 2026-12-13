@@ -34,8 +34,11 @@ Steam. The Playtest works.
 The editor finds the game through Steam. If it can't, open
 **Edit > Preferences** and set the game's install folder there.
 
-To update, download the new zip and replace the old folder; your settings are
-kept. To uninstall, delete the folder.
+From v0.3.8 the editor updates itself: when a new release is out, a card
+offers to update, and **Update now** downloads it, swaps the files and
+reopens the editor (`SanctuaryUpdater.cs`; `-no-update-check` turns it off).
+For older versions, download the new zip and replace the old folder; your
+settings are kept. To uninstall, delete the folder.
 
 ## Using it
 
