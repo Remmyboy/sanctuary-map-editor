@@ -26,6 +26,7 @@ Shader "Sanctuary/Prop"
 			#pragma multi_compile_instancing
 			#pragma target 3.5
 			#include "UnityCG.cginc"
+			#include "../GFX/Shaders/SanctuaryPhysical.cginc"
 
 			float4 SunDirection;
 			float4 SunColor;
@@ -42,6 +43,7 @@ Shader "Sanctuary/Prop"
 				float4 pos : SV_POSITION;
 				float2 uv : TEXCOORD0;
 				float3 normal : TEXCOORD1;
+				float3 wpos : TEXCOORD2;
 			};
 
 			v2f vert (appdata_base v)
@@ -51,6 +53,7 @@ Shader "Sanctuary/Prop"
 				o.pos = UnityObjectToClipPos(v.vertex);
 				o.uv = v.texcoord.xy;
 				o.normal = UnityObjectToWorldNormal(v.normal);
+				o.wpos = mul(unity_ObjectToWorld, v.vertex).xyz;
 				return o;
 			}
 
@@ -60,6 +63,8 @@ Shader "Sanctuary/Prop"
 				if (_AlphaTest > 0.5)
 					clip(c.a - _Cutoff);
 				float3 n = normalize(i.normal) * (facing > 0 ? 1 : -1);
+				if (_SanPhysOn > 0.5)
+					return fixed4(SanPhysicalShade(pow(max(c.rgb, 0), 2.2), float3(n.x, n.y, -n.z), normalize(SunDirection.xyz), 1, i.wpos), 1);
 				float ndl = saturate(dot(n, normalize(SunDirection.xyz)));
 				float mult = LightingMultiplier > 0 ? LightingMultiplier : 1;
 				float3 light = SunColor.rgb * ndl * mult + SunAmbience.rgb;

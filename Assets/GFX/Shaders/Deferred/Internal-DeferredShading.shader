@@ -36,6 +36,7 @@ CGPROGRAM
 #include "UnityGBuffer.cginc"
 #include "UnityStandardBRDF.cginc"
 #include "UnityStandardBRDFCustom.cginc"
+#include "../SanctuaryPhysical.cginc"
 
 sampler2D _CameraGBufferTexture0;
 sampler2D _CameraGBufferTexture1;
@@ -236,7 +237,9 @@ half4 CalculateLight (unity_v2f_deferred i)
 
     if (_HideTextures) albedo = float3(0.5, 0.5, 0.5);
 
-    if (_ShaderID == -10) {
+    if (_SanPhysOn > 0.5 && _ShaderID != -10) {
+        color.rgb = SanPhysicalShade(SanTerrainAlbedo(albedo), worldNormal, SunDirection.xyz, mapShadow * atten, wpos);
+    } else if (_ShaderID == -10) {
         color.rgb = CalculateLighting(worldNormal, eyeVec, albedo, 1-alpha, atten);
     } else if (_ShaderID == -20 || _ShaderID == 20 || _ShaderID == 0 || _ShaderID == 50) {
         color.rgb = CalculateXPLighting(worldNormal, eyeVec, float4(albedo, alpha), mapShadow * atten, ambientOcclusion);

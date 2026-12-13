@@ -2,6 +2,7 @@
 // own (unshipped) map editor:
 //   Pathability     the game's 30-degree rule as a red wash (MapUtils)
 //   Points          beams on alloy (yellow) and spawn (red) markers
+//   FoW             the ground as the game draws it under fog of war
 //   Lighting/water  the fields MapEditorLighting / MapEditorWater edit
 //   Tint            paints tint_colors (MapEditorToolbox.TintBrushTask)
 //   Masks           a layer's mask from or to a PNG (MapEditorTextures.ImportMask)
@@ -30,7 +31,7 @@ namespace Sanctuary
 		Win open;
 		Rect window = new Rect(Screen.width - 400, 46, 380, 560);
 		// the right end of the top bar (the classic UI: right of centre, clear of the cursor readout)
-		static Rect Bar => SanctuaryRestyle.Enabled ? new Rect(Screen.width - 556, 5, 548, 24) : new Rect(Screen.width / 2f + 80, 3, 506, 22);
+		static Rect Bar => SanctuaryRestyle.Enabled ? new Rect(Screen.width - 600, 5, 592, 24) : new Rect(Screen.width / 2f + 80, 3, 550, 22);
 		bool overUi;
 
 		public static void Ensure()
@@ -69,6 +70,11 @@ namespace Sanctuary
 				SanctuaryPathability.Cycle();
 			bool points = GUILayout.Toggle(SanctuaryBeacons.Shown, "Points", Pill, PillWidth("Points", 48));
 			if (points != SanctuaryBeacons.Shown) SanctuaryBeacons.Show(points);
+			if (SanctuaryLighting.On)
+			{
+				bool fow = GUILayout.Toggle(SanctuaryLighting.FogOfWar, new GUIContent("FoW", "Fog of war: the map as the game draws ground none of your units can see"), Pill, PillWidth("FoW", 40));
+				if (fow != SanctuaryLighting.FogOfWar) SanctuaryLighting.SetFogOfWar(fow);
+			}
 			Tab(Win.Lighting, "Light/water", 80);
 			Tab(Win.Tint, "Tint" + (SanctuaryTerrainLook.TintDirty ? "*" : ""), 44);
 			Tab(Win.Masks, "Masks", 50);

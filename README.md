@@ -584,19 +584,30 @@ linear light:
   water, fading out by 0.2 m above it. A map without water counts as level 0.
 - **Under water:** the colour lerps to a depth gradient texture, smoothness
   towards 0.3; the editor's water draws its own colour instead.
-- **Brightness:** HDRP lights with the map's sun (lux) and sky, and a fixed
-  camera exposure per map. The editor turns those into one brightness
-  multiplier per map (`SanctuaryMapLoader.MapExposure`, `-noexposure` to turn
-  it off), relative to The Forge, with the sky's share fitted to the shipped
-  maps' previews.
+- **Lighting:** HDRP lights with the map's sun (tint x lux x colour
+  temperature), the light of its sky image at `skyboxExposure` turned by
+  `skyboxRotation`, and a fixed camera exposure, 1 / (1.2 x 2^(`exposure` -
+  `exposureCompensation`)). HDRP bakes the sky's ambient light from the sky
+  drawn at its intensity and clamped per pixel to the half-float maximum,
+  which cuts off the sun baked into the kloofendal sky. Then the game's own
+  `PlayableAreaFog` pass blends towards the sky's colour by distance
+  (`linearFog*`) and height (`heightFog*`), and its fixed grading (gain
+  1.124, a tiny lift) and HDRP's ACES tone mapping finish it. Under fog of
+  war, ground nobody sees is blended 80% towards a desaturated blue-grey
+  copy of itself.
 
-The editor bakes albedo x 2 x remap (times one display exposure) into each
-layer's on-screen texture, with the mask height in its alpha, and does the
-blend, the far pass and its fade, the wet-ground darkening and the tint in
-the shader, in gamma space. It doesn't model HDRP's lighting, exposure,
-fog, smoothness, metallic, occlusion or the underwater colour, so colours
-are close but not identical. `-nofar`, `-nowatertint`, `-notint`,
-`-noheightblend` and `-nogeometry` turn the parts off for comparisons.
+The editor bakes albedo x remap into each layer's on-screen texture, with
+the mask height in its alpha, and does the blend, the far pass and its fade,
+the wet-ground darkening and the tint in the terrain shader. The deferred
+lighting then follows the game's chain above for the terrain and props
+(`SanctuaryLighting`, `SanctuaryPhysical.cginc`). The sky's light is stored
+as spherical harmonics per sky image and clamp level, integrated from the
+game's sky images (no image is shipped). The **FoW** button on the toolbar
+(or `-fow`) shows the fog-of-war look. Not modelled: specular, bloom,
+vignette, ambient occlusion and contact shadows, so the ground is about 10%
+brighter than in-game screenshots. `-nophysical` goes back to the old fitted
+brightness; `-nofar`, `-nowatertint`, `-notint`, `-noheightblend` and
+`-nogeometry` turn the parts off for comparisons.
 
 What came from where in the game's code:
 
@@ -613,7 +624,15 @@ What came from where in the game's code:
 | Wet-ground darkening | `TerrainSG_Background.hlsl` (`WaterTintStrength_float`), `SampleTintMap.shadersubgraph` |
 | Underwater colour (not modelled) | `TerrainLit_WaterColor.shadersubgraph` |
 | Normal tint and holes (`tint_geometry`) | `SampleNormalTintMap.shadersubgraph` |
-| Per-map brightness: sun in lux at the map's altitude, HDRI sky at `skyboxExposure`, fixed `exposure` and `exposureCompensation` (EV) | `MapManager.cs` (`SetLightToMap`, `SetMapVolume`) |
+| Sun, sky and exposure taken from the map | `MapManager.cs` (`SetLightToMap`, `SetMapVolume`) |
+| Sun colour = tint x lux x colour temperature | HDRP `HDAdditionalLightData` (`EvaluateLightColor`) |
+| Sky intensity 2^EV / 1.2, rotation, per-pixel half-float clamp when baking the ambient light | HDRP `SkySettings`, `HDRISky.shader` (`FragBaking`, `ClampToFloat16Max`) |
+| Camera exposure 1 / (1.2 x 2^EV) | HDRP `ColorUtils.ConvertEV100ToExposure` |
+| Gain, lift, tone mapping (ACES), bloom, vignette, fixed for every map | `HDRPDefaultSettings.asset`, HDRP `LutBuilder3D.compute`, core `Color.hlsl` (`AcesTonemap`) |
+| Linear and height fog towards the sky's colour | `PlayableAreaFog.cs`, `PlayableAreaFog.shader` |
+| Fog of war: saturation 0.7, colour (0.4, 0.416, 0.502) at 0.8 | `FogOfWar.shader`, `MapProfile.asset`, `FowRenderer.cs` |
+| Layer remap passed as a plain vector (not converted to linear) | `MapManager.cs` (`SetVector(_DiffuseRemapScale, ...)`) |
+| Sky light per sky image | integrated from the sky images in `SanAssets` `Environment/Skybox`; only the numbers are in the editor |
 
 `-testfeatures <dir>` checks each tool (pathability, tint paint and undo,
 mask export and import, layer reorder, heightmap PNG round trip, decals,
@@ -629,12 +648,10 @@ is a separate step.
 
 ## What's next
 
-- **Rendering:** with the far pass, wet ground and per-map exposure (v0.3.9)
-  the total error against four shipped maps' previews fell 31% and every
-  map's brightness is within about 20% of the game's. Still off: White Desert
-  leans orange where the game is pinkish tan, There Is Time's cliffs are
-  brown where the game's are dark grey, and HDRP's specular, fog and
-  underwater colour aren't modelled.
+- **Rendering:** the terrain now follows the game's lighting chain and
+  matches in-game screenshots of The Forge and Two Step Shuffle to within
+  about 10% (fog of war on: within a few percent). Still missing: ambient
+  occlusion, vignette, bloom, specular, and fog of war on the water.
 - **Unity version:** 6000.3 LTS (6000.3.28f1), the same line the game is
   built on (6000.3.22f1), so loading the game's own assets stays possible.
 

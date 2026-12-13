@@ -324,7 +324,8 @@ namespace Sanctuary
 			Color sky = SkyColor(m);
 			map.SunColor = new Vector3(sun.r, sun.g, sun.b) * SunLevel;
 			map.SunAmbience = new Vector3(sky.r, sky.g, sky.b) * AmbientLevel;
-			map.LightingMultiplier = ExposureOn ? MapExposure(m, da) : 1f;
+			map.LightingMultiplier = !SanctuaryLighting.On && ExposureOn ? MapExposure(m, da) : 1f;
+			SanctuaryLighting.Apply(m);
 			map.ShadowFillColor = Vector3.zero;
 			map.SpecularColor = Vector4.zero;
 		}
@@ -440,6 +441,8 @@ namespace Sanctuary
 		static void ReadCalibrationArgs()
 		{
 			var a = Environment.GetCommandLineArgs();
+			if (Array.IndexOf(a, "-nophysical") >= 0) SanctuaryLighting.On = false;
+			if (Array.IndexOf(a, "-fow") >= 0) SanctuaryLighting.FogOfWar = true;
 			for (int i = 0; i < a.Length - 1; i++)
 			{
 				if (a[i] == "-remapgain") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out RemapGain);
@@ -599,12 +602,15 @@ namespace Sanctuary
 			// 2026-11-10) draws a layer as albedo x 2 x diffuseRemap in
 			// linear light. RemapGain = 2 x the editor's display exposure,
 			// which stands in for the game's exposure and lighting.
-			Color k = remap * RemapGain;
+			// With the game's lighting the remap is the game's x2, stored at
+			// 1 / AlbedoScale (SanctuaryPhysical.cginc undoes it) and no haze.
+			bool phys = SanctuaryLighting.On;
+			Color k = phys ? remap * (2f / SanctuaryLighting.AlbedoScale) : remap * RemapGain;
 			// Alpha: the layer's height for the game's height blend - its
 			// mask texture's blue channel through maskRemapMin/Max.z.
 			var heights = LayerHeights(m, i, src.width, src.height);
 			Color hz = (HazeColor(m) * HazeBright).linear;
-			float h = Mathf.Clamp01(HazeLevel), keep = 1f - h;
+			float h = phys ? 0f : Mathf.Clamp01(HazeLevel), keep = 1f - h;
 			// diffuseRemap is a linear-light multiplier (the game's editor
 			// stores colour.linear into it; the shader gets it as
 			// _DiffuseRemapScale), so the product is taken in linear and

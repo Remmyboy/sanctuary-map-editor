@@ -47,7 +47,12 @@ namespace Sanctuary
 			// Rendered at 2x and box-filtered down: at 1x the strata's detail
 			// (sand ripples, heather patches) went to mush next to the game's.
 			const int ss = 2;
-			var tex = MapScene.Current.PreviewRenderer.RenderPreviewOrtho(center, side / 10f, size * ss, size * ss, top, sum / n);
+			// The fog of the game's lighting depends on view distance: use the
+			// game camera (60 degree vertical field of view) framing the area.
+			Shader.SetGlobalFloat("_SanPhysFogDist", side * 0.5f / Mathf.Tan(30f * Mathf.Deg2Rad));
+			Texture2D tex;
+			try { tex = MapScene.Current.PreviewRenderer.RenderPreviewOrtho(center, side / 10f, size * ss, size * ss, top, sum / n); }
+			finally { Shader.SetGlobalFloat("_SanPhysFogDist", 0f); }
 			var px = Downsample(tex.GetPixels32(), size * ss, ss);
 			// marks drawn top-down in floats (SanPreviewMarks, shared with the
 			// generator); texture row 0 is the bottom (south) edge
