@@ -3,10 +3,10 @@ using UnityEngine.UI;
 using SFB;
 using Ozone.UI;
 
-/// Edit > Preferences. (Class name kept from the FAF editor: the scene binds
+/// Edit > Preferences. (The scene binds its controls
 /// to it.) Install folder of Sanctuary: Shattered Sun, backup folder, undo
-/// depth, 2D markers, UI scale. The FA install, FAF data folder, FA maps
-/// folder and "play in FA" options are gone; their fields are hidden in the
+/// depth, 2D markers, UI scale. The old game install, data folder, maps
+/// folder and "play map" options are gone; their fields are hidden in the
 /// scene and left unread.
 public class EditorPreferences : MonoBehaviour
 {

@@ -59,7 +59,7 @@ public class RenderSpawnRanges : MonoBehaviour
 
 	static readonly float DoublePI = 2 * Mathf.PI;
 
-	/// Dotted ring on the ground (moved here from the FA unit-range renderer).
+	/// Dotted ring on the ground (moved here from the old unit-range renderer).
 	public static void DrawDottedCircle(Vector3 center, float radius, Color col)
 	{
 		if (radius <= 0)

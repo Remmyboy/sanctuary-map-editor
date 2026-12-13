@@ -3,7 +3,7 @@
     Properties
     {
         // It is conventional to begin all property names with an underscore.
-        // However, to be as close to the FA shader code as possible, we ignore this here.
+        // However, to stay close to the original shader code, we ignore this here.
         // We use underscores only for variables that are introduced by the editor.
 
         LowerAlbedoTile ("Lower Albedo Tile", Float) = 1
@@ -408,7 +408,7 @@
             {
                 float3 position = TerrainScale*pixel.mTexWT;
 
-                // FA's XP masks are half-range (only values over 0.5 show);
+                // The original XP masks are half-range (only values over 0.5 show);
                 // Sanctuary's are full-range (_SanMaskFull).
                 float4 mask0 = tex2D(UtilitySamplerA,position);
                 float4 mask1 = tex2D(UtilitySamplerB,position);

@@ -1,6 +1,6 @@
 // The editor's look: one palette, one type ramp, rounded sprites and icons
 // drawn in code (no image assets), and an IMGUI skin built from the same
-// parts, so the uGUI panels inherited from the FA editor and the IMGUI
+// parts, so the uGUI panels inherited from the original editor and the IMGUI
 // windows added for Sanctuary read as one tool.
 //
 // Graphite surfaces, hairline borders, one amber accent.

@@ -49,7 +49,7 @@ public class AreaInfo : MonoBehaviour {
 	}
 
 	#region Sanctuary: one playable area
-	// A Sanctuary map has one area, the playable area (FA maps had a list of
+	// A Sanctuary map has one area, the playable area (old maps had a list of
 	// script areas). The page shows that one, without add/remove, and the
 	// area can be dragged out on the map.
 	static bool Sanctuary => global::Sanctuary.SanctuaryMapLoader.IsActive;
@@ -109,7 +109,7 @@ public class AreaInfo : MonoBehaviour {
 		if (data.areas.Length == 0)
 			data.areas = new[] { new MapLua.SaveLua.Areas { Name = global::Sanctuary.MapFormat.SanMapDocument.PlayableAreaKey } };
 		float size = global::Sanctuary.SanctuaryMapLoader.Size;
-		// FA corner pairs (x0, y0, x1, y1), y measured from the north edge.
+		// Corner pairs (x0, y0, x1, y1), y measured from the north edge.
 		float x0 = Mathf.Min(a.x, b.x), x1 = Mathf.Max(a.x, b.x);
 		float z0 = Mathf.Min(a.y, b.y), z1 = Mathf.Max(a.y, b.y);
 		data.areas[0].rectangle = new Rect(x0, size - z1, x1, size - z0);

@@ -1,4 +1,4 @@
-// Restyles the editor's uGUI (the FA editor's prefab scene) with
+// Restyles the editor's uGUI (the original editor's prefab scene) with
 // SanctuaryTheme, from code: the scene keeps its layout and behaviour, and
 // each element gets the theme by what it is (a button, a field, a slider, a
 // panel, a section title). Lists filled at runtime (layers, markers) are

@@ -62,7 +62,7 @@ public partial class AppMenu : MonoBehaviour
 		SaveSanctuaryMapAs();
 	}
 
-	/// File > Save as new version: FAF vault versioning means nothing to
+	/// File > Save as new version: vault versioning means nothing to
 	/// Sanctuary; a new version is a Save As.
 	public void SaveAsNewVersion()
 	{

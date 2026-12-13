@@ -1,6 +1,6 @@
 ﻿//********************************
 // 
-// * Procedural skybox from v60 scmap file for FAF Map Editor 
+// * Procedural skybox from v60 map files 
 // * Copyright ozonexo3 2017
 //
 //********************************

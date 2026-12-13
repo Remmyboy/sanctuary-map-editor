@@ -5,7 +5,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
 
-/// One-off scene surgery that turned the FAF editor into a Sanctuary-only
+/// One-off scene surgery that turned the original editor into a Sanctuary-only
 /// editor. Kept so the change is reviewable and repeatable:
 ///   Unity.exe -batchmode -quit -projectPath . -executeMethod StandaloneCleanup.Run
 /// Objects scripts hold references to are deactivated, not destroyed, so no
@@ -24,39 +24,39 @@ public static class StandaloneCleanup
 		Left + "SwitchButtons/PropsBttn",
 		Left + "SwitchButtons/DecalsBttn",
 		Left + "SwitchButtons/UnitsBttn",
-		// File: FA versioned folders, launching Forged Alliance, FA preview render.
+		// File: versioned map folders, launching the old game, the old preview render.
 		Menu + "File/SaveAsNewVersion",
 		Menu + "File/PlayMap",
 		Menu + "File/Render",
 		Menu + "File/line (1)",
-		// Tools: browsers of FA's env.scd / units.scd, FAF vault uploader.
+		// Tools: browsers of the old game's env.scd / units.scd, the map vault uploader.
 		Menu + "Tools/ResourceBrowser",
 		Menu + "Tools/UnitBrowser",
 		Menu + "Tools/Map Uploader",
-		// View: FA's AI intel grid.
+		// View: the old AI intel grid.
 		Menu + "View/AIIntelGridToggle",
-		// Help: FAF Discord, forum, wiki, Gaea tutorial.
+		// Help: the original project's Discord, forum, wiki, Gaea tutorial.
 		Menu + "Help/Discord",
 		Menu + "Help/Forum",
 		Menu + "Help/Wiki",
 		Menu + "Help/Gaea",
 		Menu + "Help/line (1)",
-		// Map page: FAF vault versioning, FA slot advice, FA shader and scmap version.
+		// Map page: vault versioning, slot advice, the old shader and map-format version.
 		Left + "Map/ToolPageGroup/Page_Map/field/Viewport/Pivot/Version",
 		Left + "Map/ToolPageGroup/Page_Map/field/Viewport/Pivot/Tools/BoldLabel (1)",
 		Left + "Map/ToolPageGroup/Page_Map/field/Viewport/Pivot/Other",
-		// Water: FA wave generators.
+		// Water: the old wave generators.
 		Left + "Terrain/ToolPageGroup/Water/field/Pivot/Waves",
-		// Textures: FA terrain-shader texture generators (ran the Neroxis toolsuite).
+		// Textures: the old terrain-shader texture generators (ran the Neroxis toolsuite).
 		Left + "Textures/field/Viewport/Pivot/ToolPageGroup/Tools/ShaderSettings",
 		Left + "Textures/field/Viewport/Pivot/ToolPageGroup/Tools/ShaderTools",
-		// Preferences: FAF data folder, FA maps folder, "play map in FA" options.
+		// Preferences: the old data folder, maps folder and "play map" options.
 		Prefs + "FafFolder",
 		Prefs + "MapsFolder",
 		Prefs + "PlayMap",
-		// Splash: the FA Forever logo.
+		// Splash: the original editor's logo.
 		UI + "Background/Logo",
-		// Textures: FA's "Upper" macro layer (Sanctuary has base + 8 layers).
+		// Textures: the old "Upper" macro layer (Sanctuary has base + 8 layers).
 		Left + "Textures/field/Viewport/Pivot/Layers/StratumBttn",
 	};
 
@@ -123,7 +123,7 @@ public static class StandaloneCleanup
 				if (label.text != before) { Record(label); text++; }
 			}
 
-			// A title where the FA Forever logo was.
+			// A title where the original editor's logo was.
 			foreach (var t in all.ToList())
 			{
 				if (t == null || !PathOf(t).EndsWith("MapEditorUI/Background") || t.Find("SanctuaryTitle") != null) continue;
@@ -149,11 +149,11 @@ public static class StandaloneCleanup
 		}
 	}
 
-	/// Second step: the FA systems themselves. Run before their scripts are
+	/// Second step: the old game's systems themselves. Run before their scripts are
 	/// deleted (objects are matched by component type name):
 	///   Unity.exe -batchmode -quit -projectPath . -executeMethod StandaloneCleanup.RemoveFaSystems
-	/// Destroys every object that exists only to host an FA system, and
-	/// strips the FA decal renderer off the two cameras.
+	/// Destroys every object that exists only to host one of those systems, and
+	/// strips the old decal renderer off the two cameras.
 	static readonly string[] FaSystemHosts =
 	{
 		"UnitsInfo", "UnitsControler", "UnitBrowser",
@@ -194,7 +194,7 @@ public static class StandaloneCleanup
 		}
 	}
 
-	/// After the FA scripts are deleted: unit/prop template objects go,
+	/// After the old scripts are deleted: unit/prop template objects go,
 	/// and components left without a script are stripped elsewhere.
 	///   Unity.exe -batchmode -quit -projectPath . -executeMethod StandaloneCleanup.RemoveMissingScripts
 	static readonly string[] FaTemplates = { "UnitObject", "CreationUnitObject", "PropObject" };
@@ -262,14 +262,14 @@ public static class StandaloneCleanup
 		Debug.Log($"SanctuaryMarkers: {off} deactivated, {text} relabelled");
 	}
 
-	/// Third pass, from clicking through every tab (-uitour): FA-only
-	/// controls still shown, and FA wording.
+	/// Third pass, from clicking through every tab (-uitour): old-game-only
+	/// controls still shown, and old wording.
 	///   Unity.exe -batchmode -quit -projectPath . -executeMethod StandaloneCleanup.SanctuaryUiPass
 	static readonly string[] FaControlsShown =
 	{
-		// Map > General: FA army-ID renumbering and no-rush offsets.
+		// Map > General: old army-ID renumbering and no-rush offsets.
 		Left + "Map/ToolPageGroup/Page_Map/field/Viewport/Pivot/Tools",
-		// Terrain > Water: FA water shader inputs (cubemap, ramp, wave normal
+		// Terrain > Water: old water shader inputs (cubemap, ramp, wave normal
 		// maps) and its settings files. A .sanmap stores the elevations only.
 		Left + "Terrain/ToolPageGroup/Water/field/Pivot/Basic/WaterSettings/Light Settings",
 		Left + "Terrain/ToolPageGroup/Water/field/Pivot/Basic/WaterSettings/Materials",
@@ -277,13 +277,13 @@ public static class StandaloneCleanup
 		Left + "Terrain/ToolPageGroup/Water/field/Pivot/Tools",
 		Left + "Terrain/ToolPageGroup/Water/field/Pivot/Basic/WaterSettings/UseLightingSettingsToggle",
 		Left + "Terrain/ToolPageGroup/Water/field/Pivot/Basic/WaterSettings/AdvancedWaterToggle",
-		// Markers: FAF marker files and AI marker renaming.
+		// Markers: old marker files and AI marker renaming.
 		Left + "Markers/ToolPageGroup/Markers/field/Pivot/BtnSmall",
 		Left + "Markers/ToolPageGroup/Markers/field/Pivot/BtnSmall (1)",
 		Left + "Markers/ToolPageGroup/Markers/field/Pivot/BtnSmall (2)",
 	};
 
-	/// Marker layer toggles for FA's AI path and zone markers.
+	/// Marker layer toggles for the old AI path and zone markers.
 	static readonly string[] FaMarkerLayers =
 	{
 		"Paths", "Land path nodes", "Amphibious path nodes", "Naval path nodes", "Air path nodes", "All connections",

@@ -1105,7 +1105,7 @@ namespace EditMap
 	        }
         }
 
-        // FA terrain-shader texture generators (map info, normals, PBR via the
+        // Old terrain-shader texture generators (map info, normals, PBR via the
         // Neroxis toolsuite) removed: Sanctuary maps carry no such textures.
 
         public void ResetRoughnessMask()

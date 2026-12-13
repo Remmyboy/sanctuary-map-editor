@@ -1,7 +1,7 @@
 using UnityEngine;
 
-/// Folders the editor's file dialogs start in. (Name kept from the FAF
-/// editor; the Forged Alliance install/gamedata/FAF paths it used to hold
+/// Folders the editor's file dialogs start in. (Name kept from the original
+/// editor; the old game install and gamedata paths it used to hold
 /// are gone - Sanctuary.SanctuaryPaths finds the game.)
 public static class EnvPaths
 {

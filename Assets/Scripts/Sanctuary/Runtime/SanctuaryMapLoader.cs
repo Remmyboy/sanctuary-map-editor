@@ -1,13 +1,13 @@
 // Opens a Sanctuary map folder in the editor.
 //
-// The editor's state is Supreme Commander shaped (ScenarioLua, SaveLua markers,
+// The editor's state keeps the original editor's shape (ScenarioLua, SaveLua markers,
 // a HazardX Map). Rather than rewrite every tool, the loader fills that state
 // from the .sanmap the way NewMap fills it for a blank map, and keeps the
 // SanMapFolder alongside so saving can write back everything the editor does
 // not model.
 //
 // Coordinates. Sanctuary world: x east, z north, origin at the south-west
-// corner, metres. Editor: FA map coordinates (x east, z measured from the
+// corner, metres. Editor: the original map coordinates (x east, z measured from the
 // NORTH edge, metres), shown at 1/10 scale with world z = -mapZ/10. So
 // faZ = length - sanZ, heights are metres in both, and the heightmap rows line
 // up as they are (file row 0 is the north edge in both formats).
@@ -24,7 +24,7 @@ namespace Sanctuary
 {
 	public static class SanctuaryMapLoader
 	{
-		/// The open Sanctuary map, or null when the editor holds an FA map.
+		/// The open Sanctuary map, or null when no Sanctuary map is open.
 		public static SanMapFolder Folder { get; private set; }
 		public static bool IsActive => Folder != null;
 
@@ -191,7 +191,7 @@ namespace Sanctuary
 			map.TerrainShader = "TTerrainXP";
 			map.Water.HasWater = m.HasWater;
 			map.Water.Elevation = (float)m.WaterLevel;
-			// The FA shader tints water by depth between these levels. The
+			// The water shader tints water by depth between these levels. The
 			// map's waterDepth (1-2.5 m) is a shore setting, not the sea's
 			// depth; spanning to the actual sea floor gives the light shelves
 			// and dark open water of the game's previews.
@@ -199,7 +199,7 @@ namespace Sanctuary
 			float span = Mathf.Max(4f, (float)m.WaterLevel - floor);
 			map.Water.ElevationDeep = (float)m.WaterLevel - span * WaterDeepShare;
 			map.Water.ElevationAbyss = (float)m.WaterLevel - span;
-			// Depth tint for the FA water shader: lerp toward this colour by
+			// Depth tint for the water shader: lerp toward this colour by
 			// depth, clamped to ColorLerp.
 			map.Water.SurfaceColor = new Vector3(WaterColor.r, WaterColor.g, WaterColor.b);
 			map.Water.ColorLerp = new Vector2(WaterLerpMin, WaterLerpMax);
@@ -250,7 +250,7 @@ namespace Sanctuary
 				parser.SaveLuaFile.Data.areas[0] = new SaveLua.Areas
 				{
 					Name = SanMapDocument.PlayableAreaKey,
-					// FA areas are corner pairs (x0, y0, x1, y1), y from the north edge.
+					// Editor areas are corner pairs (x0, y0, x1, y1), y from the north edge.
 					rectangle = new Rect((float)area.X, (float)SanZToFa(area.Y + area.Height),
 						(float)(area.X + area.Width), (float)SanZToFa(area.Y)),
 				};
@@ -294,7 +294,7 @@ namespace Sanctuary
 		}
 
 		/// Sun direction from the map's azimuth (sunRA) and altitude (sunDA),
-		/// both degrees. The editor's lighting model is FA's, so only the sun
+		/// both degrees. The editor's lighting model is the original editor's, so only the sun
 		/// direction and a neutral colour carry over; full Sanctuary lighting
 		/// is phase 4.
 		/// Re-reads the map's lighting values into the editor's view (after
@@ -314,7 +314,7 @@ namespace Sanctuary
 			if (toSun.y < 0.1f) toSun.y = 0.1f;
 			map.SunDirection = toSun.normalized;
 
-			// Neutral light: FA's defaults are a warm sun with a 1.3x
+			// Neutral light: the original defaults are a warm sun with a 1.3x
 			// multiplier, which turned Sanctuary greens yellow. Colour comes
 			// from the baked diffuseRemap instead (BakeDiffuseRemap).
 			// Sun and sky colours come from the map's own colour temperatures
@@ -367,19 +367,19 @@ namespace Sanctuary
 				Get("skyboxExposure", 12.9), Get("skyboxMultiplier", 1), altitude);
 			double forge = Light(11.5, 0, 60000, 12.9, 1, 30); // The Forge, where the calibration was done
 			double linear = ExposureScale * here / forge;
-			// at most 2: the deferred shader reads LightingMultiplier > 2.1 as a switch (FA water absorption)
+			// at most 2: the deferred shader reads LightingMultiplier > 2.1 as a switch (old water absorption)
 			return Mathf.Clamp((float)Math.Pow(linear, 1 / 2.2), 0.3f, 2f);
 		}
 		public static float AmbientLevel = 0.6f;
 		public static float SunLevel = 0.8f;
 		/// The game's height and distance fog give its overhead views a cool
-		/// haze; the FA shader's fog uniforms are never set by the editor, so
+		/// haze; the terrain shader's fog uniforms are never set by the editor, so
 		/// a fixed share of sky-coloured haze is baked into the displayed
 		/// layers instead.
 		public static float HazeLevel = 0.1f;
 		public static float HazeBright = 0.7f;
 
-		/// Water display (FA shader): colour approached with depth, the
+		/// Water display (editor water shader): colour approached with depth, the
 		/// clamp of that blend, and where "deep" starts as a share of the
 		/// water column. Read off The Forge's preview: open sea ~(30,61,69),
 		/// shelves ~(65,92,102).
@@ -456,7 +456,7 @@ namespace Sanctuary
 
 		static Texture2D calmWave;
 
-		/// Flat wave normal with zero alpha. The FA water shader turns the
+		/// Flat wave normal with zero alpha. The water shader turns the
 		/// summed alpha of its four wave textures into white crests, so the
 		/// usual flat normal (alpha 0.5) paints the whole sea white.
 		public static Texture2D CalmWaveNormal()
@@ -472,7 +472,7 @@ namespace Sanctuary
 
 		static Texture2D waterRamp;
 
-		/// Shore-to-deep colour ramp for the FA water shader (u = depth).
+		/// Shore-to-deep colour ramp for the water shader (u = depth).
 		/// Colours are picked to read like the game's sea in its previews;
 		/// the real water shading is phase 4.
 		public static Texture2D WaterRamp()
@@ -495,9 +495,9 @@ namespace Sanctuary
 
 		static Texture2D clear;
 
-		/// Called by MapScene.LoadStratumScdTextures in place of the FA
+		/// Called by MapScene.LoadStratumScdTextures in place of the old
 		/// gamedata path. Sanctuary has 9 layers (0 = base, 1-8 masked); the
-		/// editor has 10 (9 = FA's "upper" macro layer), which stays empty.
+		/// editor has 10 (9 = the old "upper" macro layer), which stays empty.
 		public static void ApplyStratumTextures()
 		{
 			var ed = MapScene.Current;
@@ -550,10 +550,10 @@ namespace Sanctuary
 			BakeDiffuseRemap(ed, m);
 
 			// Splat masks: stratums_1_4 RGBA = layers 1-4, stratums_5_8 = 5-8,
-			// the same packing as FA's two texture maps.
+			// the same packing as the old two texture maps.
 			try
 			{
-				// North in row 0, as the FA shader and painter expect (the
+				// North in row 0, as the terrain shader and painter expect (the
 				// first version left them south-up: every layer drew mirrored
 				// north-south - rock off its cliffs, sand off its beaches).
 				map.TexturemapTex = SanGamedata.TgaToTexture(Folder.GetTexture("stratums_1_4"), true, false, northUp: true);
@@ -568,7 +568,7 @@ namespace Sanctuary
 
 		/// The game draws each stratum as albedo x diffuseRemap: the remap
 		/// carries most of a layer's colour (the Forge's sand texture is near
-		/// white, its remap a dark tan). The FA shader has no such input, so
+		/// white, its remap a dark tan). The editor's shader has no such input, so
 		/// the product is baked into the displayed texture. The game's
 		/// exposure then brightens the whole result; here one gain per map
 		/// keeps the mean brightness of the layers as it was, which keeps

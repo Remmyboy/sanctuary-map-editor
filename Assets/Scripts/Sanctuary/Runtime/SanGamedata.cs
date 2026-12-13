@@ -424,9 +424,9 @@ namespace Sanctuary
 			return t;
 		}
 
-		/// DDS with a DX10 header (BC7 on most Sanctuary strata, which the FA
+		/// DDS with a DX10 header (BC7 on most Sanctuary strata, which the old
 		/// loader does not know) is decoded here; legacy FourCC files go to the
-		/// FA loader.
+		/// old loader.
 		static Texture2D DecodeDds(byte[] b, string name, bool linear)
 		{
 			if (b.Length < 148 || b[84] != 'D' || b[85] != 'X' || b[86] != '1' || b[87] != '0')
@@ -482,7 +482,7 @@ namespace Sanctuary
 		/// A Unity texture from a map TGA. Unity row 0 is the bottom row,
 		/// which is what SanTga's accessors count from.
 		/// `northUp` puts the north edge in texture row 0, which is what the
-		/// FA terrain shader samples (v = -10 z / L); the game's own row 0 is
+		/// editor's terrain shader samples (v = -10 z / L); the game's own row 0 is
 		/// the south edge.
 		public static Texture2D TgaToTexture(SanTga tga, bool linear, bool mipmaps, bool northUp = false)
 		{

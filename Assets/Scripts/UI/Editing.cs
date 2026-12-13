@@ -96,8 +96,8 @@ namespace EditMap
 		}
 
 		int CurrentCategory = 0;
-		// Categorys/CategorysSelected keep FA's slots; the panels for the removed
-		// ones (lighting, decals, FA props, AI) are gone, so their entries are
+		// Categorys/CategorysSelected keep the original slots; the panels for the removed
+		// ones (lighting, decals, old props, AI) are gone, so their entries are
 		// null and are skipped.
 		public void ChangeCategory(int id = 0)
 		{

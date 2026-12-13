@@ -309,7 +309,7 @@ public class GenerateControlTex : MonoBehaviour
 		}
 	}
 
-	/* Old FAF way
+	/* Old way
 	const float FlatHeight = 0.995f;
 	const float NonFlatHeight = 0.88f;
 	const float AlmostUnpassableHeight = 0.74f;
@@ -360,7 +360,7 @@ public class GenerateControlTex : MonoBehaviour
 				Vert2.z = y + 1;
 				Vert3.z = y + 1;
 
-				/* Old FAF way
+				/* Old way
 				Vert0.y = SlopeHeightmapPixels[x, y] * 512f;
 				Vert1.y = SlopeHeightmapPixels[x + 1, y] * 512f;
 				Vert2.y = SlopeHeightmapPixels[x, y + 1] * 512f;

@@ -348,7 +348,7 @@ namespace Sanctuary
 			var doc = folder.Map;
 			var areas = MapLuaParser.Current.SaveLuaFile.Data.areas;
 			if (areas == null || areas.Length == 0) return;
-			// The editor keeps FA corner pairs (x0, y0, x1, y1), y from the north.
+			// The editor keeps corner pairs (x0, y0, x1, y1), y from the north.
 			Rect r = areas[0].rectangle;
 			int size = SanctuaryMapLoader.Size;
 			var old = doc.PlayableArea;

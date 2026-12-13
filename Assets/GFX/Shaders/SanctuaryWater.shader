@@ -33,7 +33,7 @@
 		#pragma exclude_renderers gles
 
 
-		//************ FA Water Params
+		//************ Water Params
 		float4 ViewportScaleOffset;
 
 		float waveCrestThreshold;
@@ -62,7 +62,7 @@
 	    float3 SunDirection;
 		float4 SunColor;
 
-		//*********** End FA Water Params
+		//*********** End Water Params
 
 		uniform float _WaterScaleX, _WaterScaleZ;
 		half _GridScale;

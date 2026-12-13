@@ -225,7 +225,7 @@ namespace Sanctuary
 			Debug.Log($"Sanctuary tools test: {fails} failed");
 		}
 
-		/// FA map coordinates (x, metres up, z from north) on the terrain, as the
+		/// Editor map coordinates (x, metres up, z from north) on the terrain, as the
 		/// Markers tool places them.
 		static Vector3 OnGround(float x, float z)
 		{

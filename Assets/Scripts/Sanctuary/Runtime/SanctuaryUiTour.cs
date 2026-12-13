@@ -3,7 +3,7 @@
 // every button and toggle in it that doesn't open a file dialog, a browser or
 // quit, and logs each press with any exception or error it caused. Then
 // writes every UI text in the scene (shown or not) to texts.txt, to find
-// leftover FA wording. Nothing is saved.
+// leftover old wording. Nothing is saved.
 using System;
 using System.Collections;
 using System.Collections.Generic;

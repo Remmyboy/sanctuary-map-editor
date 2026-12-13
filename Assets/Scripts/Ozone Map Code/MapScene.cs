@@ -100,7 +100,7 @@ public partial class MapScene : MonoBehaviour
 	}
 
 
-	/// Builds the terrain, water and materials from `map`. Shared by the FA
+	/// Builds the terrain, water and materials from `map`. Shared by the old
 	/// .scmap loader above and Sanctuary.SanctuaryMapLoader.
 	public void ApplyLoadedMap()
 	{
@@ -151,8 +151,8 @@ public partial class MapScene : MonoBehaviour
 		TerrainMaterial.SetTexture("UtilitySamplerC", map.UncompressedWatermapTex);
 
 
-		// Environment reflections: the editor's default sky (the FA map's
-		// cubemaps came from Forged Alliance's files).
+		// Environment reflections: the editor's default sky (the old maps'
+		// cubemaps came from the old game's files).
 		Shader.SetGlobalTexture("environmentSampler", DefaultWaterSky);
 
 		SetWaterTextures();
@@ -276,7 +276,7 @@ public partial class MapScene : MonoBehaviour
 
 #region Water
 
-	/// Stratum textures and masks of the open Sanctuary map (the FA env.scd
+	/// Stratum textures and masks of the open Sanctuary map (the old env.scd
 	/// loader that lived here is gone).
 	public void LoadStratumScdTextures(bool Loading = true)
 	{

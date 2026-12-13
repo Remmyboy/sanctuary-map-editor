@@ -82,7 +82,7 @@ public partial struct GetGamedataFile
 	}
 
 
-	/// Decodes a whole .dds file. Shared by the FA gamedata loader and the
+	/// Decodes a whole .dds file. Shared by the old gamedata loader and the
 	/// Sanctuary texture loader (Sanctuary.SanGamedata).
 	public static Texture2D TextureFromDdsBytes(byte[] FinalTextureData2, string debugName, bool SetUnreadable = false)
 	{

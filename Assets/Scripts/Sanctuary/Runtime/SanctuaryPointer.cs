@@ -1,6 +1,6 @@
 // Is the mouse over the map, as opposed to a panel?
 //
-// The editor keeps that in Editing.MauseOnGameplay. The FAF editor set it only
+// The editor keeps that in Editing.MauseOnGameplay. The original editor set it only
 // from enter and exit events on a full-screen UI element behind every panel
 // (the "map catcher"), which miss cases: a map that opens under a still mouse
 // never gets an "enter", so the flag stayed false (no zooming in, no brush)

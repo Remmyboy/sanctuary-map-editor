@@ -1,9 +1,9 @@
-// Inputs the game's terrain shader (RTS/TerrainLit) gets that FA's did not,
+// Inputs the game's terrain shader (RTS/TerrainLit) gets that the original editor's did not,
 // fed to the editor's terrain shader as globals (SanctuaryTerrain,
 // TerrainAlbedoXP). Read from the game's compiled GBuffer pass (2026-11-10):
 //   tint_colors.tga  colour x tint.rgb x 2, always (0.5 neutral); its alpha
 //                    only changes smoothness (+2a-1), not drawn here
-//   full-range masks the alphamaps blend 0..1; FA's XP path dropped < 0.5
+//   full-range masks the alphamaps blend 0..1; the original XP path dropped < 0.5
 //   height blend     each layer's mask blue channel decides where it shows
 //                    when weights mix, sharpened by _HeightTransition (the
 //                    map's heightTransition squared, at least 0.0001)

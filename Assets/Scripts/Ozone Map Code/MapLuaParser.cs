@@ -1,5 +1,5 @@
 ﻿// ***************************************************************************************
-// * Simple SupCom map LUA parser
+// * Simple map LUA parser
 // * TODO : should read all values. Right now it only search for known, hardcoded values
 // ***************************************************************************************
 
@@ -104,7 +104,7 @@ public partial class MapLuaParser : MonoBehaviour
 	}
 
 	#region Loading
-	// Maps are opened by Sanctuary.SanctuaryMapLoader. The SupCom
+	// Maps are opened by Sanctuary.SanctuaryMapLoader. The old
 	// scenario/scmap loader that lived here is gone.
 
 	public static bool LoadingMapProcess = false;
@@ -215,7 +215,7 @@ public partial class MapLuaParser : MonoBehaviour
 		Point1.z = -Point0.y;
 
 		Point0.y = -0.1f;
-		// FA terrain tops out at 25.6 units; Sanctuary maps go up to 160.
+		// The old terrain topped out at 25.6 units; Sanctuary maps go up to 160.
 		Point1.y = Mathf.Max(26f, MapScene.TerrainHeight + 1f);
 
 		//Debug.Log(Point0);

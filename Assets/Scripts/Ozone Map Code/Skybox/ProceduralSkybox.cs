@@ -1,6 +1,6 @@
 ﻿//********************************
 // 
-// * Procedural skybox mesh generator for FAF Map Editor 
+// * Procedural skybox mesh generator 
 // * Copyright ozonexo3 2017
 //
 //********************************

@@ -386,7 +386,7 @@ namespace EditMap
 		public float NormalizedMin = 0;
 		public float NormalizedMax = 1;
 
-		/// The map's full height in metres. FA maps were 256 tall, and the
+		/// The map's full height in metres. Old maps were 256 tall, and the
 		/// brush fields started at 256; every brush clamps the ground under it
 		/// to [Min height, Max height], so on a 410 m Sanctuary map a stroke
 		/// over high ground cut it down to 256 m.
@@ -519,7 +519,7 @@ namespace EditMap
 		}
 
 		/// Raw value per unit of normalised height. Sanctuary's heightmap.raw
-		/// divides by 65536 (SanHeightmap.RawScale); FA's 32768 doubled or
+		/// divides by 65536 (SanHeightmap.RawScale); the old 32768 doubled or
 		/// halved every height going in or out.
 		static double RawHeightScale => Sanctuary.SanctuaryMapLoader.IsActive ? Sanctuary.MapFormat.SanHeightmap.RawScale : MapScene.HeightResize;
 		static ushort ToRaw(float v) => (ushort)Mathf.Clamp((float)System.Math.Round(v * RawHeightScale), 0f, 65535f);

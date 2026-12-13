@@ -1,4 +1,4 @@
-// The editor's frame, built at runtime around the FA editor's panels:
+// The editor's frame, built at runtime around the original editor's panels:
 //   top bar     menus at the left, the open map's name in the middle, the
 //               view toggles (SanctuaryToolbar) at the right
 //   rail        one icon per tool: Map, Terrain, Textures, Markers, then
@@ -152,7 +152,7 @@ namespace Sanctuary
 			history = Label(sb, "History", "", T.Regular, 12, T.Text3, TextAnchor.MiddleRight);
 			RightOf(history.rectTransform, 410, 120);
 
-			// ---- inspector: the FA side panel, moved right of the rail, under a title
+			// ---- inspector: the original side panel, moved right of the rail, under a title
 			var left = editing.transform.Find("MenuLeft") as RectTransform;
 			if (left != null)
 			{

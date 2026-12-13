@@ -6,9 +6,9 @@ public abstract class ToolPage : MonoBehaviour
     [SerializeField] protected ToolTabGroup tabGroup;
     [SerializeField] protected TabPageIdentifier[] Pages;
     
-    // Pages for things a .sanmap doesn't hold: FA teams and extra armies
-    // (Map > Armies), FA AI marker chains (Markers > Chains), FA terrain
-    // types (Terrain > Type), and FA stratum template/settings files and
+    // Pages for things a .sanmap doesn't hold: old teams and extra armies
+    // (Map > Armies), old AI marker chains (Markers > Chains), old terrain
+    // types (Terrain > Type), and old stratum template/settings files and
     // layer reordering (Textures > Tools). Kept, with their tabs hidden, so
     // page ids and the undo code that switches to them stay valid.
     static readonly string[] SanctuaryHiddenTabs = { "Armies", "Chains", "Type", "Tools" };
@@ -23,7 +23,7 @@ public abstract class ToolPage : MonoBehaviour
 
     protected virtual void Awake()
     {
-        // Pages deleted with the FA tools (the markers' AI page) leave null
+        // Pages deleted with the old tools (the markers' AI page) leave null
         // slots at the end of the list; drop them so the rest keep their ids.
         Pages = System.Array.FindAll(Pages, p => p != null);
         CreateTabs();
