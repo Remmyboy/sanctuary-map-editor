@@ -53,18 +53,31 @@ namespace Sanctuary.MapGen
 			float tol = L.Sym.Round ? 0.35f : 0.01f;
 			if (worst > tol) rep.Errors.Add($"terrain not symmetric (max diff {worst:0.###} m)");
 
-			// walking distances from each spawn (BFS, 8-neighbour, metres)
-			var dists = new List<float[]>();
-			foreach (var sp in L.Spawns) dists.Add(Dijkstra(H.N, (int)Math.Round(sp.X), (int)Math.Round(sp.Z), Walk));
+			// walking distances (8-neighbour, metres): everywhere from spawn 1.
+			// If spawn 1 reaches every other spawn, they all share its walkable
+			// area, so the other spawns only need their nearest alloys and
+			// their searches stop there; otherwise every search runs in full.
 			int Idx(V2 p) => (int)Math.Round(p.Z) * n + (int)Math.Round(p.X);
+			var walkMask = WalkMask(n, Walk);
+			var alloys = L.AllAlloys.ToList();
+			var alloyCells = new int[n * n];
+			foreach (var a in alloys) alloyCells[Idx(a)]++;
+			var dists = new float[L.Spawns.Count][];
+			var nearest = new List<float>[L.Spawns.Count];
+			dists[0] = PathFind.Distances(n, Idx(L.Spawns[0]), walkMask);
+			bool shared = walkMask[Idx(L.Spawns[0])] != 0 && L.Spawns.All(sp => !float.IsInfinity(dists[0][Idx(sp)]));
+			System.Threading.Tasks.Parallel.For(1, L.Spawns.Count, i =>
+			{
+				if (shared) nearest[i] = new List<float>();
+				dists[i] = PathFind.Distances(n, Idx(L.Spawns[i]), walkMask, shared ? alloyCells : null, 12, nearest[i]);
+			});
 			for (int i = 0; i < L.Spawns.Count; i++)
-				for (int j = i + 1; j < L.Spawns.Count; j++)
+				for (int j = i + 1; j < L.Spawns.Count && (i == 0 || !shared); j++)
 				{
 					float d = dists[i][Idx(L.Spawns[j])];
 					if (float.IsInfinity(d)) rep.Errors.Add($"spawn {i + 1} cannot walk to spawn {j + 1}");
 					else if (i == 0) rep.Info.Add($"walk spawn 1 -> {j + 1}: {d:0} m (straight {V2.Dist(L.Spawns[i], L.Spawns[j]):0} m)");
 				}
-			var alloys = L.AllAlloys.ToList();
 			int unreachable = 0;
 			foreach (var a in alloys)
 			{
@@ -80,7 +93,7 @@ namespace Sanctuary.MapGen
 			var shares = new List<float>();
 			for (int i = 0; i < L.Spawns.Count; i++)
 			{
-				var near = alloys.Select(a => dists[i][Idx(a)]).Where(d => !float.IsInfinity(d)).OrderBy(d => d).Take(12).ToList();
+				var near = nearest[i] ?? alloys.Select(a => dists[i][Idx(a)]).Where(d => !float.IsInfinity(d)).OrderBy(d => d).Take(12).ToList();
 				shares.Add(near.Count == 0 ? 0 : near.Sum());
 			}
 			if (shares.Count > 1)
@@ -108,7 +121,7 @@ namespace Sanctuary.MapGen
 			}
 
 			int walk = 0, tot = 0;
-			for (int z = a0; z <= a1; z += 2) for (int x = a0; x <= a1; x += 2) if (L.PlayEdge(x, z) >= 0) { tot++; if (Walk(x, z)) walk++; }
+			for (int z = a0; z <= a1; z += 2) for (int x = a0; x <= a1; x += 2) if (L.PlayEdge(x, z) >= 0) { tot++; if (walkMask[z * n + x] != 0) walk++; }
 			rep.Info.Add($"walkable {100.0 * walk / tot:0}% of the playable area, {alloys.Count} alloys, {L.Spawns.Count} spawns");
 			return rep;
 		}
@@ -120,7 +133,7 @@ namespace Sanctuary.MapGen
 			int n = H.N, a0 = (int)L.A, a1 = (int)(L.A + L.S), S = a1 - a0 + 1;
 			bool Walk(int x, int z) =>
 				x >= a0 && x <= a1 && z >= a0 && z <= a1 && L.PlayEdge(x, z) >= 0 && slope[x, z] <= WalkableSlope && (!hasWater || H[x, z] > waterLevel + 0.3);
-			var d = Dijkstra(n, (int)Math.Round(L.Spawns[0].X), (int)Math.Round(L.Spawns[0].Z), Walk);
+			var d = PathFind.Distances(n, (int)Math.Round(L.Spawns[0].Z) * n + (int)Math.Round(L.Spawns[0].X), WalkMask(n, Walk));
 			var rgb = new byte[S * S * 3];
 			for (int py = 0; py < S; py++)
 				for (int px = 0; px < S; px++)
@@ -145,30 +158,14 @@ namespace Sanctuary.MapGen
 			return PngWriter.Encode(rgb, S, S);
 		}
 
-		static float[] Dijkstra(int n, int sx, int sz, Func<int, int, bool> walk)
+		static byte[] WalkMask(int n, Func<int, int, bool> walk)
 		{
-			var dist = new float[n * n];
-			for (int i = 0; i < dist.Length; i++) dist[i] = float.PositiveInfinity;
-			var pq = new SortedSet<(float d, int i)>();
-			int s = sz * n + sx;
-			dist[s] = 0; pq.Add((0, s));
-			int[] dx = { 1, -1, 0, 0, 1, 1, -1, -1 };
-			int[] dz = { 0, 0, 1, -1, 1, -1, 1, -1 };
-			while (pq.Count > 0)
+			var m = new byte[n * n];
+			System.Threading.Tasks.Parallel.For(0, n, z =>
 			{
-				var (d, i) = pq.Min; pq.Remove(pq.Min);
-				if (d > dist[i]) continue;
-				int x = i % n, z = i / n;
-				for (int k = 0; k < 8; k++)
-				{
-					int nx = x + dx[k], nz = z + dz[k];
-					if (nx < 0 || nz < 0 || nx >= n || nz >= n || !walk(nx, nz)) continue;
-					float nd = d + (k < 4 ? 1f : 1.4142f);
-					int j = nz * n + nx;
-					if (nd < dist[j]) { if (!float.IsInfinity(dist[j])) pq.Remove((dist[j], j)); dist[j] = nd; pq.Add((nd, j)); }
-				}
-			}
-			return dist;
+				for (int x = 0; x < n; x++) if (walk(x, z)) m[z * n + x] = 1;
+			});
+			return m;
 		}
 	}
 }

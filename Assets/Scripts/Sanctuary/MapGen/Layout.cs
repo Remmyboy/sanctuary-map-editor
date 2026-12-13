@@ -123,8 +123,8 @@ namespace Sanctuary.MapGen
 			var o = Options;
 			rng = new Rng(o.Seed + attempt * 7919L, "layout");
 			// the terrain is twice the playable width, so the scenery rim has
-			// room; at 2048 the whole terrain is played on (a 4096 m terrain
-			// would need four times the memory)
+			// room; from 2048 up the whole terrain is played on (8192 m is past
+			// what the game ships)
 			S = o.Playable; T = S >= 2048 ? S : 2 * S; A = (T - S) / 2; Cx = T / 2;
 			double k = S / 512.0;
 			int teams = o.TeamCount;

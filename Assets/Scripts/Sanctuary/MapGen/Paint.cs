@@ -122,30 +122,46 @@ namespace Sanctuary.MapGen
 		}
 
 		/// D8 flow accumulation (cells draining through each cell), made
-		/// symmetric by averaging; used for wet ground and forests.
+		/// symmetric by averaging; used for wet ground and forests. Each cell
+		/// drains to its steepest strictly lower neighbour, so the drainage
+		/// is a forest; it is summed from the leaves in (cells whose donors
+		/// are all done), which gives the same whole-number counts as a
+		/// highest-first sweep without sorting every cell.
 		public static Grid FlowAccumulation(Grid h, Symmetry sym)
 		{
 			int n = h.N;
-			var order = new int[n * n];
-			for (int i = 0; i < order.Length; i++) order[i] = i;
-			var keys = (float[])h.D.Clone();
-			Array.Sort(keys, order);
-			var acc = new Grid(n, 1);
-			for (int oi = order.Length - 1; oi >= 0; oi--)
+			var D = h.D;
+			var to = new int[n * n];
+			Parallel.For(0, n, z =>
 			{
-				int i = order[oi];
-				int x = i % n, z = i / n;
-				float best = 0; int to = -1;
-				for (int dz = -1; dz <= 1; dz++)
-					for (int dx = -1; dx <= 1; dx++)
-					{
-						if (dx == 0 && dz == 0) continue;
-						int xx = x + dx, zz = z + dz;
-						if (xx < 0 || zz < 0 || xx >= n || zz >= n) continue;
-						float drop = (h.D[i] - h.D[zz * n + xx]) / (dx != 0 && dz != 0 ? 1.4142f : 1f);
-						if (drop > best) { best = drop; to = zz * n + xx; }
-					}
-				if (to >= 0) acc.D[to] += acc.D[i];
+				for (int x = 0; x < n; x++)
+				{
+					int i = z * n + x;
+					float best = 0; int t = -1;
+					for (int dz = -1; dz <= 1; dz++)
+						for (int dx = -1; dx <= 1; dx++)
+						{
+							if (dx == 0 && dz == 0) continue;
+							int xx = x + dx, zz = z + dz;
+							if (xx < 0 || zz < 0 || xx >= n || zz >= n) continue;
+							float drop = (D[i] - D[zz * n + xx]) / (dx != 0 && dz != 0 ? 1.4142f : 1f);
+							if (drop > best) { best = drop; t = zz * n + xx; }
+						}
+					to[i] = t;
+				}
+			});
+			var donors = new int[n * n];
+			for (int i = 0; i < to.Length; i++) if (to[i] >= 0) donors[to[i]]++;
+			var acc = new Grid(n, 1);
+			var queue = new int[n * n];
+			int head = 0, tail = 0;
+			for (int i = 0; i < to.Length; i++) if (donors[i] == 0) queue[tail++] = i;
+			while (head < tail)
+			{
+				int i = queue[head++], t = to[i];
+				if (t < 0) continue;
+				acc.D[t] += acc.D[i];
+				if (--donors[t] == 0) queue[tail++] = t;
 			}
 			sym.EnforceAverage(acc);
 			return acc;

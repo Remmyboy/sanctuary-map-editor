@@ -8,7 +8,7 @@ dependency) with a command-line front end in `Tools~/SanMapGen`.
 dotnet run -c Release --project Tools~/SanMapGen -- --seed 42 --size 512 --players 2
 ```
 
-Options: `--size 256|512|1024|2048`, `--players 2-16` (at most 4 on 256 m,
+Options: `--size 256|512|1024|2048|4096`, `--players 2-16` (at most 4 on 256 m,
 8 on 512 m, 16 on 1024 m and up), `--teams N` (players split evenly; default
 two teams for an even count, free for all for an odd one) or `--ffa`,
 `--style Highlands|Canyons|Rift|Crater|Lakes|Coast`, `--biome Highlands|Desert|Winter`,
@@ -20,8 +20,12 @@ two teams for an even count, free for all for an odd one) or `--ffa`,
 ## In the editor
 
 The **Generate** button in the menu bar opens the generator window, on the
-start screen too. **Generate** makes the seed on a worker thread and opens
-it at once (about 5 s for a 512 m map); **Reroll** does the same with a new
+start screen too. **Generate** makes the seed and opens it at once (about
+3 s for a 512 m map). The editor runs the generator in `SanMapGen\SanMapGen.exe`,
+the command-line tool published next to it (self-contained and trimmed,
+about 14 MB), because Unity's Mono runtime runs it several times slower than
+.NET; the tool reports back with a `--result` line. Without the tool (or with
+`-gen-inprocess`), the editor generates on a worker thread itself; **Reroll** does the same with a new
 seed; **Roll 4 previews** makes four seeds' previews to pick from. Each roll
 is kept in a history strip; **Open** reopens one. Rolls live in a scratch
 folder (`Application.temporaryCachePath/MapGen`) until **Keep in Maps**
@@ -45,8 +49,8 @@ between opposing players' resource distances. Teammates' starts are spread
 across their team's part of the map as far from every other start as they
 can be; front and back seats may differ (reported, not an error).
 
-A 2048 m map plays on its whole 2048 m terrain (a 4096 m terrain at the
-generator's 1 m cells would need about 8 GB). Alloys follow the player
+2048 m and 4096 m maps play on their whole terrain (no scenery rim; an
+8192 m terrain is past anything the game ships). Alloys follow the player
 count, as on the shipped maps: about 20 a player on a 1v1, ~12-15 on
 crowded team maps, a little more where each player has more room (a
 16-player 2048 m map gets ~230).
@@ -104,12 +108,16 @@ straight in. In Winter the water is ice: flat, walkable, a few metres down.
    beds with their shores, the river canyon (width varying along it), the
    crater.
 3. **Erosion** (`Erosion.cs`). Droplet hydraulic erosion: each droplet's edits are
-   applied at all symmetry images, so the map stays exactly fair. A thermal
-   pass follows. Ramps, base tops and pads are protected.
+   applied at all symmetry images, so the map stays exactly fair. Droplets
+   run in parallel in tiles; tiles whose droplets could touch the same cells
+   (at any image) never run at once, and the schedule is fixed, so a seed
+   gives the same map on any number of cores. A thermal pass follows.
+   Ramps, base tops and pads are protected.
 4. **Pads**. Base tops, spawns and alloy spots are flattened.
 5. **Repair** (`Repair.cs`). On the finished heightmap, anything a ground unit
-   can't reach from the first spawn gets a ramp along the cheapest route to
-   it, at every symmetry image. Most maps need none.
+   can't reach from the first spawn gets a ramp along the cheapest route
+   from the reachable ground to it, at every symmetry image. Most maps need
+   none.
 6. **Paint** (`Paint.cs`). Stratum masks by role (cliff, slope, shore, wet,
    patches, strata), from slope, curvature, flow accumulation, erosion
    deposits and the tiers (plateau tops get their own cover, cliff tops a
@@ -126,8 +134,11 @@ straight in. In Winter the water is ice: flat, walkable, a few metres down.
    heightmap, the four TGAs, markers, the alloy decals, props,
    `.config` and `preview.png` are written.
 
-A 512 m 1v1 map takes about 5 s, a 1024 m map about 10 s, a 2048 m map
-about 20 s (1024 and 2048 use about 2 GB of memory).
+On a 16-core PC a 512 m 1v1 map takes about 2.5 s, a 1024 m map about 5 s,
+a 2048 m map about 8 s, and a 4096 m map 11-21 s (more where many ramps
+need cutting); 1024 and 2048 use about 2 GB of memory, 4096 about 4 GB and
+a ~400 MB folder with around 300 000 props. The editor takes the same time,
+plus loading the map, since it runs the same tool.
 
 ## Provenance: what was taken from the game
 

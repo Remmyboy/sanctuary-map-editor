@@ -84,15 +84,22 @@ namespace Sanctuary.MapGen
 		{
 			var sym = L.Sym;
 			int n = H.N;
+			// density depends only on the cell: worked out for every cell in
+			// parallel up front, then looked up in the (seeded, ordered) loop
+			var dens = new float[n * n];
+			System.Threading.Tasks.Parallel.For(0, n, zz => { for (int xx = 0; xx < n; xx++) dens[zz * n + xx] = density(xx, zz); });
+			// spacing check on a flat grid of minDist cells (a linked list each)
 			double cell = minDist;
-			var grid = new Dictionary<long, List<V2>>();
-			long Key(int gx, int gz) => ((long)gx << 32) ^ (uint)gz;
+			int gn = (int)((n - 1) / cell) + 2;
+			var head = new int[gn * gn];
+			Array.Fill(head, -1);
+			var next = new List<int>(); var pts = new List<V2>();
 			for (int t = 0; t < tries; t++)
 			{
 				double x = rng.Range(0, n - 1), z = rng.Range(0, n - 1);
 				var p = new V2(x, z);
 				if (!sym.InDomain(p)) continue;
-				float d = density((int)Math.Round(x), (int)Math.Round(z));
+				float d = dens[(int)Math.Round(z) * n + (int)Math.Round(x)];
 				if (d <= 0 || rng.Float() >= d) continue;
 				// keep clear of this prop's own images too
 				if (sym.BoundaryDistance(p) < minDist / 2) continue;
@@ -100,12 +107,14 @@ namespace Sanctuary.MapGen
 				bool ok = true;
 				for (int i = -1; i <= 1 && ok; i++)
 					for (int j = -1; j <= 1 && ok; j++)
-						if (grid.TryGetValue(Key(gx + i, gz + j), out var list))
-							foreach (var q in list)
-								if (V2.Dist(p, q) < minDist) { ok = false; break; }
+					{
+						int cx = gx + i, cz = gz + j;
+						if (cx < 0 || cz < 0 || cx >= gn || cz >= gn) continue;
+						for (int q = head[cz * gn + cx]; q >= 0; q = next[q])
+							if (V2.Dist(p, pts[q]) < minDist) { ok = false; break; }
+					}
 				if (!ok) continue;
-				if (!grid.TryGetValue(Key(gx, gz), out var cellList)) grid[Key(gx, gz)] = cellList = new List<V2>();
-				cellList.Add(p);
+				pts.Add(p); next.Add(head[gz * gn + gx]); head[gz * gn + gx] = pts.Count - 1;
 				var set = pick(rng);
 				string bp = set.Blueprints[rng.Int(set.Blueprints.Length)];
 				double yaw = rng.Range(0, 360), scale = rng.Range(set.ScaleMin, set.ScaleMax);

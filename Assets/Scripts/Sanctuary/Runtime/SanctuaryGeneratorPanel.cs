@@ -190,7 +190,54 @@ namespace Sanctuary
 			status = $"Generating seed {a.o.Seed}...";
 			Directory.CreateDirectory(ScratchDir);
 			string outDir = Path.Combine(ScratchDir, a.o.Seed + "_" + DateTime.Now.Ticks);
-			job = Task.Run(() => Generator.Generate(a.o, maps, s => log.Enqueue(s), outDir));
+			job = Task.Run(() => Generate(a.o, maps, outDir));
+		}
+
+		/// The generator tool shipped next to the editor (SanMapGen\SanMapGen.exe),
+		/// or in a development checkout the CLI's Release build; null if absent.
+		static string ToolExe
+		{
+			get
+			{
+				if (Environment.GetCommandLineArgs().Contains("-gen-inprocess")) return null;
+				string data = Application.dataPath;
+				foreach (var p in new[]
+				{
+					Path.Combine(data, "..", "SanMapGen", "SanMapGen.exe"),
+					Path.Combine(data, "..", "Tools~", "SanMapGen", "bin", "Release", "net10.0", "SanMapGen.exe"),
+				})
+					if (File.Exists(p)) return Path.GetFullPath(p);
+				return null;
+			}
+		}
+
+		volatile System.Diagnostics.Process tool;
+
+		/// Runs on the worker thread. The tool runs the generator on .NET,
+		/// several times faster than the editor's Mono runtime; if it can't be
+		/// started, the roll is made here instead.
+		GenResult Generate(GenOptions o, string maps, string outDir)
+		{
+			string exe = ToolExe;
+			if (exe != null)
+			{
+				try { return ExternalGenerator.Run(exe, o, maps, s => log.Enqueue(s), outDir, p => tool = p); }
+				catch (ExternalGenerator.GenerationFailed) { throw; }
+				catch (Exception e) when (!quitting) { Debug.LogWarning("MapGen: the generator tool didn't run, generating in the editor instead: " + e.Message); }
+				finally { tool = null; }
+			}
+			return Generator.Generate(o, maps, s => log.Enqueue(s), outDir);
+		}
+
+		volatile bool quitting;
+
+		void OnDestroy() => StopTool();
+		void OnApplicationQuit() => StopTool();
+
+		void StopTool()
+		{
+			quitting = true;
+			try { var p = tool; if (p != null && !p.HasExited) p.Kill(); } catch (Exception) { }
 		}
 
 		void Finish()
@@ -224,7 +271,7 @@ namespace Sanctuary
 			shown = roll;
 			keepName = roll.Name;
 			status = $"{roll.Name}: seed {roll.Options.Seed}, {r.PropCount:n0} props, {roll.Seconds:0.0} s" + (roll.Ok ? "" : " - CHECKS FAILED");
-			var fallback = r.Layout?.Notes.FirstOrDefault(n => n.StartsWith("note: "));
+			var fallback = r.Notes?.FirstOrDefault(n => n.StartsWith("note: "));
 			if (fallback != null) status += ". " + char.ToUpper(fallback[6]) + fallback.Substring(7) + ".";
 			if (jobArgs.open) OpenRoll(roll);
 		}

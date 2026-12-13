@@ -53,7 +53,12 @@ namespace Sanctuary.MapGen
 		{
 			Kind = kind; Size = size;
 			N = kind == SymmetryKind.Rotate ? Math.Max(3, n) : kind == SymmetryKind.Quad ? 4 : 2;
+			turnCos = new double[N]; turnSin = new double[N];
+			for (int k = 0; k < N; k++) { double ang = k * Step; turnCos[k] = Math.Cos(ang); turnSin[k] = Math.Sin(ang); }
 		}
+
+		// cos and sin of each turn, for IndexImages (called per cell)
+		readonly double[] turnCos, turnSin;
 
 		/// The same symmetry on a grid of another size.
 		public Symmetry Resized(double size) => new Symmetry(Kind, size, N);
@@ -200,7 +205,7 @@ namespace Sanctuary.MapGen
 					double c2 = m / 2.0;
 					for (int k = 1; k < N; k++)
 					{
-						double a = k * Step, ca = Math.Cos(a), sa = Math.Sin(a);
+						double ca = turnCos[k], sa = turnSin[k];
 						double dx2 = x - c2, dz2 = z - c2;
 						xs[k] = Math.Max(0, Math.Min(m, (int)Math.Round(c2 + dx2 * ca - dz2 * sa)));
 						zs[k] = Math.Max(0, Math.Min(m, (int)Math.Round(c2 + dx2 * sa + dz2 * ca)));

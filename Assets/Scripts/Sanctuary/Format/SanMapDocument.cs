@@ -79,12 +79,65 @@ namespace Sanctuary.MapFormat
 		}
 
 		/// Writes indented JSON (as the game does), UTF-8 without BOM.
-		public void Save(string path)
+		public void Save(string path) => Save(path, null);
+
+		/// Saves with `props` written in place of the document's own "props"
+		/// (the same text SetProps then Save would give), streamed straight
+		/// to the file: a generated map's props are never built as JSON
+		/// objects. Null keeps the document's props.
+		public void Save(string path, IEnumerable<PropGroup> props)
 		{
 			Json["fileVersion"] = FormatVersion;
+			if (props != null && Json["props"] == null) Json["props"] = new JArray();
 			string dir = Path.GetDirectoryName(path);
 			if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-			File.WriteAllText(path, ToJsonString(), new UTF8Encoding(false));
+			// streamed: the same text as ToJsonString(), without building a
+			// string of the whole map (over 100 MB on big generated maps)
+			using (var sw = new StreamWriter(path, false, new UTF8Encoding(false), 1 << 16))
+			using (var jw = new JsonTextWriter(sw) { Formatting = Formatting.Indented })
+			{
+				if (props == null) { Json.WriteTo(jw); return; }
+				jw.WriteStartObject();
+				foreach (var p in Json.Properties())
+				{
+					if (p.Name != "props") { p.WriteTo(jw); continue; }
+					jw.WritePropertyName("props");
+					jw.WriteStartArray();
+					foreach (var g in props)
+					{
+						if (g.Transforms.Count == 0) continue;
+						jw.WriteStartObject();
+						jw.WritePropertyName("blueprintPath"); jw.WriteValue(g.BlueprintPath);
+						jw.WritePropertyName("transforms");
+						jw.WriteStartArray();
+						foreach (var t in g.Transforms)
+						{
+							jw.WriteStartObject();
+							jw.WritePropertyName("position"); jw.WriteStartObject();
+							jw.WritePropertyName("x"); jw.WriteValue(t.Position.X);
+							jw.WritePropertyName("y"); jw.WriteValue(t.Position.Y);
+							jw.WritePropertyName("z"); jw.WriteValue(t.Position.Z);
+							jw.WriteEndObject();
+							jw.WritePropertyName("rotation"); jw.WriteStartObject();
+							jw.WritePropertyName("x"); jw.WriteValue(t.Rotation.X);
+							jw.WritePropertyName("y"); jw.WriteValue(t.Rotation.Y);
+							jw.WritePropertyName("z"); jw.WriteValue(t.Rotation.Z);
+							jw.WritePropertyName("w"); jw.WriteValue(t.Rotation.W);
+							jw.WriteEndObject();
+							jw.WritePropertyName("scale"); jw.WriteStartObject();
+							jw.WritePropertyName("x"); jw.WriteValue(t.Scale.X);
+							jw.WritePropertyName("y"); jw.WriteValue(t.Scale.Y);
+							jw.WritePropertyName("z"); jw.WriteValue(t.Scale.Z);
+							jw.WriteEndObject();
+							jw.WriteEndObject();
+						}
+						jw.WriteEndArray();
+						jw.WriteEndObject();
+					}
+					jw.WriteEndArray();
+				}
+				jw.WriteEndObject();
+			}
 		}
 
 		public string ToJsonString() => Json.ToString(Formatting.Indented);
@@ -221,8 +274,10 @@ namespace Sanctuary.MapFormat
 			foreach (var g in groups)
 			{
 				if (g.Transforms.Count == 0) continue;
-				var ts = new JArray();
-				foreach (var t in g.Transforms) { var o = new JObject(); WriteTransform(o, t); ts.Add(o); }
+				// built in parallel (a generated map can have 300 000 props)
+				var objs = new JObject[g.Transforms.Count];
+				System.Threading.Tasks.Parallel.For(0, objs.Length, i => { var o = new JObject(); WriteTransform(o, g.Transforms[i]); objs[i] = o; });
+				var ts = new JArray(objs);
 				a.Add(new JObject { ["blueprintPath"] = g.BlueprintPath, ["transforms"] = ts });
 			}
 			Json["props"] = a;

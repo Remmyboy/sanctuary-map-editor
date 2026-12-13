@@ -9,4 +9,12 @@ $errors = Select-String -Path $log -Pattern 'error CS\d+' | ForEach-Object { $_.
 $errors | ForEach-Object { Write-Output $_ }
 Select-String -Path $log -Pattern 'SanctuaryBuild: ' | Select-Object -Last 1 | ForEach-Object { Write-Output $_.Line.Trim() }
 Write-Output "unity exit $($p.ExitCode); $($errors.Count) compile error(s); log $log"
-exit $p.ExitCode
+if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+# The map generator also ships as a .NET tool next to the editor, which runs
+# it several times faster than Unity's Mono runtime (self-contained, trimmed).
+$gen = Join-Path $outPath 'SanMapGen'
+if (Test-Path $gen) { Remove-Item -Recurse -Force $gen }
+& dotnet publish (Join-Path $root 'Tools~/SanMapGen') -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:PublishTrimmed=true -p:TrimMode=partial -p:DebugType=none -o $gen --nologo -v quiet | Out-Null
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $gen 'SanMapGen.exe'))) { Write-Output "SanMapGen publish failed"; exit 1 }
+Write-Output "SanMapGen -> $gen"
+exit 0

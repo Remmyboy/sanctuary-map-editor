@@ -13,8 +13,8 @@ if (-not $NoBuild) {
 	& (Join-Path $PSScriptRoot 'build.ps1') -Out $build | Write-Output
 	if ($LASTEXITCODE -ne 0) { throw "build failed" }
 }
-$keep = @('SanctuaryMapEditor.exe', 'UnityPlayer.dll', 'UnityCrashHandler64.exe', 'SanctuaryMapEditor_Data', 'MonoBleedingEdge', 'D3D12')
-foreach ($k in $keep[0..3]) { if (-not (Test-Path (Join-Path $build $k))) { throw "missing from Build: $k" } }
+$keep = @('SanctuaryMapEditor.exe', 'UnityPlayer.dll', 'UnityCrashHandler64.exe', 'SanctuaryMapEditor_Data', 'SanMapGen', 'MonoBleedingEdge', 'D3D12')
+foreach ($k in $keep[0..4]) { if (-not (Test-Path (Join-Path $build $k))) { throw "missing from Build: $k" } }
 
 $out = Join-Path $root 'release'
 New-Item -ItemType Directory -Force $out | Out-Null
@@ -48,7 +48,7 @@ extracted folder. Run straight from inside the zip, it stops with
   folder in Maps.
 - Restart the game after saving a map: it reads maps at start.
 - Generate (in the menu bar, on the start screen too) makes a new map from
-  a seed: 256 to 2048 m, 2 to 16 players, teams or free for all. Keep in
+  a seed: 256 to 4096 m, 2 to 16 players, teams or free for all. Keep in
   Maps saves the one you like into the game's Maps folder.
 
 The full guide is in User Guide.md (any text editor opens it).

@@ -108,20 +108,31 @@ namespace Sanctuary.MapGen
 			int n = F.N;
 			var g = new Grid(n);
 			var held = new Grid(n);
+			// an anchor only reaches rows within R + Soft of it, stretched by
+			// the most the wobble can pull it in; each row checks only those
+			// (in the same order, so the sums are unchanged)
+			double wobMin = Wob == null ? 0 : Math.Min(0, Wob.Min());
+			var reachZ = Anchors.Select(a => a.R + a.Soft - 0.32 * a.R * wobMin + 1).ToArray();
 			Parallel.For(0, n, z =>
 			{
+				var near = new List<TierAnchor>();
+				for (int ai = 0; ai < Anchors.Count; ai++)
+					if (Math.Abs(Anchors[ai].C.Z - z) < reachZ[ai]) near.Add(Anchors[ai]);
 				for (int x = 0; x < n; x++)
 				{
 					var p = new V2(x, z);
-					double v = Value(F[x, z], p);
-					if (low != null && low[x, z] > 0) v += (Centre(0) - v) * low[x, z];
-					g[x, z] = (float)v;
+					double v = F[x, z];
 					float w = 0;
-					foreach (var a in Anchors)
+					foreach (var a in near)
 					{
 						double d = AnchorDist(p, a);
-						if (d < a.R + a.Soft) w = Math.Max(w, Grid.Smoothstep((float)(a.R + a.Soft), (float)a.R, (float)d));
+						if (d >= a.R + a.Soft) continue;
+						double aw = Grid.Smoothstep((float)(a.R + a.Soft), (float)a.R, (float)d);
+						v += (Centre(a.Tier) - v) * aw;
+						w = Math.Max(w, (float)aw);
 					}
+					if (low != null && low[x, z] > 0) v += (Centre(0) - v) * low[x, z];
+					g[x, z] = (float)v;
 					held[x, z] = w;
 				}
 			});

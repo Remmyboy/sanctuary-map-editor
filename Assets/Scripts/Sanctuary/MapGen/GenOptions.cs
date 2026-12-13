@@ -25,8 +25,8 @@ namespace Sanctuary.MapGen
 		public long Seed = 1;
 		/// Map name; the folder name is derived from it.
 		public string Name;
-		/// Playable width in metres: 256, 512, 1024 or 2048. The terrain is
-		/// twice this, except at 2048, where the whole 2048 m terrain is played on.
+		/// Playable width in metres: 256, 512, 1024, 2048 or 4096. The terrain is
+		/// twice this, except at 2048 and 4096, where the whole terrain is played on.
 		public int Playable = 512;
 		public int Players = 2;
 		/// Number of teams; 0 = two teams for an even player count, free
@@ -46,7 +46,7 @@ namespace Sanctuary.MapGen
 		/// Hydraulic erosion on/off (the slowest step).
 		public bool Erode = true;
 
-		public static readonly int[] Sizes = { 256, 512, 1024, 2048 };
+		public static readonly int[] Sizes = { 256, 512, 1024, 2048, 4096 };
 
 		/// Most players that fit a size (about 16 000 m² each, as on the
 		/// smallest shipped team maps).
@@ -66,7 +66,7 @@ namespace Sanctuary.MapGen
 		public void Validate()
 		{
 			if (Array.IndexOf(Sizes, Playable) < 0)
-				throw new ArgumentException("playable size must be 256, 512, 1024 or 2048");
+				throw new ArgumentException("playable size must be 256, 512, 1024, 2048 or 4096");
 			if (Players < 2 || Players > 16)
 				throw new ArgumentException("players must be 2 to 16");
 			if (Players > MaxPlayers(Playable))

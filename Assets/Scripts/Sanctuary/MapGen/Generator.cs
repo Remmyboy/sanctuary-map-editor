@@ -17,6 +17,8 @@ namespace Sanctuary.MapGen
 		public string Folder;
 		public Layout Layout;
 		public Report Report;
+		/// The layout's notes (symmetry and style picked, fallbacks used).
+		public List<string> Notes = new List<string>();
 		public int PropCount;
 		public TimeSpan Elapsed;
 	}
@@ -71,17 +73,18 @@ namespace Sanctuary.MapGen
 			H = f.H;
 
 			var surface = Paint.Run(L, f, deposit, s => log("paint: " + s));
+			// the checks only read the terrain: they run alongside props and writing
+			log("validate");
+			var check = System.Threading.Tasks.Task.Run(() => Validate.Run(L, H, surface.Slope, WaterLevel, biome.Water));
 			var props = Props.Scatter(L, f, surface, log);
 			log($"{props.Count} props");
-
-			log("validate");
-			var rep = Validate.Run(L, H, surface.Slope, WaterLevel, biome.Water);
-			foreach (var line in rep.ToString().Split('\n')) log(line);
 
 			string name = string.IsNullOrWhiteSpace(o.Name) ? Names.For(o.Seed, $"{L.Style}/{biome.Name}/{L.Sym.Label}/{o.Playable}/{o.Players}/{o.TeamCount}") : o.Name.Trim();
 			string folder = Path.Combine(outDir ?? mapsDir, FolderName(name));
 			Write(folder, name, L, f, surface, props, mapsDir, log);
-			return new GenResult { Folder = folder, Layout = L, Report = rep, PropCount = props.Count, Elapsed = sw.Elapsed };
+			var rep = check.GetAwaiter().GetResult();
+			foreach (var line in rep.ToString().Split('\n')) log(line);
+			return new GenResult { Folder = folder, Layout = L, Report = rep, Notes = L.Notes.ToList(), PropCount = props.Count, Elapsed = sw.Elapsed };
 		}
 
 		public static string FolderName(string name)
@@ -173,7 +176,7 @@ namespace Sanctuary.MapGen
 			spot["transforms"] = tl; decals.Add(spot);
 			json["decals"] = decals;
 
-			doc.SetProps(props.GroupBy(p => p.Blueprint).Select(g => new SanMapDocument.PropGroup
+			var propGroups = props.GroupBy(p => p.Blueprint).Select(g => new SanMapDocument.PropGroup
 			{
 				BlueprintPath = g.Key,
 				Transforms = g.Select(p =>
@@ -186,11 +189,12 @@ namespace Sanctuary.MapGen
 						Scale = new SanVec3(Math.Round(p.Scale, 4), Math.Round(p.Scale, 4), Math.Round(p.Scale, 4)),
 					};
 				}).ToList(),
-			}));
+			}).ToList();
 
 			Directory.CreateDirectory(folder);
 			string folderName = Path.GetFileName(folder);
-			doc.Save(Path.Combine(folder, folderName + SanMapDocument.Extension));
+			// the .sanmap (props streamed in) is written while the textures are
+			var save = System.Threading.Tasks.Task.Run(() => doc.Save(Path.Combine(folder, folderName + SanMapDocument.Extension), propGroups));
 			File.WriteAllText(Path.Combine(folder, folderName + ".config"), new JObject
 			{
 				["name"] = name,
@@ -217,6 +221,7 @@ namespace Sanctuary.MapGen
 			Detail.Bake(L, H, s, tr, log).Write(Path.Combine(tex, "tint_geometry.tga"));
 
 			Preview.Write(Path.Combine(folder, "preview.png"), L, f, s, props);
+			save.GetAwaiter().GetResult();
 			if (Debug)
 			{
 				File.WriteAllBytes(Path.Combine(folder, "debug_walk.png"), Validate.WalkImage(L, H, s.Slope, WaterLevel, b.Water));
