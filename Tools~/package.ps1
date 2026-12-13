@@ -34,6 +34,9 @@ Copy-Item (Join-Path $root 'docs/user-guide.md') (Join-Path $dir 'User Guide.md'
 Sanctuary Map Editor $Version
 =============================
 
+UNOFFICIAL: a personal project, not affiliated with or endorsed by the
+developers or publishers of Sanctuary: Shattered Sun.
+
 A map editor for Sanctuary: Shattered Sun. Extract the whole zip first
 (right-click, Extract All), then run SanctuaryMapEditor.exe from the
 extracted folder. Run straight from inside the zip, it stops with

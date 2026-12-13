@@ -141,8 +141,8 @@ namespace Sanctuary
 			status = Label(sb, "Map", "", T.Regular, 12, T.Text3, TextAnchor.MiddleLeft);
 			status.rectTransform.anchorMin = new Vector2(0, 0); status.rectTransform.anchorMax = new Vector2(0, 1);
 			status.rectTransform.pivot = new Vector2(0, 0.5f); status.rectTransform.anchoredPosition = new Vector2(352, 0); status.rectTransform.sizeDelta = new Vector2(400, 0);
-			version = Label(sb, "Version", "Sanctuary Map Editor " + EditorVersion.Current, T.Regular, 11, T.Text3, TextAnchor.MiddleRight);
-			RightOf(version.rectTransform, 12, 260);
+			version = Label(sb, "Version", "Unofficial · Sanctuary Map Editor " + EditorVersion.Current, T.Regular, 11, T.Text3, TextAnchor.MiddleRight);
+			RightOf(version.rectTransform, 12, 280);
 			saved = Label(sb, "Saved", "", T.Medium, 12, T.Text2, TextAnchor.MiddleRight);
 			RightOf(saved.rectTransform, 290, 90);
 			var dot = Rect("Dot", sb);
@@ -211,7 +211,7 @@ namespace Sanctuary
 				if (t.name == "SanctuaryTitle")
 				{
 					t.font = T.Medium; t.fontSize = 72; t.lineSpacing = 0.9f; t.supportRichText = true;
-					t.text = "SANCTUARY\n<size=20><color=#F2A33A>M A P     E D I T O R</color></size>";
+					t.text = "SANCTUARY\n<size=20><color=#F2A33A>M A P     E D I T O R</color></size>\n<size=13><color=#8A919B>UNOFFICIAL  ·  FAN-MADE</color></size>";
 					foreach (var fx in t.GetComponents<Shadow>()) fx.enabled = false;
 				}
 			// the start screen: credits on one line each
@@ -221,6 +221,18 @@ namespace Sanctuary
 					var cr = (RectTransform)t.transform.parent;
 					cr.sizeDelta = new Vector2(480, cr.sizeDelta.y);
 					t.fontSize = 13; t.transform.parent.GetComponent<Text>().fontSize = 14;
+				}
+			// the start screen: say it's unofficial, under the credits
+			foreach (var t in FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+				if (t.text == "For Sanctuary: Shattered Sun")
+				{
+					t.supportRichText = true;
+					t.text = "For Sanctuary: Shattered Sun\n<color=#F2A33A>" + EditorVersion.Disclaimer + "</color>";
+					t.verticalOverflow = VerticalWrapMode.Overflow;
+					t.horizontalOverflow = HorizontalWrapMode.Overflow;
+					t.resizeTextForBestFit = false;
+					// its rect runs under the status bar: lift it a line so both show
+					t.rectTransform.anchoredPosition += new Vector2(0, 22);
 				}
 			SanctuaryRestyle.Now();
 		}

@@ -1,5 +1,8 @@
 # Using the Sanctuary Map Editor
 
+> **Unofficial.** A personal project, not affiliated with or endorsed by the
+> developers or publishers of Sanctuary: Shattered Sun.
+
 A quick tour. You can find most things by hovering over them, so this sticks
 to what isn't obvious.
 

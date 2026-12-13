@@ -1,5 +1,8 @@
 # Sanctuary Map Editor
 
+> **Unofficial.** A personal project, not affiliated with or endorsed by the
+> developers or publishers of Sanctuary: Shattered Sun.
+
 A map editor for **Sanctuary: Shattered Sun**. It opens, edits, creates and
 saves the game's own `.sanmap` maps, and needs only the game installed.
 

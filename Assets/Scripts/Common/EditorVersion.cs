@@ -6,6 +6,9 @@ using System;
 
 public class EditorVersion : MonoBehaviour
 {
+	/// Shown on the start screen, in the status bar and in the readme.
+	public const string Disclaimer = "Unofficial personal project. Not affiliated with or endorsed by the developers or publishers of Sanctuary: Shattered Sun.";
+
 	private const string EditorBuildVersion = "v0.3.7"; // Sanctuary Map Editor; the FAF editor it grew from was v1.2
 	private const string EditorPrereleaseTag = "";  // add rcX here for release candidates
 	private static string FoundUrl;
