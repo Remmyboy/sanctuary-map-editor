@@ -189,15 +189,18 @@
             // w is the layer's painted weight, .a its height (mask blue,
             // remapped). Heights decide which layer shows where weights mix;
             // _HeightTransition sets how sharply.
-            void SanBlend(inout float4 col, inout float accH, float4 layer, float w)
+            // ao: the running ambient occlusion (the layers' mask green
+            // through maskRemapMin/Max.y, _SanAOArray), blended the same way.
+            void SanBlend(inout float4 col, inout float accH, inout float ao, float4 layer, float layerAO, float w)
             {
                 if (w <= 0) return;
-                if (w >= 0.99) { col.rgb = layer.rgb; accH = layer.a; return; }
+                if (w >= 0.99) { col.rgb = layer.rgb; accH = layer.a; ao = layerAO; return; }
                 float t = saturate(saturate(layer.a - accH) - 1 + 2 * w);
                 t = saturate((t - 0.217637) * max(_SanHeightTransition, 0.5) + 0.217637);
                 float b = w + saturate(_SanHeightTransition) * (t - w);
                 col.rgb = lerp(col.rgb, layer.rgb, b);
                 accH = lerp(accH, layer.a, b);
+                ao = lerp(ao, layerAO, b);
             }
             float _SanPathOn;
             sampler1D WaterRampSampler;
@@ -210,6 +213,13 @@
        
 			UNITY_DECLARE_TEX2DARRAY(_StratumAlbedoArray);
 			UNITY_DECLARE_TEX2DARRAY(_StratumNormalArray);
+			// Per game layer (slice 0 = base, 1-8): the mask's green channel
+			// remapped, which RTS/TerrainLit feeds to Ambient Occlusion
+			// (SanctuaryLayerAO). _SanAOOn: 1 with the game's lighting.
+			UNITY_DECLARE_TEX2DARRAY_NOSAMPLER(_SanAOArray);
+			float _SanAOOn;
+			static float sanAO = 1;
+			float SanAO(int slice, float2 uv) { return UNITY_SAMPLE_TEX2DARRAY_SAMPLER(_SanAOArray, _StratumAlbedoArray, float3(uv, slice)).r; }
 
             uniform half4 unity_FogStart;
 			uniform half4 unity_FogEnd;
@@ -433,14 +443,17 @@
                     // Sanctuary: the game's height blend (RTS/TerrainLit's
                     // GBuffer pass). Layer textures carry their mask height
                     // in alpha (SanctuaryMapLoader.BakeLayer).
-                    if(_HideStratum0 == 0) SanBlend(albedo, accH, stratum0Albedo, mask0.x);
-                    if(_HideStratum1 == 0) SanBlend(albedo, accH, stratum1Albedo, mask0.y);
-                    if(_HideStratum2 == 0) SanBlend(albedo, accH, stratum2Albedo, mask0.z);
-                    if(_HideStratum3 == 0) SanBlend(albedo, accH, stratum3Albedo, mask0.w);
-                    if(_HideStratum4 == 0) SanBlend(albedo, accH, stratum4Albedo, mask1.x);
-                    if(_HideStratum5 == 0) SanBlend(albedo, accH, stratum5Albedo, mask1.y);
-                    if(_HideStratum6 == 0) SanBlend(albedo, accH, stratum6Albedo, mask1.z);
-                    if(_HideStratum7 == 0) SanBlend(albedo, accH, stratum7Albedo, mask1.w);
+                    bool aoOn = _SanAOOn > 0.5;
+                    float ao = aoOn ? SanAO(0, position * LowerAlbedoTile) : 1;
+                    #define SAN_AO(slice, uv) (aoOn ? SanAO(slice, uv) : 1)
+                    if(_HideStratum0 == 0) SanBlend(albedo, accH, ao, stratum0Albedo, SAN_AO(1, position*Stratum0AlbedoTile), mask0.x);
+                    if(_HideStratum1 == 0) SanBlend(albedo, accH, ao, stratum1Albedo, SAN_AO(2, position*Stratum1AlbedoTile), mask0.y);
+                    if(_HideStratum2 == 0) SanBlend(albedo, accH, ao, stratum2Albedo, SAN_AO(3, position*Stratum2AlbedoTile), mask0.z);
+                    if(_HideStratum3 == 0) SanBlend(albedo, accH, ao, stratum3Albedo, SAN_AO(4, position*Stratum3AlbedoTile), mask0.w);
+                    if(_HideStratum4 == 0) SanBlend(albedo, accH, ao, stratum4Albedo, SAN_AO(5, position*Stratum4AlbedoTile), mask1.x);
+                    if(_HideStratum5 == 0) SanBlend(albedo, accH, ao, stratum5Albedo, SAN_AO(6, position*Stratum5AlbedoTile), mask1.y);
+                    if(_HideStratum6 == 0) SanBlend(albedo, accH, ao, stratum6Albedo, SAN_AO(7, position*Stratum6AlbedoTile), mask1.z);
+                    if(_HideStratum7 == 0) SanBlend(albedo, accH, ao, stratum7Albedo, SAN_AO(8, position*Stratum7AlbedoTile), mask1.w);
 
                     // The game's far pass and its fade (TerrainLit.shadergraph):
                     // past fadeStartDistance from the camera the same blend is
@@ -453,17 +466,20 @@
                         #define SAN_FAR(tex, nearA, i) float4((tex).rgb * _SanFarTint[i].rgb, lerp((tex).a, nearA, _SanFar[i].y))
                         float4 farCol = SAN_FAR(tex2D(LowerAlbedoSampler, position * LowerAlbedoTile * _SanFar[0].x), lowerAlbedo.a, 0);
                         float farH = farCol.a;
-                        if(_HideStratum0 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(0, position * Stratum0AlbedoTile * _SanFar[1].x), stratum0Albedo.a, 1), mask0.x);
-                        if(_HideStratum1 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(1, position * Stratum1AlbedoTile * _SanFar[2].x), stratum1Albedo.a, 2), mask0.y);
-                        if(_HideStratum2 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(2, position * Stratum2AlbedoTile * _SanFar[3].x), stratum2Albedo.a, 3), mask0.z);
-                        if(_HideStratum3 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(3, position * Stratum3AlbedoTile * _SanFar[4].x), stratum3Albedo.a, 4), mask0.w);
-                        if(_HideStratum4 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(4, position * Stratum4AlbedoTile * _SanFar[5].x), stratum4Albedo.a, 5), mask1.x);
-                        if(_HideStratum5 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(5, position * Stratum5AlbedoTile * _SanFar[6].x), stratum5Albedo.a, 6), mask1.y);
-                        if(_HideStratum6 == 0) SanBlend(farCol, farH, SAN_FAR(StratumAlbedoSampler(6, position * Stratum6AlbedoTile * _SanFar[7].x), stratum6Albedo.a, 7), mask1.z);
-                        if(_HideStratum7 == 0) SanBlend(farCol, farH, SAN_FAR(tex2D(Stratum7AlbedoSampler, position * Stratum7AlbedoTile * _SanFar[8].x), stratum7Albedo.a, 8), mask1.w);
+                        float farAO = SAN_AO(0, position * LowerAlbedoTile * _SanFar[0].x);
+                        if(_HideStratum0 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(StratumAlbedoSampler(0, position * Stratum0AlbedoTile * _SanFar[1].x), stratum0Albedo.a, 1), SAN_AO(1, position * Stratum0AlbedoTile * _SanFar[1].x), mask0.x);
+                        if(_HideStratum1 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(StratumAlbedoSampler(1, position * Stratum1AlbedoTile * _SanFar[2].x), stratum1Albedo.a, 2), SAN_AO(2, position * Stratum1AlbedoTile * _SanFar[2].x), mask0.y);
+                        if(_HideStratum2 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(StratumAlbedoSampler(2, position * Stratum2AlbedoTile * _SanFar[3].x), stratum2Albedo.a, 3), SAN_AO(3, position * Stratum2AlbedoTile * _SanFar[3].x), mask0.z);
+                        if(_HideStratum3 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(StratumAlbedoSampler(3, position * Stratum3AlbedoTile * _SanFar[4].x), stratum3Albedo.a, 4), SAN_AO(4, position * Stratum3AlbedoTile * _SanFar[4].x), mask0.w);
+                        if(_HideStratum4 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(StratumAlbedoSampler(4, position * Stratum4AlbedoTile * _SanFar[5].x), stratum4Albedo.a, 5), SAN_AO(5, position * Stratum4AlbedoTile * _SanFar[5].x), mask1.x);
+                        if(_HideStratum5 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(StratumAlbedoSampler(5, position * Stratum5AlbedoTile * _SanFar[6].x), stratum5Albedo.a, 6), SAN_AO(6, position * Stratum5AlbedoTile * _SanFar[6].x), mask1.y);
+                        if(_HideStratum6 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(StratumAlbedoSampler(6, position * Stratum6AlbedoTile * _SanFar[7].x), stratum6Albedo.a, 7), SAN_AO(7, position * Stratum6AlbedoTile * _SanFar[7].x), mask1.z);
+                        if(_HideStratum7 == 0) SanBlend(farCol, farH, farAO, SAN_FAR(tex2D(Stratum7AlbedoSampler, position * Stratum7AlbedoTile * _SanFar[8].x), stratum7Albedo.a, 8), SAN_AO(8, position * Stratum7AlbedoTile * _SanFar[8].x), mask1.w);
                         albedo.rgb = lerp(albedo.rgb, farCol.rgb, nf);
                         accH = lerp(accH, farH, nf);
+                        ao = lerp(ao, farAO, nf);
                     }
+                    sanAO = ao;
                 }
                 else
                 {
@@ -1314,7 +1330,10 @@
 
                     o.WaterDepth = tex2D(UtilitySamplerC, position.xy).g;
                     o.MapShadow = 1;
-                    o.AmbientOcclusion = 1;
+                    // With the game's lighting: 0.5 + ao / 2, so the lighting
+                    // pass can tell the terrain's AO from the 0 that props,
+                    // markers and decals leave (SanctuaryPhysical.cginc).
+                    o.AmbientOcclusion = _SanAOOn > 0.5 ? 0.5 + 0.5 * sanAO : 1;
                 #elif TTerrainXPExt
                     float4 albedo = Terrain000AlbedoPS(inV, true);
                     o.Albedo = albedo.rgb;

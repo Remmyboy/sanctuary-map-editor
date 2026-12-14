@@ -311,7 +311,10 @@ namespace Sanctuary
 			float ra = (float)m.Json.Value<double?>("sunRA").GetValueOrDefault(0);
 			float da = (float)m.Json.Value<double?>("sunDA").GetValueOrDefault(45);
 			Vector3 toSun = -(Quaternion.Euler(da, ra, 0) * Vector3.forward);
-			if (toSun.y < 0.1f) toSun.y = 0.1f;
+			// The game takes the angles as they are (MapManager: the sun's
+			// localRotation = Euler(sunDA, sunRA, 0)); a 3 degree sun grazes
+			// the ground. The original lighting needs a floor.
+			if (toSun.y < (SanctuaryLighting.On ? 0.001f : 0.1f)) toSun.y = SanctuaryLighting.On ? 0.001f : 0.1f;
 			map.SunDirection = toSun.normalized;
 
 			// Neutral light: the original defaults are a warm sun with a 1.3x
@@ -594,6 +597,7 @@ namespace Sanctuary
 			var ed = MapScene.Current;
 			var m = Folder?.Map;
 			if (m == null || i < 0 || i >= SanMapDocument.StratumCount || i >= ed.Textures.Length) return false;
+			SanctuaryLayerAO.UpdateLayer(i);
 			var src = ed.Textures[i].Albedo;
 			var r = m.StratumLayers?[i]?["diffuseRemap"] as JObject;
 			if (src == null || r == null || string.IsNullOrEmpty(m.GetStratumTexture(i, "albedo")) || !src.isReadable) return false;

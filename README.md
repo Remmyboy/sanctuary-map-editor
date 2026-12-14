@@ -589,7 +589,12 @@ linear light:
   `skyboxRotation`, and a fixed camera exposure, 1 / (1.2 x 2^(`exposure` -
   `exposureCompensation`)). HDRP bakes the sky's ambient light from the sky
   drawn at its intensity and clamped per pixel to the half-float maximum,
-  which cuts off the sun baked into the kloofendal sky. Then the game's own
+  which cuts off the sun baked into the kloofendal sky. The sky's light is
+  darkened by the ground's ambient occlusion: each layer's mask green
+  through `maskRemapMin/Max.y`, height-blended like the colours (most
+  layers average 0.55-0.75, so this matters most on low-sun maps, where the
+  sky does most of the lighting). The sun's angles are used as they are,
+  however low. Then the game's own
   `PlayableAreaFog` pass blends towards the sky's colour by distance
   (`linearFog*`) and height (`heightFog*`), and its fixed grading (gain
   1.124, a tiny lift) and HDRP's ACES tone mapping finish it. Under fog of
@@ -600,12 +605,13 @@ The editor bakes albedo x remap into each layer's on-screen texture, with
 the mask height in its alpha, and does the blend, the far pass and its fade,
 the wet-ground darkening and the tint in the terrain shader. The deferred
 lighting then follows the game's chain above for the terrain and props
-(`SanctuaryLighting`, `SanctuaryPhysical.cginc`). The sky's light is stored
+(`SanctuaryLighting`, `SanctuaryPhysical.cginc`); the layers' occlusion is
+a texture array (`SanctuaryLayerAO`) blended alongside the colours and
+passed in the GBuffer. The sky's light is stored
 as spherical harmonics per sky image and clamp level, integrated from the
 game's sky images (no image is shipped). The **FoW** button on the toolbar
 (or `-fow`) shows the fog-of-war look. Not modelled: specular, bloom,
-vignette, ambient occlusion and contact shadows, so the ground is about 10%
-brighter than in-game screenshots. `-nophysical` goes back to the old fitted
+vignette, screen-space ambient occlusion and contact shadows. `-nophysical` goes back to the old fitted
 brightness; `-nofar`, `-nowatertint`, `-notint`, `-noheightblend` and
 `-nogeometry` turn the parts off for comparisons.
 
@@ -619,6 +625,8 @@ What came from where in the game's code:
 | Near/far fade by camera distance | `TerrainLit.shadergraph` |
 | HT = max(heightTransition², 0.0001); far tile and remap uniforms | `MapManager.cs` (stratum material setup) |
 | Defaults: heightTransition 0.5, fade 1 / 128, heightFarNearBlend 0.5, tileSizeFar 1 | `SanMap.cs`, `SanMap.Components.cs` |
+| Layer ambient occlusion = blended mask green (remapped), applied to the sky light | `TerrainLit_ApplyTints.shadersubgraph` (Ambient = Mask.G), `TerrainLit.shadergraph` (Occlusion), `TerrainSG_Splatmap.hlsl` (`RemapMasksCustom`) |
+| Sun direction = Euler(`sunDA`, `sunRA`, 0), unclamped | `MapManager.cs` (`SetLightToMap`) |
 | Tint x 2 per channel; alpha as 2a - 1 smoothness | `SampleTintMap.shadersubgraph`, `TerrainLit_ApplyTints.shadersubgraph` |
 | Map TGAs load as linear | `TGALoader.cs` |
 | Wet-ground darkening | `TerrainSG_Background.hlsl` (`WaterTintStrength_float`), `SampleTintMap.shadersubgraph` |
@@ -650,8 +658,10 @@ is a separate step.
 
 - **Rendering:** the terrain now follows the game's lighting chain and
   matches in-game screenshots of The Forge and Two Step Shuffle to within
-  about 10% (fog of war on: within a few percent). Still missing: ambient
-  occlusion, vignette, bloom, specular, and fog of war on the water.
+  about 10% (fog of war on: within a few percent), and with the layers'
+  ambient occlusion a low-sun 3v3 map to within a few percent. Still
+  missing: vignette, bloom, specular (sand on The Forge stays too bright),
+  and fog of war on the water.
 - **Unity version:** 6000.3 LTS (6000.3.28f1), the same line the game is
   built on (6000.3.22f1), so loading the game's own assets stays possible.
 

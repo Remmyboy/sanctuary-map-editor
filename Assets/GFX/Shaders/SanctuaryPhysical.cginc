@@ -132,9 +132,11 @@ float3 SanTerrainAlbedo(float3 albedoGamma)
 float SanInvLerp(float a, float b, float t) { return (t - a) / (b - a); }
 
 // wpos: editor world position (a tenth of the game's units).
-float3 SanPhysicalShade(float3 albedo, float3 nGame, float3 toSunGame, float shadow, float3 wpos)
+// ao: ambient occlusion, which HDRP applies to the sky (indirect) light
+// only - for the terrain, its layers' mask green (RTS/TerrainLit).
+float3 SanPhysicalShade(float3 albedo, float3 nGame, float3 toSunGame, float shadow, float3 wpos, float ao)
 {
-	float3 e = _SanPhysSun.rgb * saturate(dot(nGame, toSunGame)) * shadow + SanSkyIrradiance(nGame);
+	float3 e = _SanPhysSun.rgb * saturate(dot(nGame, toSunGame)) * shadow + SanSkyIrradiance(nGame) * ao;
 	float3 c = albedo * e / 3.14159265;
 
 	// PlayableAreaFog.shader: fog colour is the baked sky looking back

@@ -64,7 +64,7 @@ Shader "Sanctuary/Prop"
 					clip(c.a - _Cutoff);
 				float3 n = normalize(i.normal) * (facing > 0 ? 1 : -1);
 				if (_SanPhysOn > 0.5)
-					return fixed4(SanPhysicalShade(pow(max(c.rgb, 0), 2.2), float3(n.x, n.y, -n.z), normalize(SunDirection.xyz), 1, i.wpos), 1);
+					return fixed4(SanPhysicalShade(pow(max(c.rgb, 0), 2.2), float3(n.x, n.y, -n.z), normalize(SunDirection.xyz), 1, i.wpos, 1), 1);
 				float ndl = saturate(dot(n, normalize(SunDirection.xyz)));
 				float mult = LightingMultiplier > 0 ? LightingMultiplier : 1;
 				float3 light = SunColor.rgb * ndl * mult + SunAmbience.rgb;

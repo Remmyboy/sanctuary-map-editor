@@ -50,9 +50,10 @@ namespace Sanctuary
 			// The fog of the game's lighting depends on view distance: use the
 			// game camera (60 degree vertical field of view) framing the area.
 			Shader.SetGlobalFloat("_SanPhysFogDist", side * 0.5f / Mathf.Tan(30f * Mathf.Deg2Rad));
+			var view = CleanView.Begin(MapScene.Current.TerrainMaterial);
 			Texture2D tex;
 			try { tex = MapScene.Current.PreviewRenderer.RenderPreviewOrtho(center, side / 10f, size * ss, size * ss, top, sum / n); }
-			finally { Shader.SetGlobalFloat("_SanPhysFogDist", 0f); }
+			finally { Shader.SetGlobalFloat("_SanPhysFogDist", 0f); view.End(); }
 			var px = Downsample(tex.GetPixels32(), size * ss, ss);
 			// marks drawn top-down in floats (SanPreviewMarks, shared with the
 			// generator); texture row 0 is the bottom (south) edge
@@ -95,6 +96,51 @@ namespace Sanctuary
 			UnityEngine.Object.Destroy(rgb);
 			UnityEngine.Object.Destroy(tex);
 			return path;
+		}
+
+		/// The editor's view toggles (pathing/build overlay, fog of war, grid,
+		/// slope, brush, terrain types, hidden strata) are switched off for
+		/// the render and put back after, so the preview is the map as the
+		/// lobby should show it whatever the view is set to.
+		struct CleanView
+		{
+			static readonly string[] Globals = { "_SanPathOn", "_SanPhysFow" };
+			static readonly (string name, int clean)[] Ints =
+			{
+				("_Grid", 0), ("_Slope", 0), ("_Brush", 0), ("_HideTerrainType", 1),
+				("_HideStratum0", 0), ("_HideStratum1", 0), ("_HideStratum2", 0), ("_HideStratum3", 0),
+				("_HideStratum4", 0), ("_HideStratum5", 0), ("_HideStratum6", 0), ("_HideStratum7", 0),
+				("_HideStratum8", 0),
+			};
+			Material mat;
+			float[] globals;
+			int[] ints;
+
+			public static CleanView Begin(Material mat)
+			{
+				var v = new CleanView { mat = mat, globals = new float[Globals.Length], ints = new int[Ints.Length] };
+				for (int i = 0; i < Globals.Length; i++)
+				{
+					v.globals[i] = Shader.GetGlobalFloat(Globals[i]);
+					Shader.SetGlobalFloat(Globals[i], 0f);
+				}
+				if (mat != null)
+					for (int i = 0; i < Ints.Length; i++)
+					{
+						if (!mat.HasProperty(Ints[i].name)) { v.ints[i] = int.MinValue; continue; }
+						v.ints[i] = mat.GetInteger(Ints[i].name);
+						mat.SetInteger(Ints[i].name, Ints[i].clean);
+					}
+				return v;
+			}
+
+			public void End()
+			{
+				for (int i = 0; i < Globals.Length; i++) Shader.SetGlobalFloat(Globals[i], globals[i]);
+				if (mat != null)
+					for (int i = 0; i < Ints.Length; i++)
+						if (ints[i] != int.MinValue) mat.SetInteger(Ints[i].name, ints[i]);
+			}
 		}
 
 		static Color32[] Downsample(Color32[] src, int srcSize, int f)

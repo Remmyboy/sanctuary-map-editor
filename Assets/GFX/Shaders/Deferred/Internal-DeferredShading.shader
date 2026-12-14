@@ -238,7 +238,9 @@ half4 CalculateLight (unity_v2f_deferred i)
     if (_HideTextures) albedo = float3(0.5, 0.5, 0.5);
 
     if (_SanPhysOn > 0.5 && _ShaderID != -10) {
-        color.rgb = SanPhysicalShade(SanTerrainAlbedo(albedo), worldNormal, SunDirection.xyz, mapShadow * atten, wpos);
+        // The terrain stores its AO as 0.5 + ao / 2; anything else leaves 0.
+        float sanAO = ambientOcclusion >= 0.25 ? saturate(ambientOcclusion * 2 - 1) : 1;
+        color.rgb = SanPhysicalShade(SanTerrainAlbedo(albedo), worldNormal, SunDirection.xyz, mapShadow * atten, wpos, sanAO);
     } else if (_ShaderID == -10) {
         color.rgb = CalculateLighting(worldNormal, eyeVec, albedo, 1-alpha, atten);
     } else if (_ShaderID == -20 || _ShaderID == 20 || _ShaderID == 0 || _ShaderID == 50) {
