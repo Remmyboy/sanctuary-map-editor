@@ -26,7 +26,7 @@ namespace Sanctuary
 		static Material Solid(Color c)
 		{
 			// Built in, so never stripped from a player build.
-			var m = new Material(Shader.Find("Hidden/Internal-Colored")) { color = c, hideFlags = HideFlags.HideAndDontSave };
+			var m = new Material(Shader.Find("Ozone/MarkerShader")) { color = c, hideFlags = HideFlags.HideAndDontSave };
 			m.SetInt("_Cull", (int)UnityEngine.Rendering.CullMode.Off);
 			m.SetInt("_ZWrite", 1);
 			return m;

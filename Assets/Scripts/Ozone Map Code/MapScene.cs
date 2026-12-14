@@ -1,4 +1,4 @@
-﻿// ***************************************************************************************
+// ***************************************************************************************
 // * SCmap editor
 // * Set Unity objects and scripts using data loaded from Scm
 // ***************************************************************************************
@@ -76,6 +76,11 @@ public partial class MapScene : MonoBehaviour
 
 	public void UpdateLighting()
 	{
+		if (Sanctuary.SanctuaryMapLoader.IsActive)
+		{
+			Sanctuary.SanctuaryHdrpLighting.Apply(Sanctuary.SanctuaryMapLoader.Folder?.Map);
+			return;
+		}
 		Vector3 SunDIr = new Vector3(-map.SunDirection.x, -map.SunDirection.y, map.SunDirection.z);
 		Sun.transform.rotation = Quaternion.LookRotation(SunDIr);
 
@@ -216,6 +221,9 @@ public partial class MapScene : MonoBehaviour
 			heightsLength = xRes + 1;
 			heights = Sanctuary.SanctuaryMapLoader.Folder.Heightmap.ToUnityHeights();
 			ApplyHeightmap(false);
+			// Drawn as the game draws it (DeformableTerrain); the Unity
+			// terrain stays for heights, painting and raycasts.
+			Sanctuary.SanctuaryHdrpTerrain.Attach(Teren);
 			// What Unity actually stores, so saving can tell edited cells
 			// from untouched ones without depending on its internal precision.
 			Sanctuary.SanctuaryMapLoader.TerrainAtLoad = Data.GetHeights(0, 0, Data.heightmapResolution, Data.heightmapResolution);
@@ -297,6 +305,9 @@ public partial class MapScene : MonoBehaviour
 	public void SetWater()
 	{
 		WaterLevel.gameObject.SetActive(map.Water.HasWater);
+		// Sanctuary maps draw the game's FFT water (SanctuaryHdrpWater); keep the old plane for raycasts only
+		if (Sanctuary.SanctuaryMapLoader.IsActive)
+			foreach (var r in WaterLevel.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
 		WaterLevel.transform.position = Vector3.up * (map.Water.Elevation / 10.0f);
 
 		WaterMaterial.SetVector("waterColor", map.Water.SurfaceColor);

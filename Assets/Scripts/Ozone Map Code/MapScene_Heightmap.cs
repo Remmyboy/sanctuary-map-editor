@@ -1,4 +1,4 @@
-﻿// ***************************************************************************************
+// ***************************************************************************************
 // * SCmap editor
 // * Set Unity objects and scripts using data loaded from Scm
 // ***************************************************************************************
@@ -31,6 +31,7 @@ public partial class MapScene : MonoBehaviour
 
 	public static void ApplyHeightmap(bool delayed = true)
 	{
+		Sanctuary.SanctuaryHdrpTerrain.AllHeightsChanged();
 		if (delayed)
 			Current.Data.SetHeightsDelayLOD(0, 0, heights);
 		else
@@ -86,6 +87,7 @@ public partial class MapScene : MonoBehaviour
 			}
 		}
 
+		Sanctuary.SanctuaryHdrpTerrain.AllHeightsChanged();
 		if (delayed)
 			Current.Data.SetHeightsDelayLOD(X, Y, values);
 		else
@@ -114,6 +116,8 @@ public partial class MapScene : MonoBehaviour
 				heights[hx, hy] = ReturnValues[x, y];
 			}
 		}
+		// heights[row, column]: rows from Y, columns from X.
+		Sanctuary.SanctuaryHdrpTerrain.HeightsChanged(X, Y, LastGetHeight, LastGetWidth);
 
 		if(X + ReturnValues.GetLength(0) >= heightsLength || Y + ReturnValues.GetLength(1) >= heightsLength)
 		{

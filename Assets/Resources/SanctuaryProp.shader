@@ -1,9 +1,7 @@
-// Editor display of Sanctuary props: albedo with alpha cutout (foliage),
-// lit by the same globals as the terrain (SunDirection, SunColor,
-// SunAmbience, LightingMultiplier - set by MapScene.UpdateLighting), GPU
-// instancing so a map's tens of thousands of props draw in a few calls.
-// In Resources so builds always include it. Not the game's prop shader: no
-// normal/mask maps, no wind.
+// Fallback for props whose mesh isn't in the game's bundles (their own
+// textures, no game material). HDRP version, drawn through the props'
+// BatchRendererGroup (DOTS instancing): textured, lit by the map's sun and a
+// flat ambient (SanctuaryHdrpLighting sets _SanHdrpSun*), unshadowed.
 Shader "Sanctuary/Prop"
 {
 	Properties
@@ -15,62 +13,54 @@ Shader "Sanctuary/Prop"
 	}
 	SubShader
 	{
-		Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" }
+		Tags { "RenderType"="TransparentCutout" "Queue"="AlphaTest" "RenderPipeline"="HDRenderPipeline" }
 		Cull Off
 
 		Pass
 		{
-			CGPROGRAM
+			HLSLPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
+			#pragma target 4.5
 			#pragma multi_compile_instancing
-			#pragma target 3.5
-			#include "UnityCG.cginc"
-			#include "../GFX/Shaders/SanctuaryPhysical.cginc"
+			#pragma multi_compile _ DOTS_INSTANCING_ON
+			#include "../GFX/Shaders/HdrpLegacy.hlsl"
 
-			float4 SunDirection;
-			float4 SunColor;
-			float4 SunAmbience;
-			float LightingMultiplier;
+			TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
+			CBUFFER_START(UnityPerMaterial)
+			float4 _MainTex_ST;
+			float4 _Color;
+			float _Cutoff;
+			float _AlphaTest;
+			CBUFFER_END
 
-			sampler2D _MainTex;
-			fixed4 _Color;
-			half _Cutoff;
-			half _AlphaTest;
+			float4 _SanHdrpSunDir;   // towards the sun
+			float4 _SanHdrpSunLux;   // sun colour x illuminance, linear
+			float4 _SanHdrpAmbient;  // flat ambient illuminance, linear
 
-			struct v2f
+			struct A { float3 vertex : POSITION; float3 normal : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+			struct V { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; };
+
+			V vert (A v)
 			{
-				float4 pos : SV_POSITION;
-				float2 uv : TEXCOORD0;
-				float3 normal : TEXCOORD1;
-				float3 wpos : TEXCOORD2;
-			};
-
-			v2f vert (appdata_base v)
-			{
+				V o;
 				UNITY_SETUP_INSTANCE_ID(v);
-				v2f o;
-				o.pos = UnityObjectToClipPos(v.vertex);
-				o.uv = v.texcoord.xy;
-				o.normal = UnityObjectToWorldNormal(v.normal);
-				o.wpos = mul(unity_ObjectToWorld, v.vertex).xyz;
+				o.pos = ObjectToClip(v.vertex);
+				o.uv = v.uv;
+				o.n = TransformObjectToWorldNormal(v.normal);
 				return o;
 			}
 
-			fixed4 frag (v2f i, fixed facing : VFACE) : SV_Target
+			float4 frag (V i, bool front : SV_IsFrontFace) : SV_Target
 			{
-				fixed4 c = tex2D(_MainTex, i.uv) * _Color;
-				if (_AlphaTest > 0.5)
-					clip(c.a - _Cutoff);
-				float3 n = normalize(i.normal) * (facing > 0 ? 1 : -1);
-				if (_SanPhysOn > 0.5)
-					return fixed4(SanPhysicalShade(pow(max(c.rgb, 0), 2.2), float3(n.x, n.y, -n.z), normalize(SunDirection.xyz), 1, i.wpos, 1), 1);
-				float ndl = saturate(dot(n, normalize(SunDirection.xyz)));
-				float mult = LightingMultiplier > 0 ? LightingMultiplier : 1;
-				float3 light = SunColor.rgb * ndl * mult + SunAmbience.rgb;
-				return fixed4(c.rgb * light, 1);
+				float4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * _Color;
+				if (_AlphaTest > 0.5) clip(c.a - _Cutoff);
+				float3 n = normalize(i.n) * (front ? 1 : -1);
+				float ndl = saturate(dot(n, normalize(_SanHdrpSunDir.xyz)));
+				float3 e = _SanHdrpSunLux.rgb * ndl + _SanHdrpAmbient.rgb;
+				return float4(c.rgb * e * (INV_PI * GetCurrentExposureMultiplier()), 1);
 			}
-			ENDCG
+			ENDHLSL
 		}
 	}
 }

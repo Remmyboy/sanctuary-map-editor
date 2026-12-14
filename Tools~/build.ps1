@@ -1,6 +1,6 @@
 # Build SanctuaryMapEditor.exe headlessly and print compile errors.
 #   powershell -File Tools~/build.ps1 [-Out Build]
-param([string]$Out = "Build", [string]$Unity = "C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe")
+param([string]$Out = "Build", [string]$Unity = "C:\Program Files\Unity\Hub\Editor\6000.3.27f2\Editor\Unity.exe")
 $root = Split-Path $PSScriptRoot -Parent
 $log = Join-Path $env:TEMP "sanctuary-map-editor-build.log"
 $outPath = if ([IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path $root $Out }

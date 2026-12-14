@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -87,6 +87,19 @@ public partial class MapLuaParser : MonoBehaviour
 				if (Args[i] == "-points") Sanctuary.SanctuaryBeacons.Show(true);
 				if (Args[i] == "-overlay" && i + 1 < Args.Length && System.Enum.TryParse(Args[i + 1], true, out Sanctuary.SanctuaryPathability.OverlayMode overlay))
 					Sanctuary.SanctuaryPathability.SetMode(overlay);
+				// -view grid,build,ai,lines,slope,mask3: editor overlays, for screenshots
+				if (Args[i] == "-view" && i + 1 < Args.Length)
+					foreach (var v in Args[i + 1].Split(','))
+					{
+						var ms = MapScene.Current;
+						if (v == "grid") ms.ToogleGeneraldGrid(true);
+						else if (v == "build") ms.ToogleBuildGrid(true);
+						else if (v == "ai") ms.ToogleAIGrid(true);
+						else if (v == "lines") ms.ToogleCenterLines(true);
+						else if (v == "slope") ms.ToogleSlope(true);
+						else if (v.StartsWith("hide") && int.TryParse(v.Substring(4), out int hs)) ms.TerrainMaterial.SetInteger("_HideStratum" + hs, 1);
+						else if (v.StartsWith("mask") && int.TryParse(v.Substring(4), out int st)) { ms.TerrainMaterial.SetInteger("_SelectedStratum", st); ms.ToggleMaskView(true); }
+					}
 				if (Args[i] == "-toolbarwindow" && i + 1 < Args.Length) Sanctuary.SanctuaryToolbar.OpenWindow(Args[i + 1]);
 				if (Args[i] == "-testpreset" && i + 1 < Args.Length) Sanctuary.SanctuaryTestEdit.ApplyPreset(Args[i + 1]);
 			if (Args[i] == "-quit") quit = true;
@@ -111,6 +124,21 @@ public partial class MapLuaParser : MonoBehaviour
 		for (int i = 1; i < Args.Length - 1; i++)
 			if (Args[i] == "-uitour")
 				yield return StartCoroutine(Sanctuary.SanctuaryUiTour.Run(Args[i + 1]));
+		// -cam x,z,zoom,pitch,yaw (map metres, degrees), as -gen-cam
+		for (int i = 1; i < Args.Length - 1; i++)
+			if (Args[i] == "-cam")
+			{
+				var c = Args[i + 1].Split(',');
+				if (c.Length == 5)
+				{
+					var v = new float[5];
+					for (int k = 0; k < 5; k++) float.TryParse(c[k], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v[k]);
+					float size = Sanctuary.SanctuaryMapLoader.Size;
+					var at = new Vector3(v[0] / 10f, 0, (v[1] - size) / 10f);
+					at.y = MapScene.Current.Teren.SampleHeight(at);
+					CameraControler.FocusCamera(at, Quaternion.Euler(v[3], v[4], 0), v[2]);
+				}
+			}
 		if (shot != null)
 		{
 			for (int f = 0; f < 30; f++) yield return null;

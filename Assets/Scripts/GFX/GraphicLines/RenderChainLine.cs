@@ -22,6 +22,9 @@ public class RenderChainLine : MonoBehaviour {
 	Transform PreviousTransform;
 
 	//public void OnPostRender()
+	void OnEnable() { OverlayGL.Draw += OnRenderObject; }
+	void OnDisable() { OverlayGL.Draw -= OnRenderObject; }
+
 	public void OnRenderObject()
 	{
 		//if (RenderChain == null || RenderChain.ConnectedMarkers == null)
@@ -32,12 +35,12 @@ public class RenderChainLine : MonoBehaviour {
 		if (PreviewTex.IsPreview || !MapLuaParser.IsMapLoaded)
 			return;
 
-		GL.PushMatrix();
-		GL.MultMatrix(Matrix4x4.identity);
+		OverlayGL.PushMatrix();
+		OverlayGL.MultMatrix(Matrix4x4.identity);
 
 		if (DisplayAll)
 		{
-			lineMaterial.SetPass(0);
+			OverlayGL.SetPass(lineMaterial);
 			for (int l = 0; l < MapLuaParser.Current.SaveLuaFile.Data.Chains.Length; l++)
 			{
 				MapLua.SaveLua.Chain RenderChain = MapLuaParser.Current.SaveLuaFile.Data.Chains[l];
@@ -45,13 +48,13 @@ public class RenderChainLine : MonoBehaviour {
 				if (l == SelectedChain)
 				{
 					continue;
-					//lineSelectedMaterial.SetPass(0);
+					//OverlayGL.SetPass(lineSelectedMaterial);
 				}
 
 
 
 				// Draw lines
-				GL.Begin(GL.LINES);
+				OverlayGL.Begin(OverlayGL.LINES);
 
 				int i = 1;
 				int Count = RenderChain.ConnectedMarkers.Count;
@@ -68,16 +71,16 @@ public class RenderChainLine : MonoBehaviour {
 						PreviousTransform = RenderChain.ConnectedMarkers[i].MarkerObj.Tr;
 						continue;
 					}
-					//GL.Color(LineColor);
+					//OverlayGL.Color(LineColor);
 					Pos = PreviousTransform.localPosition;
-					GL.Vertex3(Pos.x, Pos.y, Pos.z);
+					OverlayGL.Vertex3(Pos.x, Pos.y, Pos.z);
 
 					Pos = RenderChain.ConnectedMarkers[i].MarkerObj.Tr.localPosition;
-					GL.Vertex3(Pos.x, Pos.y, Pos.z);
+					OverlayGL.Vertex3(Pos.x, Pos.y, Pos.z);
 					PreviousTransform = RenderChain.ConnectedMarkers[i].MarkerObj.Tr;
 
 				}
-				GL.End();
+				OverlayGL.End();
 			}
 		}
 
@@ -88,9 +91,9 @@ public class RenderChainLine : MonoBehaviour {
 			Camera cam = CameraControler.Current.Cam;
 			float nearClip = cam.nearClipPlane + 0.001f;
 
-			lineSelectedMaterial.SetPass(0);
+			OverlayGL.SetPass(lineSelectedMaterial);
 
-			GL.Begin(GL.QUADS);
+			OverlayGL.Begin(OverlayGL.QUADS);
 
 			int i = 1;
 			int Count = RenderChain.ConnectedMarkers.Count;
@@ -137,28 +140,28 @@ public class RenderChainLine : MonoBehaviour {
 				float dist1 = 2f * (posPrev - CameraControler.CamPos).magnitude * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * LineWidth * (1f / Screen.height);
 				float dist2 = 2f * (posCurrent - CameraControler.CamPos).magnitude * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * LineWidth * (1f / Screen.height);
 
-				/*GL.Vertex(cam.ScreenToWorldPoint(v1 + perpendicular));
-				GL.Vertex(cam.ScreenToWorldPoint(v1 - perpendicular));
-				GL.Vertex(cam.ScreenToWorldPoint(v2 - perpendicular));
-				GL.Vertex(cam.ScreenToWorldPoint(v2 + perpendicular));*/
+				/*OverlayGL.Vertex(cam.ScreenToWorldPoint(v1 + perpendicular));
+				OverlayGL.Vertex(cam.ScreenToWorldPoint(v1 - perpendicular));
+				OverlayGL.Vertex(cam.ScreenToWorldPoint(v2 - perpendicular));
+				OverlayGL.Vertex(cam.ScreenToWorldPoint(v2 + perpendicular));*/
 
 				Vector3 perpendicular = Vector3.Cross((posCurrent - posPrev).normalized, cam.transform.forward).normalized;
 
-				GL.Vertex(posPrev + perpendicular * dist1);
-				GL.Vertex(posPrev - perpendicular * dist1);
-				GL.Vertex(posCurrent - perpendicular * dist2);
-				GL.Vertex(posCurrent + perpendicular * dist2);
+				OverlayGL.Vertex(posPrev + perpendicular * dist1);
+				OverlayGL.Vertex(posPrev - perpendicular * dist1);
+				OverlayGL.Vertex(posCurrent - perpendicular * dist2);
+				OverlayGL.Vertex(posCurrent + perpendicular * dist2);
 
 				PreviousTransform = RenderChain.ConnectedMarkers[i].MarkerObj.Tr;
 
 			}
 
-			GL.End();
+			OverlayGL.End();
 
 		}
 
 
 
-		GL.PopMatrix();
+		OverlayGL.PopMatrix();
 	}
 }

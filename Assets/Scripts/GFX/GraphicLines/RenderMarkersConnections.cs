@@ -39,6 +39,7 @@ public class RenderMarkersConnections : MonoBehaviour
 
 	private void OnEnable()
 	{
+		OverlayGL.Draw += OnRenderObject;
 		//UpdateConnections();
 
 	}
@@ -160,6 +161,9 @@ public class RenderMarkersConnections : MonoBehaviour
 		return -1;
 	}
 
+	void OnDisable() { OverlayGL.Draw -= OnRenderObject; }
+
+
 	public void OnRenderObject()
 	{
 		if (generating)
@@ -173,7 +177,7 @@ public class RenderMarkersConnections : MonoBehaviour
 		if (!MarkersControler.Current.MarkerLayersSettings.ConnectedNodes)
 			return;
 
-		if (Camera.current != RenderCamera)
+		if (OverlayGL.CurrentCamera == null)
 			return;
 
 
@@ -182,39 +186,39 @@ public class RenderMarkersConnections : MonoBehaviour
 		// Apply the line material
 
 
-		GL.PushMatrix();
+		OverlayGL.PushMatrix();
 		// Set transformation matrix for drawing to
 		// match our transform
-		GL.MultMatrix(transform.localToWorldMatrix);
+		OverlayGL.MultMatrix(transform.localToWorldMatrix);
 
 		for (int l = 0; l < Layers.Length; l++)
 		{
 			if (!Layers[l].Enabled)
 				continue;
 
-			Layers[l].Mat.SetPass(0);
+			OverlayGL.SetPass(Layers[l].Mat);
 
 
 
 			// Draw lines
-			GL.Begin(GL.LINES);
+			OverlayGL.Begin(OverlayGL.LINES);
 
 			for (int i = 0; i < Layers[l].Count; i++)
 			{
 				if(Layers[l].Edges[i].Point0 == null || Layers[l].Edges[i].Point1 == null)
 				{
 					Clear();
-					GL.End();
-					GL.PopMatrix();
+					OverlayGL.End();
+					OverlayGL.PopMatrix();
 					return;
 				}
-				GL.Vertex(Layers[l].Edges[i].Point0.localPosition);
-				GL.Vertex(Layers[l].Edges[i].Point1.localPosition);
+				OverlayGL.Vertex(Layers[l].Edges[i].Point0.localPosition);
+				OverlayGL.Vertex(Layers[l].Edges[i].Point1.localPosition);
 			}
-			GL.End();
+			OverlayGL.End();
 		}
 
-		GL.PopMatrix();
+		OverlayGL.PopMatrix();
 
 	}
 }

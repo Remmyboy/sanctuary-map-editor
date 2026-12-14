@@ -9,62 +9,65 @@ public class DrawWireMesh : MonoBehaviour {
 	const float DownSize = 0.5f;
 	const float UpperSize = 0.1f;
 	const float Height = 0.5f;
+	void OnEnable() { OverlayGL.Draw += OnRenderObject; }
+	void OnDisable() { OverlayGL.Draw -= OnRenderObject; }
+
 
 	void OnRenderObject() {
 
 		if (PreviewTex.IsPreview)
 			return;
 
-		lineMaterial.SetPass(0);
-		GL.PushMatrix();
+		OverlayGL.SetPass(lineMaterial);
+		OverlayGL.PushMatrix();
 		// Set transformation matrix for drawing to
 		// match our transform
-		GL.MultMatrix(transform.localToWorldMatrix);
+		OverlayGL.MultMatrix(transform.localToWorldMatrix);
 
-		GL.Begin(GL.LINES);
+		OverlayGL.Begin(OverlayGL.LINES);
 
 		// Walls
-		GL.Vertex3(DownSize, 0, DownSize);
-		GL.Vertex3(UpperSize, Height, UpperSize);
+		OverlayGL.Vertex3(DownSize, 0, DownSize);
+		OverlayGL.Vertex3(UpperSize, Height, UpperSize);
 
-		GL.Vertex3(-DownSize, 0, DownSize);
-		GL.Vertex3(-UpperSize, Height, UpperSize);
+		OverlayGL.Vertex3(-DownSize, 0, DownSize);
+		OverlayGL.Vertex3(-UpperSize, Height, UpperSize);
 
-		GL.Vertex3(DownSize, 0, -DownSize);
-		GL.Vertex3(UpperSize, Height, -UpperSize);
+		OverlayGL.Vertex3(DownSize, 0, -DownSize);
+		OverlayGL.Vertex3(UpperSize, Height, -UpperSize);
 
-		GL.Vertex3(-DownSize, 0, -DownSize);
-		GL.Vertex3(-UpperSize, Height, -UpperSize);
+		OverlayGL.Vertex3(-DownSize, 0, -DownSize);
+		OverlayGL.Vertex3(-UpperSize, Height, -UpperSize);
 
 
 		// Up Floor
-		GL.Vertex3(UpperSize, Height, UpperSize);
-		GL.Vertex3(-UpperSize, Height, UpperSize);
+		OverlayGL.Vertex3(UpperSize, Height, UpperSize);
+		OverlayGL.Vertex3(-UpperSize, Height, UpperSize);
 
-		GL.Vertex3(UpperSize, Height, -UpperSize);
-		GL.Vertex3(-UpperSize, Height, -UpperSize);
+		OverlayGL.Vertex3(UpperSize, Height, -UpperSize);
+		OverlayGL.Vertex3(-UpperSize, Height, -UpperSize);
 
-		GL.Vertex3(UpperSize, Height, UpperSize);
-		GL.Vertex3(UpperSize, Height, -UpperSize);
+		OverlayGL.Vertex3(UpperSize, Height, UpperSize);
+		OverlayGL.Vertex3(UpperSize, Height, -UpperSize);
 
-		GL.Vertex3(-UpperSize, Height, UpperSize);
-		GL.Vertex3(-UpperSize, Height, -UpperSize);
+		OverlayGL.Vertex3(-UpperSize, Height, UpperSize);
+		OverlayGL.Vertex3(-UpperSize, Height, -UpperSize);
 
 		// DownFloor
-		GL.Vertex3(DownSize, 0, DownSize);
-		GL.Vertex3(-DownSize, 0, DownSize);
+		OverlayGL.Vertex3(DownSize, 0, DownSize);
+		OverlayGL.Vertex3(-DownSize, 0, DownSize);
 
-		GL.Vertex3(DownSize, 0, -DownSize);
-		GL.Vertex3(-DownSize, 0, -DownSize);
+		OverlayGL.Vertex3(DownSize, 0, -DownSize);
+		OverlayGL.Vertex3(-DownSize, 0, -DownSize);
 
-		GL.Vertex3(DownSize, 0, DownSize);
-		GL.Vertex3(DownSize, 0, -DownSize);
+		OverlayGL.Vertex3(DownSize, 0, DownSize);
+		OverlayGL.Vertex3(DownSize, 0, -DownSize);
 
-		GL.Vertex3(-DownSize, 0, DownSize);
-		GL.Vertex3(-DownSize, 0, -DownSize);
+		OverlayGL.Vertex3(-DownSize, 0, DownSize);
+		OverlayGL.Vertex3(-DownSize, 0, -DownSize);
 
-		GL.End();
-		GL.PopMatrix();
+		OverlayGL.End();
+		OverlayGL.PopMatrix();
 
 	}
 }

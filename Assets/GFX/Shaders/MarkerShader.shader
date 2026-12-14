@@ -1,58 +1,42 @@
-﻿// Upgrade NOTE: upgraded instancing buffer 'Props' to new syntax.
-
+// Editor markers. HDRP version (was a Standard surface shader): flat colour
+// with a fixed soft light, plus emission.
 Shader "Ozone/MarkerShader" {
 	Properties {
 		_Color ("Color", Color) = (1,1,1,1)
-		//_MainTex ("Albedo (RGB)", 2D) = "white" {}
 		_Glossiness ("Smoothness", Range(0,1)) = 0.5
 		[Gamma]_Metallic ("Metallic", Range(0,1)) = 0.0
-
 		_EmissionColor("Color", Color) = (0,0,0)
 	}
 	SubShader {
-		Tags { "RenderType"="Opaque" }
-		LOD 200
-		//ColorMask RGB
-		
-		CGPROGRAM
-		#define UNITY_BRDF_PBS BRDF3_Unity_PBS
-		// Physically based Standard lighting model, and enable shadows on all light types
-		#pragma surface surf Standard exclude_path:deferred fullforwardshadows
+		Tags { "RenderType"="Opaque" "RenderPipeline"="HDRenderPipeline" }
+		Pass {
+			HLSLPROGRAM
+			#pragma vertex vert
+			#pragma fragment frag
+			#pragma target 4.5
+			#pragma multi_compile_instancing
+			#include "HdrpLegacy.hlsl"
 
-		#include "Assets/GFX/Shaders/SimpleLambert.cginc"
+			CBUFFER_START(UnityPerMaterial)
+			float4 _Color, _EmissionColor;
+			float _Glossiness, _Metallic;
+			CBUFFER_END
 
-		// Use shader model 3.0 target, to get nicer looking lighting
-		#pragma target 3.0
+			struct A { float3 vertex : POSITION; float3 normal : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
+			struct V { float4 pos : SV_POSITION; float3 n : TEXCOORD0; };
 
-		//sampler2D _MainTex;
-
-		struct Input {
-			float2 uv_MainTex;
-		};
-
-		half _Glossiness;
-		half _Metallic;
-		fixed4 _Color, _EmissionColor;
-
-		// Add instancing support for this shader. You need to check 'Enable Instancing' on materials that use the shader.
-		// See https://docs.unity3d.com/Manual/GPUInstancing.html for more information about instancing.
-		// #pragma instancing_options assumeuniformscaling
-		UNITY_INSTANCING_BUFFER_START(Props)
-			// put more per-instance properties here
-		UNITY_INSTANCING_BUFFER_END(Props)
-
-		void surf (Input IN, inout SurfaceOutputStandard o) {
-			// Albedo comes from a texture tinted by color
-			fixed4 c = _Color;
-			o.Albedo = c.rgb;
-			// Metallic and smoothness come from slider variables
-			//o.Metallic = _Metallic;
-			//o.Smoothness = _Glossiness;
-			o.Alpha = c.a;
-
-			o.Emission = _EmissionColor;
+			V vert (A v) {
+				V o;
+				UNITY_SETUP_INSTANCE_ID(v);
+				o.pos = ObjectToClip(v.vertex);
+				o.n = TransformObjectToWorldNormal(v.normal);
+				return o;
+			}
+			float4 frag (V i) : SV_Target {
+				float l = 0.6 + 0.4 * saturate(dot(normalize(i.n), normalize(float3(0.35, 0.85, -0.4))));
+				return float4(_Color.rgb * l + _EmissionColor.rgb, _Color.a);
+			}
+			ENDHLSL
 		}
-		ENDCG
 	}
-	FallBack "Standard"
 }

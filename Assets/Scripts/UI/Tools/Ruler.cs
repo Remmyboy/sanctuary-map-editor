@@ -51,44 +51,47 @@ public class Ruler : MonoBehaviour
 
 		//Draw();
 	}
+	void OnEnable() { OverlayGL.Draw += OnRenderObject; }
+	void OnDisable() { OverlayGL.Draw -= OnRenderObject; }
+
 
 	void OnRenderObject()
 	{
 		if (!Started)
 			return;
 
-		lineMaterial.SetPass(0);
+		OverlayGL.SetPass(lineMaterial);
 
-		GL.PushMatrix();
-		GL.MultMatrix(transform.localToWorldMatrix);
+		OverlayGL.PushMatrix();
+		OverlayGL.MultMatrix(transform.localToWorldMatrix);
 
-		GL.Begin(GL.LINES);
+		OverlayGL.Begin(OverlayGL.LINES);
 
-		GL.Color(LabelStyle.normal.textColor);
+		OverlayGL.Color(LabelStyle.normal.textColor);
 
-		GL.Vertex(Begin);
-		GL.Vertex(End);
+		OverlayGL.Vertex(Begin);
+		OverlayGL.Vertex(End);
 
-		GL.End();
-		GL.PopMatrix();
+		OverlayGL.End();
+		OverlayGL.PopMatrix();
 	}
 
 	private void Draw()
 	{
-		lineMaterial.SetPass(0);
+		OverlayGL.SetPass(lineMaterial);
 
-		GL.PushMatrix();
-		GL.MultMatrix(transform.localToWorldMatrix);
+		OverlayGL.PushMatrix();
+		OverlayGL.MultMatrix(transform.localToWorldMatrix);
 
-		GL.Begin(GL.LINES);
+		OverlayGL.Begin(OverlayGL.LINES);
 
-		GL.Color(LabelStyle.normal.textColor);
+		OverlayGL.Color(LabelStyle.normal.textColor);
 
-		GL.Vertex(Begin);
-		GL.Vertex(End);
+		OverlayGL.Vertex(Begin);
+		OverlayGL.Vertex(End);
 
-		GL.End();
-		GL.PopMatrix();
+		OverlayGL.End();
+		OverlayGL.PopMatrix();
 	}
 
 	void OnGUI()

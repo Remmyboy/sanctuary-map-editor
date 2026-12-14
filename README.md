@@ -550,8 +550,9 @@ First read on 2026-11-10 from the compiled shader (D3D11 bytecode in
 `sharedassets0.assets`). In December 2026 the game's team OK'd reading their
 source to make the editor match, so it was checked against the source in
 their art repository (`SanAssets`, `Content/Sanctuary/Shaders/Terrain/`)
-and the game's map loader. **No game code or assets are copied into the
-editor**; the maths below is reimplemented in `SanctuaryTerrain`
+and the game's map loader. (Until the HDRP move, no game code was copied;
+see "HDRP and the game's own rendering" below for what is now.) The maths
+below was reimplemented in `SanctuaryTerrain`
 (`TerrainAlbedoXP`, `SanBlend`), `SanctuaryTerrainLook` and
 `SanctuaryMapLoader.BakeLayer`. The game renders with HDRP; per pixel, in
 linear light:
@@ -647,6 +648,64 @@ mask export and import, layer reorder, heightmap PNG round trip, decals,
 lighting) and logs PASS/FAIL. `Tools~/preview-error.ps1` scores an editor
 render (`-previewdebug`) against the game's `preview.png`.
 
+## HDRP and the game's own rendering
+
+The editor renders with HDRP (Unity 6000.3.27f2, HDRP 17.3.0, Linear
+colour space), the same versions as the game. The game's team OK'd copying
+its shaders, settings and rendering code into this editor on 2026-12-14
+("go for it. we are about to release it all anyway").
+
+**Loaded from the installed game at runtime** (its AssetBundles, by asset
+path, through `SanGamedata.LoadGameAsset`): the terrain material
+(`RTS_TerrainLit.mat`) and the layer textures, prop materials, the HDRI sky
+cubemaps, the FFT water material, mesh and simulation compute shader.
+
+**Copied from the game's source** (`trebuchet` and `SanAssets` repositories):
+
+| In the editor | From |
+|---|---|
+| `Assets/Scripts/GameRendering/DeformableTerrain.cs`, `DeformableTerrainQuadtree.cs` | `trebuchet/Assets/Scripts/EM/Map/DeformableTerrain/` |
+| `Assets/Resources/Shaders/Terrain/DeformableTerrain.compute` | `trebuchet/Assets/Resources/Shaders/Terrain/` |
+| `Assets/Scripts/GameRendering/TerrainBatchRenderer.cs` | written after the game's `TxRenderSystem_TerrainRenderingSystem` and `EM/Rendering/BatchRenderer.cs` |
+| `Assets/Scripts/GameRendering/InstancedBatchRenderer.cs` (props) | written after `trebuchet/Assets/Scripts/EM/Rendering/BatchRenderer.cs` |
+| `Assets/Scripts/GameRendering/FogOfWar.cs`, `PlayableAreaFog.cs` | `trebuchet/Assets/Scripts/EM/Shaders/` |
+| `Assets/Resources/GameShaders/FoW/FogOfWar.shader`, `FowSampleUtils.hlsl` | `SanAssets/Assets/Content/Sanctuary/Shaders/FoW/Shaders/` |
+| `Assets/Resources/GameShaders/FoW/RangeRingsSampleUtils.hlsl` | `SanAssets/Assets/Content/Sanctuary/Shaders/Ranges/` |
+| `Assets/Scripts/GameRendering/WaterFFT.cs`, `WaterFFTSettings.cs`, `WaterFFTSimulation.cs`, `WaterTerrainValues.cs` | `trebuchet/Assets/Scripts/EM/Map/Water/` |
+| `Assets/Scripts/GameRendering/WaterPass.cs` | `trebuchet/Assets/Scripts/EM/Map/WaterPass/` |
+| `Assets/Settings/HDRenderPipelineAsset.asset`, `HDRenderPipelineGlobalSettings.asset` | `trebuchet/Assets/Settings/` |
+| `Assets/Resources/Volumes/MapProfile.asset`, `ShadowVolume.asset`, `HDRPDefaultSettings.asset` | `trebuchet/Assets/Settings/Volumes/` |
+
+Each copied file says at its top what, if anything, was changed. How the
+editor drives them (`SanctuaryHdrpTerrain`, `SanctuaryHdrpLighting`,
+`SanctuaryHdrpWater`, `SanctuaryProps`) follows the game's `MapManager`
+(`SetLightToMap`, `SetMapVolume`, `UpdateSceneWater`) and `MapShadows`.
+
+**Scale.** The editor's world is the game's at 1/10 (FA heritage), with the
+map spanning z = -length..0. Distances and tilings the game sets in metres
+are scaled by 0.1 (or tilings by 10) where they are applied.
+
+**Editor visuals under HDRP.** HDRP has no camera stacking and no
+`OnRenderObject`, and the old terrain shader that drew the editor's overlays
+is gone. So:
+- the editor's GL line drawing (areas, marker connections, spawn ranges,
+  chains, ruler) goes through `OverlayGL`, drawn by `OverlayPass` after
+  post-processing on the main camera; the old LinesCamera is switched off;
+- the terrain overlays (brush, grid, centre lines, slope, terrain types,
+  mask view, pathing/build) are `TerrainOverlayPass`, a screen-space pass
+  that rebuilds each pixel's world position from depth and touches only
+  the terrain surface;
+- "hide stratum" zeroes the hidden layers' mask channels as the masks are
+  copied to the game material;
+- the editor's own simple shaders (markers, selection, unlit colour, lines,
+  the fallback prop shader) are rewritten on HDRP's shader library
+  (`Assets/GFX/Shaders/HdrpLegacy.hlsl`) under their old names.
+
+Debug flags: `-hdrpdebug` (logs the resolved lighting, volumes, cameras and
+terrain material), `-hdrpdepth` (shows the depth buffer), `-disable
+fog,paf,ao,contact,bloom,vignette,sky,sun,shadows`, `-cam x,z,zoom,pitch,yaw`
+and `-view grid,build,ai,lines,slope,maskN,hideN` (for screenshots).
+
 ## Release zip
 
 `Tools~/package.ps1 [-Version v0.1] [-NoBuild]` builds and writes
@@ -656,22 +715,21 @@ is a separate step.
 
 ## What's next
 
-- **Rendering:** the terrain now follows the game's lighting chain and
-  matches in-game screenshots of The Forge and Two Step Shuffle to within
-  about 10% (fog of war on: within a few percent), and with the layers'
-  ambient occlusion a low-sun 3v3 map to within a few percent. Still
-  missing: vignette, bloom, specular (sand on The Forge stays too bright),
-  and fog of war on the water.
-- **Unity version:** 6000.3 LTS (6000.3.28f1), the same line the game is
-  built on (6000.3.22f1), so loading the game's own assets stays possible.
+- **Rendering:** the editor now draws with the game's own HDRP terrain,
+  lighting, volumes, props, water and fog of war. Not yet: the water's
+  shore-wave VFX, shadows on props whose mesh isn't in the game's bundles,
+  and the old terrain debug views (textures off, normals, roughness, AO),
+  which lived in the old terrain shader.
+- **Unity version:** 6000.3.27f2 with HDRP 17.3.0, the game's own
+  versions, so its compiled shaders and assets load.
 
 ## Building
 
-Needs Unity 6000.3.28f1 (install it through Unity Hub) and a signed-in Unity
+Needs Unity 6000.3.27f2 (install it through Unity Hub) and a signed-in Unity
 licence (the free Personal licence will do).
 
 ```
-"C:\Program Files\Unity\Hub\Editor\6000.3.28f1\Editor\Unity.exe" -batchmode -quit ^
+"C:\Program Files\Unity\Hub\Editor\6000.3.27f2\Editor\Unity.exe" -batchmode -quit ^
   -projectPath . -executeMethod SanctuaryBuild.Build -buildPath Build -logFile build.log
 ```
 

@@ -1,0 +1,70 @@
+#pragma kernel UploadHeights
+#pragma kernel GenerateNormals
+#pragma kernel DownsampleNormals
+
+StructuredBuffer<float> _UploadedHeights;
+RWTexture2D<float2> _HeightmapTarget;
+float _HeightRange;
+Texture2D<float2> _Heightmap;
+RWTexture2D<float4> _Normalmap;
+float4 _HeightmapScale; // _TerrainHeightmapScale: (sample spacing x, height to metres, sample spacing z, 0)
+int4 _Region;           // (x, y, width, height)
+int2 _Resolution;
+int _HeightmapIsR8G8;
+
+// Unity's terrain encoding: normalized height * 32766 in 16 bits, low byte in red and high byte in green for R8G8.
+[numthreads(8, 8, 1)]
+void UploadHeights(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _Region.z || (int)id.y >= _Region.w)
+        return;
+
+    uint stored = (uint)round(saturate(_UploadedHeights[id.y * _Region.z + id.x] / _HeightRange) * 32766.0);
+    _HeightmapTarget[_Region.xy + (int2)id.xy] = _HeightmapIsR8G8 ? float2(stored & 255u, stored >> 8) / 255.0 : float2(stored / 65535.0, 0.0);
+}
+
+float LoadHeight(int2 texel)
+{
+    float2 stored = _Heightmap[texel];
+    return _HeightmapIsR8G8 ? (stored.x + stored.y * 256.0) / 257.0 : stored.x;
+}
+
+[numthreads(8, 8, 1)]
+void GenerateNormals(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _Region.z || (int)id.y >= _Region.w)
+        return;
+
+    int2 texel = _Region.xy + (int2)id.xy;
+    int2 left = int2(max(texel.x - 1, 0), texel.y);
+    int2 right = int2(min(texel.x + 1, _Resolution.x - 1), texel.y);
+    int2 down = int2(texel.x, max(texel.y - 1, 0));
+    int2 up = int2(texel.x, min(texel.y + 1, _Resolution.y - 1));
+
+    float slopeX = (LoadHeight(right) - LoadHeight(left)) * _HeightmapScale.y / ((right.x - left.x) * _HeightmapScale.x);
+    float slopeZ = (LoadHeight(up) - LoadHeight(down)) * _HeightmapScale.y / ((up.y - down.y) * _HeightmapScale.z);
+    float3 normal = normalize(float3(-slopeX, 1.0, -slopeZ));
+    _Normalmap[texel] = float4(normal * 0.5 + 0.5, 1.0);
+}
+
+RWTexture2D<float4> _NormalmapSource;
+RWTexture2D<float4> _NormalmapTarget;
+int2 _SourceSize;
+int2 _TargetSize;
+
+[numthreads(8, 8, 1)]
+void DownsampleNormals(uint3 id : SV_DispatchThreadID)
+{
+    if ((int)id.x >= _Region.z || (int)id.y >= _Region.w)
+        return;
+
+    int2 texel = _Region.xy + (int2)id.xy;
+    float2 sourceCoords = (texel + 0.5) * (float2)_SourceSize / (float2)_TargetSize - 0.5;
+    int2 lower = (int2)floor(sourceCoords);
+    float2 blend = sourceCoords - lower;
+    int2 first = clamp(lower, 0, _SourceSize - 1);
+    int2 second = clamp(lower + 1, 0, _SourceSize - 1);
+    float4 bottom = lerp(_NormalmapSource[first], _NormalmapSource[int2(second.x, first.y)], blend.x);
+    float4 top = lerp(_NormalmapSource[int2(first.x, second.y)], _NormalmapSource[second], blend.x);
+    _NormalmapTarget[texel] = lerp(bottom, top, blend.y);
+}

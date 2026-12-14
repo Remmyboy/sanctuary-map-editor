@@ -570,6 +570,7 @@ namespace Sanctuary
 				Debug.LogError("Stratum masks: " + e.Message);
 			}
 			SanctuaryTerrainLook.Load(Folder);
+			SanctuaryHdrpTerrain.ApplyMap(Folder);
 		}
 
 		/// The game draws each stratum as albedo x diffuseRemap: the remap

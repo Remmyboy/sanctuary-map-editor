@@ -155,6 +155,7 @@ namespace Sanctuary
 		{
 			FogOfWar = on;
 			Shader.SetGlobalFloat("_SanPhysFow", on ? 1f : 0f);
+			SanctuaryHdrpLighting.SetFogOfWar(on);
 		}
 
 		/// The terrain's baked layer colours are stored at 1 / AlbedoScale.

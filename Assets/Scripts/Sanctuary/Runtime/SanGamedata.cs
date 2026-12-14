@@ -82,6 +82,7 @@ namespace Sanctuary
 					Debug.LogError("Cannot read " + pack + "\n" + ex);
 				}
 			}
+			GameAssets.Loader = LoadGameAsset;
 			int packEntries = EntryCount;
 			IndexBundles(dir);
 			Debug.Log($"Sanctuary gamedata: {packEntries} files from {open.Count} packs, {EntryCount - packEntries} assets from {bundles.Count} bundles, in {dir}");
@@ -182,6 +183,40 @@ namespace Sanctuary
 			if (b.Loaded == null) { b.Failed = true; Debug.LogError("Cannot open game bundle " + b.File); }
 			return b.Loaded;
 		}
+
+		/// Opens a bundle with every bundle it depends on, the game's shader
+		/// bundles included: what the game's own materials need (HDRP).
+		static AssetBundle OpenWithShaders(Bundle b, HashSet<Bundle> seen = null)
+		{
+			seen ??= new HashSet<Bundle>();
+			if (!seen.Add(b)) return b.Loaded;
+			foreach (var dep in b.Dependencies)
+			{
+				if (bundleRoot == null) break;
+				int slash = dep.IndexOf('/');
+				string rel = slash < 0 ? dep : dep.Substring(slash + 1);
+				if (bundles.TryGetValue(Path.Combine(bundleRoot, rel.Replace('/', Path.DirectorySeparatorChar)), out var d)) OpenWithShaders(d, seen);
+			}
+			if (b.Loaded == null && !b.Failed)
+			{
+				b.Loaded = AssetBundle.LoadFromFile(LongPath(b.File));
+				if (b.Loaded == null) { b.Failed = true; Debug.LogError("Cannot open game bundle " + b.File); }
+			}
+			return b.Loaded;
+		}
+
+		/// A game asset by game path ("Environment/Common/RTS_TerrainLit.mat"),
+		/// straight from its bundle with the shaders it needs. It belongs to
+		/// the bundle: don't destroy it. Null when it isn't in a bundle.
+		public static UnityEngine.Object LoadGameAsset(string path, Type type)
+		{
+			var e = Find(path);
+			if (e?.Bundle == null) return null;
+			var ab = OpenWithShaders(e.Bundle);
+			return ab == null ? null : ab.LoadAsset(e.Asset, type);
+		}
+
+		public static T LoadGameAsset<T>(string path) where T : UnityEngine.Object => LoadGameAsset(path, typeof(T)) as T;
 
 		static T LoadAsset<T>(Entry e) where T : UnityEngine.Object
 		{

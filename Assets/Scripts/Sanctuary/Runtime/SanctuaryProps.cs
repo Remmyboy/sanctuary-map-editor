@@ -23,8 +23,10 @@ namespace Sanctuary
 			public Mesh Mesh;
 			public bool BundleMesh; // owned by a game bundle: never destroyed here
 			public Material Material;
+			public bool BundleMaterial; // the game's own material: never destroyed here
+			public int Handle; // in Renderer
 			public readonly List<SanTransform> Transforms = new List<SanTransform>();
-			public Matrix4x4[][] Batches;
+			public List<Matrix4x4> Matrices;
 			public bool Failed;
 		}
 
@@ -44,6 +46,11 @@ namespace Sanctuary
 		public static void MarkSaved() => savedVersion = version;
 		public static int Count => types.Values.Sum(t => t.Transforms.Count);
 
+		/// Draws every prop with the game's materials (BatchRendererGroup, as
+		/// the game does).
+		static InstancedBatchRenderer renderer;
+		static InstancedBatchRenderer Renderer => renderer ??= new InstancedBatchRenderer();
+
 		static SanctuaryProps Current
 		{
 			get
@@ -55,10 +62,11 @@ namespace Sanctuary
 
 		public static void Clear()
 		{
+			renderer?.Clear();
 			foreach (var t in types.Values)
 			{
 				if (t.Mesh != null && !t.BundleMesh) Destroy(t.Mesh);
-				if (t.Material != null) Destroy(t.Material);
+				if (t.Material != null && !t.BundleMaterial) Destroy(t.Material);
 			}
 			types.Clear();
 			order.Clear();
@@ -182,6 +190,14 @@ namespace Sanctuary
 			{
 				t.Mesh = bundleMesh;
 				t.BundleMesh = true;
+				// The game's own material, drawn as the game draws it.
+				var game = SanGamedata.LoadGameAsset<Material>(t.Blueprint.MaterialPath);
+				if (game != null)
+				{
+					t.Material = game;
+					t.BundleMaterial = true;
+					return;
+				}
 				var bmat = new Material(Shader.Find("Sanctuary/Prop")) { enableInstancing = true, name = t.Blueprint.TpId };
 				var baseColor = SanGamedata.LoadBundleMaterialTexture(t.Blueprint.MaterialPath, "_BaseColorMap", out bool alphaTest);
 				if (baseColor != null) bmat.SetTexture("_MainTex", baseColor);
@@ -239,28 +255,16 @@ namespace Sanctuary
 
 		static void Rebuild(PropType t)
 		{
-			const int batch = 1023;
-			int n = t.Transforms.Count;
-			t.Batches = new Matrix4x4[(n + batch - 1) / batch][];
-			for (int b = 0; b < t.Batches.Length; b++)
-			{
-				int len = Math.Min(batch, n - b * batch);
-				var arr = new Matrix4x4[len];
-				for (int i = 0; i < len; i++) arr[i] = Display(t.Transforms[b * batch + i]);
-				t.Batches[b] = arr;
-			}
+			t.Matrices = new List<Matrix4x4>(t.Transforms.Count);
+			foreach (var s in t.Transforms) t.Matrices.Add(Display(s));
+			if (t.Failed || t.Mesh == null || t.Material == null) return;
+			if (t.Handle == 0) t.Handle = Renderer.Add(t.Mesh, new[] { t.Material }, 0, UnityEngine.Rendering.ShadowCastingMode.On);
+			Renderer.SetInstances(t.Handle, t.Matrices);
 		}
 
 		void Update()
 		{
-			if (!Visible || !SanctuaryMapLoader.IsActive) return;
-			foreach (var t in types.Values)
-			{
-				if (t.Failed || t.Mesh == null || t.Batches == null) continue;
-				for (int sub = 0; sub < t.Mesh.subMeshCount; sub++)
-					foreach (var b in t.Batches)
-						Graphics.DrawMeshInstanced(t.Mesh, sub, t.Material, b, b.Length, null, UnityEngine.Rendering.ShadowCastingMode.On, true, 0);
-			}
+			if (renderer != null) renderer.Visible = Visible && SanctuaryMapLoader.IsActive;
 		}
 
 		// ---- editing ----------------------------------------------------

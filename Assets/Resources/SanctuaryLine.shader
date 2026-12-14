@@ -1,23 +1,23 @@
-// Unlit vertex-coloured lines drawn over the terrain (brush circles, the
-// playable-area outline being drawn). In Resources so builds include it.
+// HDRP version: vertex-coloured lines, always on top.
 Shader "Sanctuary/Line"
 {
 	SubShader
 	{
-		Tags { "Queue"="Overlay" "RenderType"="Transparent" }
+		Tags { "Queue"="Overlay" "RenderType"="Transparent" "RenderPipeline"="HDRenderPipeline" }
 		ZTest Always ZWrite Off Cull Off
 		Blend SrcAlpha OneMinusSrcAlpha
 		Pass
 		{
-			CGPROGRAM
+			HLSLPROGRAM
 			#pragma vertex vert
 			#pragma fragment frag
-			#include "UnityCG.cginc"
-			struct appdata { float4 vertex : POSITION; fixed4 color : COLOR; };
-			struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; };
-			v2f vert (appdata v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.color = v.color; return o; }
-			fixed4 frag (v2f i) : SV_Target { return i.color; }
-			ENDCG
+			#pragma target 4.5
+			#include "../GFX/Shaders/HdrpLegacy.hlsl"
+			struct A { float3 vertex : POSITION; float4 color : COLOR; };
+			struct V { float4 pos : SV_POSITION; float4 color : COLOR; };
+			V vert (A v) { V o; o.pos = ObjectToClip(v.vertex); o.color = v.color; return o; }
+			float4 frag (V i) : SV_Target { return i.color; }
+			ENDHLSL
 		}
 	}
 }

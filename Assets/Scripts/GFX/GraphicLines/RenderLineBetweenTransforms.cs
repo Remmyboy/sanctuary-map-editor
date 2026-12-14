@@ -30,6 +30,9 @@ public class RenderLineBetweenTransforms : MonoBehaviour {
 
 	// Will be called after all regular rendering is done
 	Vector3 Pos;
+	void OnEnable() { OverlayGL.Draw += OnPostRender; }
+	void OnDisable() { OverlayGL.Draw -= OnPostRender; }
+
 	public void OnPostRender()
 	//public void OnRenderObject()
 	{
@@ -38,25 +41,25 @@ public class RenderLineBetweenTransforms : MonoBehaviour {
 
 		CreateLineMaterial();
 		// Apply the line material
-		lineMaterial.SetPass(0);
+		OverlayGL.SetPass(lineMaterial);
 
-		GL.PushMatrix();
+		OverlayGL.PushMatrix();
 		// Set transformation matrix for drawing to
 		// match our transform
-		GL.MultMatrix(transform.localToWorldMatrix);
+		OverlayGL.MultMatrix(transform.localToWorldMatrix);
 
 		// Draw lines
-		GL.Begin(GL.LINES);
-		GL.Color(LineColor);
+		OverlayGL.Begin(OverlayGL.LINES);
+		OverlayGL.Color(LineColor);
 		for (int i = 1; i < Transforms.Length; i++)
 		{
 			Pos = Transforms[i-1].localPosition;
-			GL.Vertex3(Pos.x, Pos.y, Pos.z);
+			OverlayGL.Vertex3(Pos.x, Pos.y, Pos.z);
 
 			Pos = Transforms[i].localPosition;
-			GL.Vertex3(Pos.x, Pos.y, Pos.z);
+			OverlayGL.Vertex3(Pos.x, Pos.y, Pos.z);
 		}
-		GL.End();
-		GL.PopMatrix();
+		OverlayGL.End();
+		OverlayGL.PopMatrix();
 	}
 }
