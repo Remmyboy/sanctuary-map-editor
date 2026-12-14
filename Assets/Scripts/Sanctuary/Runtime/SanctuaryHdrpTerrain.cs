@@ -230,7 +230,22 @@ namespace Sanctuary
 			SanctuaryHdrpWater.Apply(folder);
 		}
 
-		public static void ApplyLayer(SanMapDocument m, int i, JObject L)
+		/// Re-applies layer `i` after an edit (texture pick, tint, scale,
+		/// undo). The Textures page's scale lives on the editor's layer until
+		/// saved (SanctuaryMapSaver.WriteLayerTiling), so it is applied here
+		/// the way the save will write it: near tiling = scale, far tiling
+		/// keeping its ratio.
+		public static void RefreshLayer(int i)
+		{
+			var m = SanctuaryMapLoader.Folder?.Map;
+			var layers = m?.StratumLayers;
+			if (m == null || i < 0 || i >= SanMapDocument.StratumCount) return;
+			var tex = MapScene.Current?.Textures;
+			float? scale = tex != null && i < tex.Length ? tex[i].AlbedoScale : (float?)null;
+			ApplyLayer(m, i, layers != null && i < layers.Count ? layers[i] as JObject : null, scale);
+		}
+
+		public static void ApplyLayer(SanMapDocument m, int i, JObject L, float? editorScale = null)
 		{
 			var mat = Material;
 			if (mat == null) return;
@@ -242,6 +257,12 @@ namespace Sanctuary
 			mat.SetTexture("_LayerMask" + i, mask);
 			float s = 1f / WorldScale;
 			Vector2 near = V2(L?["tileSize"], 1), far = V2(L?["tileSizeFar"], 1);
+			if (editorScale is float es && es > 0 && L?["tileSize"] != null && Mathf.Abs(es - near.x) > 1e-4f)
+			{
+				float ratio = near.x > 0 ? es / near.x : 1f;
+				near = new Vector2(es, es);
+				far *= ratio;
+			}
 			mat.SetVector("_LayerTilling" + i, new Vector4(s / near.x, s / near.y, s / Pos(F(L, "tileSizeTriplanar", 1)), 0));
 			mat.SetVector("_LayerTillingFar" + i, new Vector4(s / far.x, s / far.y, s / Pos(F(L, "tileSizeFarTriplanar", 1)), 0));
 			mat.SetVector("_LayerNormalScale" + i, new Vector4(F(L, "normalScale", 1), F(L, "normalScaleFar", 1), F(L, "normalFarNearBlend", 0.5f), 1));

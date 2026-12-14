@@ -186,7 +186,7 @@ namespace Sanctuary
 				yield break;
 			}
 
-			ReadCalibrationArgs();
+			ReadDisplayArgs();
 			var map = new Map(Size, Size, 0, m.HasWater, 0, 0, 0);
 			map.TerrainShader = "TTerrainXP";
 			map.Water.HasWater = m.HasWater;
@@ -203,7 +203,6 @@ namespace Sanctuary
 			// depth, clamped to ColorLerp.
 			map.Water.SurfaceColor = new Vector3(WaterColor.r, WaterColor.g, WaterColor.b);
 			map.Water.ColorLerp = new Vector2(WaterLerpMin, WaterLerpMax);
-			ApplyLighting(m, map);
 			MapScene.Current.map = map;
 
 			parser.InfoPopup.Show(true, "Loading map...\n( textures )");
@@ -257,6 +256,7 @@ namespace Sanctuary
 			}
 			else parser.SaveLuaFile.Data.areas = new SaveLua.Areas[0];
 
+			SanctuaryGameMarkers.Apply();
 			Markers.MarkersControler.LoadMarkers();
 			yield return null;
 
@@ -293,95 +293,13 @@ namespace Sanctuary
 			parser.ReturnLoadingWithError(error);
 		}
 
-		/// Sun direction from the map's azimuth (sunRA) and altitude (sunDA),
-		/// both degrees. The editor's lighting model is the original editor's, so only the sun
-		/// direction and a neutral colour carry over; full Sanctuary lighting
-		/// is phase 4.
-		/// Re-reads the map's lighting values into the editor's view (after
-		/// the Lighting & water window changes them).
+		/// Re-applies the map's lighting values (after the Lighting & water
+		/// window changes them).
 		public static void RefreshLighting()
 		{
 			if (Folder == null || MapScene.Current == null) return;
-			ApplyLighting(Folder.Map, MapScene.Current.map);
 			MapScene.Current.UpdateLighting();
 		}
-
-		static void ApplyLighting(SanMapDocument m, Map map)
-		{
-			float ra = (float)m.Json.Value<double?>("sunRA").GetValueOrDefault(0);
-			float da = (float)m.Json.Value<double?>("sunDA").GetValueOrDefault(45);
-			Vector3 toSun = -(Quaternion.Euler(da, ra, 0) * Vector3.forward);
-			// The game takes the angles as they are (MapManager: the sun's
-			// localRotation = Euler(sunDA, sunRA, 0)); a 3 degree sun grazes
-			// the ground. The original lighting needs a floor.
-			if (toSun.y < (SanctuaryLighting.On ? 0.001f : 0.1f)) toSun.y = SanctuaryLighting.On ? 0.001f : 0.1f;
-			map.SunDirection = toSun.normalized;
-
-			// Neutral light: the original defaults are a warm sun with a 1.3x
-			// multiplier, which turned Sanctuary greens yellow. Colour comes
-			// from the baked diffuseRemap instead (BakeDiffuseRemap).
-			// Sun and sky colours come from the map's own colour temperatures
-			// (the game lights with physical temperatures; the blue sky light
-			// is most of why its previews read cool).
-			Color sun = Kelvin((float)m.Json.Value<double?>("sunTemperature").GetValueOrDefault(6500)) * Tint(m, "sunTint");
-			Color sky = SkyColor(m);
-			map.SunColor = new Vector3(sun.r, sun.g, sun.b) * SunLevel;
-			map.SunAmbience = new Vector3(sky.r, sky.g, sky.b) * AmbientLevel;
-			map.LightingMultiplier = !SanctuaryLighting.On && ExposureOn ? MapExposure(m, da) : 1f;
-			SanctuaryLighting.Apply(m);
-			map.ShadowFillColor = Vector3.zero;
-			map.SpecularColor = Vector4.zero;
-		}
-
-		/// Display calibration, set by matching editor screenshots to the
-		/// game's own preview.png (Tools~/compare-preview.ps1). Overridable
-		/// on the command line: -remapgain, -ambient.
-		/// 2 x a display exposure of 0.7. With the game's own layer maths
-		/// (x2 remap, tint x2, height blend) 1.4 gave the lowest total RGB
-		/// error over five maps' previews (137.7 vs 138.5 at 1.2, 140.6 at
-		/// 1.0) and the best pattern match on four. Per-map brightness comes from
-		/// MapExposure.
-		public static float RemapGain = 1.4f;
-
-		/// How bright the game shows this map relative to The Forge, as a
-		/// display (gamma) multiplier. The game lights with HDRP: a sun in lux
-		/// at the map's altitude, an HDRI sky at skyboxExposure, and a fixed
-		/// camera exposure (exposure, exposureCompensation in EV; learned from
-		/// MapManager.cs SetMapVolume / SetLightToMap). On flat ground that is
-		/// (lux sin(alt) / pi + K 2^skyEV) / (1.2 x 2^(EV - comp)) in linear
-		/// light; the editor's own light already does the sun angle, so its
-		/// share is divided out. K (the sky's irradiance for its EV) and
-		/// ExposureScale were fitted to the shipped maps' preview.png: the
-		/// spread of brightness errors over four maps went from 0.52 to 0.20
-		/// (log scale); There Is Time stops being 1.4x bright, White Desert
-		/// most of the way from 0.75x dark. -noexposure turns it off.
-		public static bool ExposureOn = true;
-		const double SkyK = 1.5, ExposureScale = 1.36;
-
-		static float MapExposure(SanMapDocument m, float altitude)
-		{
-			double Get(string k, double d) => m.Json.Value<double?>(k) ?? d;
-			double Light(double ev, double comp, double lux, double skyEv, double skyMul, double alt)
-			{
-				double sin = Math.Max(0.1, Math.Sin(alt * Math.PI / 180));
-				double game = (lux * sin / Math.PI + SkyK * skyMul * Math.Pow(2, skyEv)) / (1.2 * Math.Pow(2, ev - comp));
-				return game / (SunLevel * sin + AmbientLevel);
-			}
-			double here = Light(Get("exposure", 11.5), Get("exposureCompensation", 0), Get("sunIntensity", 60000),
-				Get("skyboxExposure", 12.9), Get("skyboxMultiplier", 1), altitude);
-			double forge = Light(11.5, 0, 60000, 12.9, 1, 30); // The Forge, where the calibration was done
-			double linear = ExposureScale * here / forge;
-			// at most 2: the deferred shader reads LightingMultiplier > 2.1 as a switch (old water absorption)
-			return Mathf.Clamp((float)Math.Pow(linear, 1 / 2.2), 0.3f, 2f);
-		}
-		public static float AmbientLevel = 0.6f;
-		public static float SunLevel = 0.8f;
-		/// The game's height and distance fog give its overhead views a cool
-		/// haze; the terrain shader's fog uniforms are never set by the editor, so
-		/// a fixed share of sky-coloured haze is baked into the displayed
-		/// layers instead.
-		public static float HazeLevel = 0.1f;
-		public static float HazeBright = 0.7f;
 
 		/// Water display (editor water shader): colour approached with depth, the
 		/// clamp of that blend, and where "deep" starts as a share of the
@@ -397,63 +315,12 @@ namespace Sanctuary
 			return lo / SanHeightmap.RawScale * mapHeight;
 		}
 
-		/// Ambient colour. Every shipped developer map has skylightIntensity
-		/// 0 (White Desert's 1500 K sky would otherwise paint it orange): its
-		/// ambient comes from the skybox, approximated as 10000 K daylight
-		/// sky. A map that turns the sky light on gets its own colour.
-		static Color SkyColor(SanMapDocument m)
-		{
-			double intensity = m.Json.Value<double?>("skylightIntensity").GetValueOrDefault(0);
-			if (intensity <= 0) return Kelvin(10000f);
-			return Kelvin((float)m.Json.Value<double?>("skylightTemperature").GetValueOrDefault(9000)) * Tint(m, "skylightTint");
-		}
-
-		/// The haze takes the map's backgroundColor (the colour its fog
-		/// fades to), normalised to its brightest channel: neutral grey on
-		/// most shipped maps, warm (2.29, 1.28, 0.79) on White Desert, whose
-		/// previews read pink for it.
-		static Color HazeColor(SanMapDocument m)
-		{
-			var c = m.Json["backgroundColor"] as JObject;
-			if (c == null) return SkyColor(m);
-			var col = new Color(c.Value<float?>("r") ?? 1, c.Value<float?>("g") ?? 1, c.Value<float?>("b") ?? 1, 1);
-			float max = Mathf.Max(col.r, Mathf.Max(col.g, col.b));
-			return max > 0 ? col / max : SkyColor(m);
-		}
-
-		static Color Tint(SanMapDocument m, string key)
-		{
-			var t = m.Json[key] as JObject;
-			if (t == null) return Color.white;
-			return new Color(t.Value<float?>("r") ?? 1, t.Value<float?>("g") ?? 1, t.Value<float?>("b") ?? 1, 1);
-		}
-
-		/// Black-body colour, normalised so the brightest channel is 1
-		/// (Tanner Helland's fit, good to a few percent over 1000-40000 K).
-		public static Color Kelvin(float k)
-		{
-			float t = Mathf.Clamp(k, 1000f, 40000f) / 100f;
-			float r = t <= 66 ? 255 : 329.698727446f * Mathf.Pow(t - 60, -0.1332047592f);
-			float g = t <= 66 ? 99.4708025861f * Mathf.Log(t) - 161.1195681661f : 288.1221695283f * Mathf.Pow(t - 60, -0.0755148492f);
-			float b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231f * Mathf.Log(t - 10) - 305.0447927307f;
-			var c = new Color(Mathf.Clamp(r, 0, 255) / 255f, Mathf.Clamp(g, 0, 255) / 255f, Mathf.Clamp(b, 0, 255) / 255f);
-			float max = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
-			return c / max;
-		}
-
-		static void ReadCalibrationArgs()
+		static void ReadDisplayArgs()
 		{
 			var a = Environment.GetCommandLineArgs();
-			if (Array.IndexOf(a, "-nophysical") >= 0) SanctuaryLighting.On = false;
 			if (Array.IndexOf(a, "-fow") >= 0) SanctuaryLighting.FogOfWar = true;
 			for (int i = 0; i < a.Length - 1; i++)
 			{
-				if (a[i] == "-remapgain") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out RemapGain);
-				if (a[i] == "-ambient") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out AmbientLevel);
-				if (a[i] == "-noexposure") ExposureOn = false;
-				if (a[i] == "-sunlevel") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out SunLevel);
-				if (a[i] == "-haze") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out HazeLevel);
-				if (a[i] == "-hazebright") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out HazeBright);
 				if (a[i] == "-waterlerp") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out WaterLerpMax);
 				if (a[i] == "-waterlerpmin") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out WaterLerpMin);
 				if (a[i] == "-waterdeep") float.TryParse(a[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out WaterDeepShare);
@@ -575,22 +442,20 @@ namespace Sanctuary
 
 		/// The game draws each stratum as albedo x diffuseRemap: the remap
 		/// carries most of a layer's colour (the Forge's sand texture is near
-		/// white, its remap a dark tan). The editor's shader has no such input, so
-		/// the product is baked into the displayed texture. The game's
-		/// exposure then brightens the whole result; here one gain per map
-		/// keeps the mean brightness of the layers as it was, which keeps
-		/// every layer's colour relative to the others. The textures written
-		/// back on save are untouched: only the copies on screen change.
+		/// white, its remap a dark tan). The Textures tab's layer thumbnails
+		/// show that product, baked here. The terrain itself is drawn by the
+		/// game's material from the raw textures (SanctuaryHdrpTerrain), and
+		/// the textures written back on save are untouched.
 		static void BakeDiffuseRemap(MapScene ed, SanMapDocument m)
 		{
 			int n = Mathf.Min(SanMapDocument.StratumCount, ed.Textures.Length), baked = 0;
 			for (int i = 0; i < n; i++)
 				if (BakeLayer(i)) baked++;
-			Debug.Log($"Sanctuary diffuseRemap baked into {baked} layers, gain {RemapGain:0.00}");
+			Debug.Log($"Sanctuary diffuseRemap baked into {baked} layers");
 		}
 
-		/// The layer's display albedo: the raw texture times its diffuseRemap,
-		/// in linear light, with the map's haze. Called on load, after a
+		/// The layer's thumbnail albedo: the raw texture times its diffuseRemap,
+		/// in linear light. Called on load, after a
 		/// texture or tint change, and when undo reloads a layer. Returns false
 		/// when the layer has no texture or remap to bake.
 		public static bool BakeLayer(int i)
@@ -598,24 +463,17 @@ namespace Sanctuary
 			var ed = MapScene.Current;
 			var m = Folder?.Map;
 			if (m == null || i < 0 || i >= SanMapDocument.StratumCount || i >= ed.Textures.Length) return false;
-			SanctuaryLayerAO.UpdateLayer(i);
 			var src = ed.Textures[i].Albedo;
 			var r = m.StratumLayers?[i]?["diffuseRemap"] as JObject;
 			if (src == null || r == null || string.IsNullOrEmpty(m.GetStratumTexture(i, "albedo")) || !src.isReadable) return false;
 			var remap = new Color(r.Value<float>("r"), r.Value<float>("g"), r.Value<float>("b"), 1);
-			// The game's RTS/TerrainLit (read from its compiled GBuffer pass,
-			// 2026-11-10) draws a layer as albedo x 2 x diffuseRemap in
-			// linear light. RemapGain = 2 x the editor's display exposure,
-			// which stands in for the game's exposure and lighting.
-			// With the game's lighting the remap is the game's x2, stored at
-			// 1 / AlbedoScale (SanctuaryPhysical.cginc undoes it) and no haze.
-			bool phys = SanctuaryLighting.On;
-			Color k = phys ? remap * (2f / SanctuaryLighting.AlbedoScale) : remap * RemapGain;
+			// The game's RTS/TerrainLit draws a layer as albedo x 2 x
+			// diffuseRemap in linear light; the thumbnail is kept at half that
+			// (albedo x remap) so bright layers don't clip.
+			Color k = remap;
 			// Alpha: the layer's height for the game's height blend - its
 			// mask texture's blue channel through maskRemapMin/Max.z.
 			var heights = LayerHeights(m, i, src.width, src.height);
-			Color hz = (HazeColor(m) * HazeBright).linear;
-			float h = phys ? 0f : Mathf.Clamp01(HazeLevel), keep = 1f - h;
 			// diffuseRemap is a linear-light multiplier (the game's editor
 			// stores colour.linear into it; the shader gets it as
 			// _DiffuseRemapScale), so the product is taken in linear and
@@ -626,7 +484,7 @@ namespace Sanctuary
 			for (int p = 0; p < px.Length; p++)
 			{
 				var c = px[p].linear;
-				var o = new Color(c.r * k.r * keep + hz.r * h, c.g * k.g * keep + hz.g * h, c.b * k.b * keep + hz.b * h, 1f).gamma;
+				var o = new Color(c.r * k.r, c.g * k.g, c.b * k.b, 1f).gamma;
 				px[p] = new Color(Mathf.Clamp01(o.r), Mathf.Clamp01(o.g), Mathf.Clamp01(o.b), heights == null ? 0.5f : heights[p]);
 			}
 			var baked = new Texture2D(src.width, src.height, TextureFormat.RGBA32, true, false)
@@ -664,18 +522,6 @@ namespace Sanctuary
 				}
 			}
 			return result;
-		}
-
-		static float Lum(Color c) => 0.2126f * c.r + 0.7152f * c.g + 0.0722f * c.b;
-
-		static Color MeanColor(Texture2D t)
-		{
-			int mip = 0;
-			while (mip < t.mipmapCount - 1 && (t.width >> mip) > 64) mip++;
-			var px = t.GetPixels(mip);
-			Color s = Color.clear;
-			foreach (var c in px) s += c;
-			return s / Mathf.Max(1, px.Length);
 		}
 
 		/// Spawn markers should sit on the terrain; a large gap means the

@@ -348,11 +348,12 @@ namespace Sanctuary
 			int erased = SanctuaryDecals.Erase(c - 30, c, 3f);
 			Check("decals", SanctuaryDecals.Count == d0 + 1 && erased == 1, $"{d0} -> {SanctuaryDecals.Count}, {SanctuaryDecals.Catalog().Count} types in the game");
 
-			// Lighting: a new sun direction reaches the editor's light.
-			var sunBefore = ed.map.SunDirection;
+			// Lighting: a new sun direction reaches the HDRP sun.
+			Vector3 SunDir() => SanctuaryHdrpLighting.Sun != null ? SanctuaryHdrpLighting.Sun.transform.forward : Vector3.zero;
+			var sunBefore = SunDir();
 			doc.Json["sunRA"] = ((double?)doc.Json["sunRA"] ?? 0) + 90.0;
 			SanctuaryMapLoader.RefreshLighting();
-			Check("lighting", (ed.map.SunDirection - sunBefore).magnitude > 0.1f, $"sun {sunBefore} -> {ed.map.SunDirection}");
+			Check("lighting", SanctuaryHdrpLighting.Sun != null && (SunDir() - sunBefore).magnitude > 0.1f, $"sun {sunBefore} -> {SunDir()}");
 		}
 	}
 }

@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using Markers;
@@ -6,7 +6,6 @@ using MapLua;
 
 public class RenderMarkersConnections : MonoBehaviour
 {
-	public Camera RenderCamera;
 	public static RenderMarkersConnections Current;
 
 	public ConnectionLayer[] Layers;

@@ -1,10 +1,9 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class RenderAreas : MonoBehaviour {
 
-	public Camera RenderCamera;
 	public Material Mat;
 	void OnEnable() { OverlayGL.Draw += OnRenderObject; }
 	void OnDisable() { OverlayGL.Draw -= OnRenderObject; }

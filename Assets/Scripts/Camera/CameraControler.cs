@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
 using System.Collections;
@@ -11,7 +11,6 @@ public partial class CameraControler : MonoBehaviour {
 	public static			CameraControler		Current;
 
 	public Camera Cam;
-	public Camera[] OtherCams;
 	public			Undo				History;
 	public			Editing				Edit;
 	public			AppMenu				Menu;
@@ -31,7 +30,6 @@ public partial class CameraControler : MonoBehaviour {
 	public			LayerMask			Mask;
 	public LayerMask MaskCursor;
 
-	public			Transform			ReflectionCamera;
 	public			Text				CursorInfo;
 
 	public static Vector3 CamForward = Vector3.down;
@@ -80,11 +78,6 @@ public partial class CameraControler : MonoBehaviour {
 
 		LastWidth = Screen.width;
 		LastHeight = Screen.height;
-
-		for(int i = 0; i < OtherCams.Length; i++)
-		{
-			OtherCams[i].rect = Cam.rect;
-		}
 	}
 
 	int LastWidth = 0;

@@ -47,13 +47,10 @@ namespace Sanctuary
 			// Rendered at 2x and box-filtered down: at 1x the strata's detail
 			// (sand ripples, heather patches) went to mush next to the game's.
 			const int ss = 2;
-			// The fog of the game's lighting depends on view distance: use the
-			// game camera (60 degree vertical field of view) framing the area.
-			Shader.SetGlobalFloat("_SanPhysFogDist", side * 0.5f / Mathf.Tan(30f * Mathf.Deg2Rad));
 			var view = CleanView.Begin(MapScene.Current.TerrainMaterial);
 			Texture2D tex;
 			try { tex = MapScene.Current.PreviewRenderer.RenderPreviewOrtho(center, side / 10f, size * ss, size * ss, top, sum / n); }
-			finally { Shader.SetGlobalFloat("_SanPhysFogDist", 0f); view.End(); }
+			finally { view.End(); }
 			var px = Downsample(tex.GetPixels32(), size * ss, ss);
 			// marks drawn top-down in floats (SanPreviewMarks, shared with the
 			// generator); texture row 0 is the bottom (south) edge
@@ -104,7 +101,7 @@ namespace Sanctuary
 		/// lobby should show it whatever the view is set to.
 		struct CleanView
 		{
-			static readonly string[] Globals = { "_SanPathOn", "_SanPhysFow" };
+			static readonly string[] Globals = { "_SanPathOn" };
 			static readonly (string name, int clean)[] Ints =
 			{
 				("_Grid", 0), ("_Slope", 0), ("_Brush", 0), ("_HideTerrainType", 1),
@@ -115,10 +112,12 @@ namespace Sanctuary
 			Material mat;
 			float[] globals;
 			int[] ints;
+			bool fow;
 
 			public static CleanView Begin(Material mat)
 			{
-				var v = new CleanView { mat = mat, globals = new float[Globals.Length], ints = new int[Ints.Length] };
+				var v = new CleanView { mat = mat, globals = new float[Globals.Length], ints = new int[Ints.Length], fow = SanctuaryHdrpLighting.FogOfWarOn };
+				if (v.fow) SanctuaryHdrpLighting.SetFogOfWar(false);
 				for (int i = 0; i < Globals.Length; i++)
 				{
 					v.globals[i] = Shader.GetGlobalFloat(Globals[i]);
@@ -137,6 +136,7 @@ namespace Sanctuary
 			public void End()
 			{
 				for (int i = 0; i < Globals.Length; i++) Shader.SetGlobalFloat(Globals[i], globals[i]);
+				if (fow) SanctuaryHdrpLighting.SetFogOfWar(true);
 				if (mat != null)
 					for (int i = 0; i < Ints.Length; i++)
 						if (ints[i] != int.MinValue) mat.SetInteger(Ints[i].name, ints[i]);

@@ -59,10 +59,7 @@ namespace Sanctuary
 				var hcd = cam.GetComponent<HDAdditionalCameraData>() ?? cam.gameObject.AddComponent<HDAdditionalCameraData>();
 				hcd.antialiasing = HDAdditionalCameraData.AntialiasingMode.SubpixelMorphologicalAntiAliasing; // MainCamera.prefab
 				hcd.SMAAQuality = HDAdditionalCameraData.SMAAQualityLevel.High;
-				// HDRP can't stack cameras: the old LinesCamera rendered a second full frame
-				// (fog and water over an empty depth buffer). Its lines now go through OverlayPass.
-				foreach (var c in UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-					if (c != cam && c.targetTexture == null && c.name == "LinesCamera") c.enabled = false;
+				// HDRP can't stack cameras, so the lines the old LinesCamera drew go through OverlayPass.
 				var ov = new GameObject("Sanctuary Overlay");
 				UnityEngine.Object.DontDestroyOnLoad(ov);
 				var ovv = ov.AddComponent<CustomPassVolume>();
@@ -71,9 +68,6 @@ namespace Sanctuary
 				ovv.targetCamera = cam;
 				ovv.AddPassOfType<TerrainOverlayPass>();
 				ovv.AddPassOfType<OverlayPass>();
-				// The built-in pipeline's image effects (bloom, FXAA, fog) don't run under HDRP.
-				foreach (var mb in cam.GetComponents<MonoBehaviour>())
-					if (mb != null && mb.GetType().Namespace == "UnityStandardAssets.ImageEffects") mb.enabled = false;
 			}
 
 			var go = new GameObject("Sanctuary HDRP");

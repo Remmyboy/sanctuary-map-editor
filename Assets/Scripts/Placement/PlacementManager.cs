@@ -1,4 +1,4 @@
-﻿// ******************************************************************************
+// ******************************************************************************
 // *
 // * System for creating new objects. Can handle multiple objects, symmetry, rotation and scale.
 // * It take only GameObject and some voids for actions and returns arrays of transforms
@@ -29,7 +29,6 @@ public class PlacementManager : MonoBehaviour {
 	public LayerMask RaycastMask;
 	public Camera Cam;
 	public Material lineMaterial;
-	public Camera RenderCamera;
 
 	private static readonly Color BorderColor = new(0f, 0.475f, 1f);
 	private static readonly Collider[] NearbyColliders = new Collider[128];

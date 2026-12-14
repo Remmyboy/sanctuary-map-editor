@@ -97,6 +97,7 @@ public partial class MapLuaParser : MonoBehaviour
 						else if (v == "ai") ms.ToogleAIGrid(true);
 						else if (v == "lines") ms.ToogleCenterLines(true);
 						else if (v == "slope") ms.ToogleSlope(true);
+						else if (v == "nomarkers") Markers.MarkersControler.Current.MasterChains[0].gameObject.SetActive(false);
 						else if (v.StartsWith("hide") && int.TryParse(v.Substring(4), out int hs)) ms.TerrainMaterial.SetInteger("_HideStratum" + hs, 1);
 						else if (v.StartsWith("mask") && int.TryParse(v.Substring(4), out int st)) { ms.TerrainMaterial.SetInteger("_SelectedStratum", st); ms.ToggleMaskView(true); }
 					}

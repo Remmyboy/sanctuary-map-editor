@@ -6,7 +6,6 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
-using UnityStandardAssets.ImageEffects;
 //using UnityEngine.PostProcessing;
 
 public partial class MapScene : MonoBehaviour
@@ -26,8 +25,6 @@ public partial class MapScene : MonoBehaviour
 	public Material WaterMaterial;
 	public Cubemap DefaultWaterSky;
 	//public PostProcessingProfile PostProcessing;
-	public BloomOptimized BloomOpt;
-	public BloomOptimized BloomOptPreview;
 	public PreviewTex PreviewRenderer;
 	public TextAsset DefaultSkybox;
 
@@ -74,39 +71,15 @@ public partial class MapScene : MonoBehaviour
 		RestartTerrainAsset();
 	}
 
+	/// The map's lighting, sky and volumes, as the game sets them up.
 	public void UpdateLighting()
 	{
 		if (Sanctuary.SanctuaryMapLoader.IsActive)
-		{
 			Sanctuary.SanctuaryHdrpLighting.Apply(Sanctuary.SanctuaryMapLoader.Folder?.Map);
-			return;
-		}
-		Vector3 SunDIr = new Vector3(-map.SunDirection.x, -map.SunDirection.y, map.SunDirection.z);
-		Sun.transform.rotation = Quaternion.LookRotation(SunDIr);
-
-		/*BloomModel.Settings Bs = PostProcessing.bloom.settings;
-		Bs.bloom.intensity = map.Bloom * 10;
-		PostProcessing.bloom.settings = Bs;*/
-
-		BloomOpt.intensity = map.Bloom * 4;
-		BloomOptPreview.intensity = map.Bloom * 4;
-
-		RenderSettings.fog = false; // We need to disable the unity default fog
-		RenderSettings.fogColor = new Color(map.FogColor.x, map.FogColor.y, map.FogColor.z, 1);
-		RenderSettings.fogStartDistance = map.FogStart * 0.1f;
-		RenderSettings.fogEndDistance = map.FogEnd * 0.1f;
-
-        Shader.SetGlobalVector("ShadowFillColor", map.ShadowFillColor);
-        Shader.SetGlobalFloat("LightingMultiplier", map.LightingMultiplier);
-        Shader.SetGlobalVector("SunDirection", map.SunDirection);
-        Shader.SetGlobalVector("SunAmbience", map.SunAmbience);
-        Shader.SetGlobalVector("SunColor", map.SunColor);
-        Shader.SetGlobalVector("SpecularColor", map.SpecularColor);
 	}
 
 
-	/// Builds the terrain, water and materials from `map`. Shared by the old
-	/// .scmap loader above and Sanctuary.SanctuaryMapLoader.
+	/// Builds the terrain and water from `map` (Sanctuary.SanctuaryMapLoader).
 	public void ApplyLoadedMap()
 	{
 		UpdateLighting();
@@ -165,9 +138,6 @@ public partial class MapScene : MonoBehaviour
 		SetWater();
 
 		Teren.gameObject.layer = 8;
-
-		SetTextures();
-
 
 		if (Slope)
 		{
@@ -333,212 +303,19 @@ public partial class MapScene : MonoBehaviour
 #endregion
 
 #region Textures
+	/// Shows an edit of layer `Layer` (0 = base, 1-8; below 0 every layer):
+	/// the game's terrain material takes the layer's textures, tint and
+	/// tiling (SanctuaryHdrpTerrain).
 	public void SetTextures(int Layer = -1)
 	{
 		if (Layer < 0)
-		{
-			TerrainMaterial.SetTexture("UtilitySamplerA", map.TexturemapTex);
-			if (Textures[5].Albedo || Textures[6].Albedo || Textures[7].Albedo || Textures[8].Albedo)
-				TerrainMaterial.SetTexture("UtilitySamplerB", map.TexturemapTex2);
-			
-			TerrainMaterial.SetFloat("Stratum0AlbedoTile", map.Width / Textures[1].AlbedoScale);
-            TerrainMaterial.SetFloat("Stratum1AlbedoTile", map.Width / Textures[2].AlbedoScale);
-            TerrainMaterial.SetFloat("Stratum2AlbedoTile", map.Width / Textures[3].AlbedoScale);
-            TerrainMaterial.SetFloat("Stratum3AlbedoTile", map.Width / Textures[4].AlbedoScale);
-            TerrainMaterial.SetFloat("Stratum4AlbedoTile", map.Width / Textures[5].AlbedoScale);
-            TerrainMaterial.SetFloat("Stratum5AlbedoTile", map.Width / Textures[6].AlbedoScale);
-            TerrainMaterial.SetFloat("Stratum6AlbedoTile", map.Width / Textures[7].AlbedoScale);
-
-            TerrainMaterial.SetFloat("Stratum0NormalTile", map.Width / Textures[1].NormalScale);
-            TerrainMaterial.SetFloat("Stratum1NormalTile", map.Width / Textures[2].NormalScale);
-            TerrainMaterial.SetFloat("Stratum2NormalTile", map.Width / Textures[3].NormalScale);
-            TerrainMaterial.SetFloat("Stratum3NormalTile", map.Width / Textures[4].NormalScale);
-            TerrainMaterial.SetFloat("Stratum4NormalTile", map.Width / Textures[5].NormalScale);
-            TerrainMaterial.SetFloat("Stratum5NormalTile", map.Width / Textures[6].NormalScale);
-            TerrainMaterial.SetFloat("Stratum6NormalTile", map.Width / Textures[7].NormalScale);
-            
-            GenerateArrays();
-		}
-
-		if (Layer <= 0)
-		{
-			TerrainMaterial.SetFloat("LowerAlbedoTile", map.Width / Textures[0].AlbedoScale);
-			TerrainMaterial.SetFloat("LowerNormalTile", map.Width / Textures[0].NormalScale);
-			TerrainMaterial.SetTexture("LowerAlbedoSampler", Textures[0].Albedo);
-			TerrainMaterial.SetTexture("LowerNormalSampler", Textures[0].Normal);
-		}
-
-		if (Layer >= 1 && Layer <= 7)
-		{
-			string IdStrig = (Layer - 1).ToString();
-			TerrainMaterial.SetFloat("Stratum" + IdStrig + "AlbedoTile", map.Width / Textures[Layer].AlbedoScale);
-			TerrainMaterial.SetFloat("Stratum" + IdStrig + "NormalTile", map.Width / Textures[Layer].NormalScale);
-			GenerateArrays();
-		}
-		
-		if (Layer == 8 || Layer < 0)
-		{
-			TerrainMaterial.SetFloat("Stratum7AlbedoTile", map.Width / Textures[8].AlbedoScale);
-			TerrainMaterial.SetFloat("Stratum7NormalTile", map.Width / Textures[8].NormalScale);
-			TerrainMaterial.SetTexture("Stratum7AlbedoSampler", Textures[8].Albedo);
-			TerrainMaterial.SetTexture("Stratum7NormalSampler", Textures[8].Normal);
-		}
-
-		if (Layer == 9 || Layer < 0)
-		{
-			TerrainMaterial.SetFloat("UpperAlbedoTile", map.Width / Textures[9].AlbedoScale);
-			TerrainMaterial.SetTexture("UpperAlbedoSampler", Textures[9].Albedo);
-		}
-	}
-
-	// We need an array texture to reduce the amount of samplers in the shader,
-	// but we exclude stratum 7 as it might hold very large textures.
-	void GenerateArrays()
-	{
-		int ArraySize = 4;
-		int ArrayMipMapCount = 3;
-		for (int i = 0; i < 7; i++)
-		{
-			Texture2D stratumTexture = Textures[i + 1].Albedo;
-			ArraySize = FindArraySize(stratumTexture, ArraySize);
-			ArrayMipMapCount = FindArrayMipMapCount(stratumTexture, ArrayMipMapCount);
-		}
-
-		Texture2DArray AlbedoArray = new Texture2DArray(ArraySize, ArraySize, 7, TextureFormat.RGBA32, true);
-
-		for (int i = 0; i < 7; i++)
-		{
-			Texture2D stratumAlbedo = Textures[i + 1].Albedo;
-			if(!stratumAlbedo.isReadable)
-			{
-				if(stratumAlbedo != Texture2D.whiteTexture)
-					Debug.LogWarning("Assigned albedo texture is not readable! " + Textures[i + 1].AlbedoPath);
-				continue;
-			}
-
-			if (stratumAlbedo.width <= 4 && stratumAlbedo.height <= 4)
-				continue;
-
-			stratumAlbedo = ScaleStratumTextureIfNeeded(stratumAlbedo, ArraySize, ArrayMipMapCount);
-
-			for (int m = 0; m < ArrayMipMapCount; m++)
-			{
-				AlbedoArray.SetPixels(stratumAlbedo.GetPixels(m), i, m);
-			}
-		}
-
-		AlbedoArray.filterMode = FilterMode.Bilinear;
-		AlbedoArray.anisoLevel = 4;
-		AlbedoArray.Apply(false);
-		TerrainMaterial.SetTexture("_StratumAlbedoArray", AlbedoArray);
-
-		ArraySize = 4;
-		ArrayMipMapCount = 3;
-		for (int i = 0; i < 7; i++)
-		{
-			Texture2D stratumTexture = Textures[i + 1].Normal;
-			ArraySize = FindArraySize(stratumTexture, ArraySize);
-			ArrayMipMapCount = FindArrayMipMapCount(stratumTexture, ArrayMipMapCount);
-		}
-
-		Texture2DArray NormalArray = new Texture2DArray(ArraySize, ArraySize, 7, TextureFormat.RGBA32, true);
-
-		for (int i = 0; i < 7; i++)
-		{
-			Texture2D stratumNormal = Textures[i + 1].Normal;
-			if (!stratumNormal.isReadable)
-			{
-				Debug.LogWarning("Assigned normal texture is not readable! " + Textures[i + 1].NormalPath);
-				continue;
-			}
-
-			if (stratumNormal == null)
-				continue;
-
-			stratumNormal = ScaleStratumTextureIfNeeded(stratumNormal, ArraySize, ArrayMipMapCount);
-
-			for (int m = 0; m < stratumNormal.mipmapCount; m++)
-			{
-				NormalArray.SetPixels(stratumNormal.GetPixels(m), i, m);
-			}
-		}
-
-		NormalArray.filterMode = FilterMode.Bilinear;
-		NormalArray.anisoLevel = 2;
-		NormalArray.Apply(false);
-		TerrainMaterial.SetTexture("_StratumNormalArray", NormalArray);
-	}
-
-	private static int FindArraySize(Texture2D stratumTexture, int ArraySize)
-	{
-		if (stratumTexture == null)
-			return ArraySize;
-		if (stratumTexture.width > ArraySize)
-		{
-			ArraySize = stratumTexture.width;
-		}
-		if (stratumTexture.height > ArraySize)
-		{
-			ArraySize = stratumTexture.height;
-		}
-
-		return ArraySize;
-	}
-
-	private static int FindArrayMipMapCount(Texture2D stratumTexture, int ArrayMipMapCount)
-	{
-		if (stratumTexture.mipmapCount > ArrayMipMapCount)
-		{
-			ArrayMipMapCount = stratumTexture.mipmapCount;
-		}
-
-		if (stratumTexture.mipmapCount > ArrayMipMapCount)
-		{
-			ArrayMipMapCount = stratumTexture.mipmapCount;
-		}
-
-		return ArrayMipMapCount;
-	}
-
-	/// A copy of `stratumTexture` at ArraySize square with a full mip chain,
-	/// ready for Texture2DArray.SetPixels. Rebuilding the chain with
-	/// Apply(true) instead of copying the source's own levels works for any
-	/// mix of sizes and mip counts (the old copy indexed past the source's
-	/// levels when a layer was small, e.g. a 4x4 placeholder).
-	private static Texture2D ScaleStratumTextureIfNeeded(Texture2D stratumTexture, int ArraySize, int ArrayMipMapCount)
-	{
-		int fullChain = 1 + (int)Mathf.Log(ArraySize, 2);
-		if (stratumTexture.width == ArraySize && stratumTexture.height == ArraySize && stratumTexture.mipmapCount == fullChain)
-			return stratumTexture;
-
-		Texture2D scaled = stratumTexture.width == ArraySize && stratumTexture.height == ArraySize
-			? stratumTexture
-			: TextureScale.Bilinear(stratumTexture, ArraySize, ArraySize);
-		var result = new Texture2D(ArraySize, ArraySize, TextureFormat.RGBA32, true, false);
-		result.SetPixels(scaled.GetPixels(0), 0);
-		result.Apply(true);
-		return result;
-	}
-
-	public void UpdateScales(int id)
-	{
-		if (id == 0)
-		{
-			TerrainMaterial.SetFloat("LowerAlbedoTile", map.Width / Textures[0].AlbedoScale);
-			TerrainMaterial.SetFloat("LowerNormalTile", map.Width / Textures[0].NormalScale);
-		}
-		else if (id == 9)
-		{
-			TerrainMaterial.SetFloat("UpperAlbedoTile", map.Width / Textures[9].AlbedoScale);
-			TerrainMaterial.SetFloat("UpperNormalTile", map.Width / Textures[9].NormalScale);
-		}
+			for (int i = 0; i < Sanctuary.MapFormat.SanMapDocument.StratumCount; i++) Sanctuary.SanctuaryHdrpTerrain.RefreshLayer(i);
 		else
-		{
-			string IdStrig = (id - 1).ToString();
-			TerrainMaterial.SetFloat("Stratum" + IdStrig + "AlbedoTile", map.Width / Textures[id].AlbedoScale);
-			TerrainMaterial.SetFloat("Stratum" + IdStrig + "NormalTile", map.Width / Textures[id].NormalScale);
-		}
+			Sanctuary.SanctuaryHdrpTerrain.RefreshLayer(Layer);
 	}
+
+	/// After the Textures page's scale changes.
+	public void UpdateScales(int id) => SetTextures(id);
 #endregion
 
 #region Saving
@@ -938,9 +715,6 @@ public partial class MapScene : MonoBehaviour
 
 		if (shaderId >= 0)
         {
-            Textures[8].AlbedoScale = 10000;  // Use terrain info texture
-            Textures[8].NormalScale = 10000;  // Use terrain normal texture
-            SetTextures(8);
             MapLuaParser.Current.EditMenu.TexturesMenu.ShaderTools.interactable = true;
             MapLuaParser.Current.EditMenu.TexturesMenu.ShaderTools.alpha = 1;
             if (shaderId >= 100)

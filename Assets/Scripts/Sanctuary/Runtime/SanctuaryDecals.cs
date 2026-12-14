@@ -1,7 +1,8 @@
 // The map's decals ("decals": [{blueprintPath, transforms: [{position,
-// rotation, scale}]}], as SanMap.DecalType/DecalTransform). The editor can't
-// draw them (they're HDRP decal projectors); it shows each as a ring and can
-// add, erase and list them, and keeps alloy_spot decals with their markers.
+// rotation, scale}]}], as SanMap.DecalType/DecalTransform). SanctuaryGameMarkers
+// draws them with the game's decal materials; this edits the list (add,
+// erase, list, rings for the decal tool) and keeps alloy_spot decals with
+// their markers.
 // Edits go straight into the map's JSON, which the save writes as it is.
 using System;
 using System.Collections.Generic;
@@ -44,6 +45,27 @@ namespace Sanctuary
 		}
 
 		static float P(JObject tr, string axis) => (float?)tr["position"]?[axis] ?? 0f;
+
+		/// Every decal's blueprint and transform as the map stores it (game
+		/// metres, origin south-west).
+		public static IEnumerable<(string type, Vector3 position, Quaternion rotation, Vector3 scale)> Transforms()
+		{
+			var a = Array();
+			if (a == null) yield break;
+			foreach (var t in a.OfType<JObject>())
+			{
+				var type = t.Value<string>("blueprintPath");
+				foreach (var tr in (t["transforms"] as JArray ?? new JArray()).OfType<JObject>())
+				{
+					var r = tr["rotation"] as JObject;
+					var sc = tr["scale"] as JObject;
+					yield return (type,
+						new Vector3(P(tr, "x"), P(tr, "y"), P(tr, "z")),
+						r == null ? Quaternion.identity : new Quaternion((float?)r["x"] ?? 0, (float?)r["y"] ?? 0, (float?)r["z"] ?? 0, (float?)r["w"] ?? 1),
+						sc == null ? Vector3.one : new Vector3((float?)sc["x"] ?? 1, (float?)sc["y"] ?? 1, (float?)sc["z"] ?? 1));
+				}
+			}
+		}
 
 		/// For undo: the whole decal list as it is now.
 		public static Action Snapshot()

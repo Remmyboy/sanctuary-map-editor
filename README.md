@@ -602,19 +602,11 @@ linear light:
   war, ground nobody sees is blended 80% towards a desaturated blue-grey
   copy of itself.
 
-The editor bakes albedo x remap into each layer's on-screen texture, with
-the mask height in its alpha, and does the blend, the far pass and its fade,
-the wet-ground darkening and the tint in the terrain shader. The deferred
-lighting then follows the game's chain above for the terrain and props
-(`SanctuaryLighting`, `SanctuaryPhysical.cginc`); the layers' occlusion is
-a texture array (`SanctuaryLayerAO`) blended alongside the colours and
-passed in the GBuffer. The sky's light is stored
-as spherical harmonics per sky image and clamp level, integrated from the
-game's sky images (no image is shipped). The **FoW** button on the toolbar
-(or `-fow`) shows the fog-of-war look. Not modelled: specular, bloom,
-vignette, screen-space ambient occlusion and contact shadows. `-nophysical` goes back to the old fitted
-brightness; `-nofar`, `-nowatertint`, `-notint`, `-noheightblend` and
-`-nogeometry` turn the parts off for comparisons.
+Since v0.3.13 the editor draws all of this with the game's own terrain
+material and HDRP (see "HDRP and the game's own rendering" below); the
+editor's earlier re-implementation of it in a built-in pipeline shader is
+gone. The **FoW** button on the toolbar (or `-fow`) shows the fog-of-war
+look.
 
 What came from where in the game's code:
 
@@ -658,7 +650,31 @@ its shaders, settings and rendering code into this editor on 2026-12-14
 **Loaded from the installed game at runtime** (its AssetBundles, by asset
 path, through `SanGamedata.LoadGameAsset`): the terrain material
 (`RTS_TerrainLit.mat`) and the layer textures, prop materials, the HDRI sky
-cubemaps, the FFT water material, mesh and simulation compute shader.
+cubemaps, the FFT water material, mesh and simulation compute shader, and
+the marker visuals below.
+
+**Markers and decals from the game's own data** (`SanctuaryGameTemplates`,
+`SanctuaryGameMarkers`). The editor reads the installed game's Lua data
+(`engine/lua`, the plain-text tables the game itself loads) for the names
+of what to draw, and loads those assets from the bundles, so it follows the
+game when the game changes them:
+- alloy spots: `common/resourceSpot.lua` (`ResourcesInfo.alloys`) names the
+  strategic icon (`alloy_spot`), the decal (`alloy_spot.sandecal`) and the
+  marker template (`alloyMarker.santp`); each alloy marker is drawn as the
+  game builds a resource spot (`resourceSpotTemplateLoader.lua`: the
+  template's meshes and materials, and the decal projected straight down,
+  at the game's spot scale 2 from `mapUtils.lua`);
+- spawns: the commander's strategic icon, named by the unit template whose
+  `displayName` is "Commander" (`icon = {shape, tech, symbol}` gives
+  `Gameplay/StrategicIcons/<shape>_<tech>_<symbol>_normal.png`, as
+  `unitTemplateLoader.lua` does), its team colour an editor red (the game's
+  colours come from the lobby, not the map);
+- the map's `decals` list: each as an HDRP decal projector with the
+  `.sandecal`'s material, size x |scale|, fade and draw distance, as the
+  game's `TxRenderSystem_UpdateDecals` sets them up.
+The icons replace the editor's old marker meshes (still the click target,
+kept the same size on screen). Anything missing from the install leaves
+the editor's own marker. `-view nomarkers` hides the icons for screenshots.
 
 **Copied from the game's source** (`trebuchet` and `SanAssets` repositories):
 
@@ -675,6 +691,7 @@ cubemaps, the FFT water material, mesh and simulation compute shader.
 | `Assets/Scripts/GameRendering/WaterPass.cs` | `trebuchet/Assets/Scripts/EM/Map/WaterPass/` |
 | `Assets/Settings/HDRenderPipelineAsset.asset`, `HDRenderPipelineGlobalSettings.asset` | `trebuchet/Assets/Settings/` |
 | `Assets/Resources/Volumes/MapProfile.asset`, `ShadowVolume.asset`, `HDRPDefaultSettings.asset` | `trebuchet/Assets/Settings/Volumes/` |
+| `Assets/Resources/Shaders/Markers/StrategicIcon.shader` (icon decoding only: magenta team colour key; resource icons' red outline and pulsing green glow) | written after `SanAssets/.../Shaders/StrategicIcons/StrategicIconUtils.hlsl` and `StrategicIcon_Resource.shadergraph`; the game's own icon shaders need its icon renderer's data, so they can't be used as they are |
 
 Each copied file says at its top what, if anything, was changed. How the
 editor drives them (`SanctuaryHdrpTerrain`, `SanctuaryHdrpLighting`,
@@ -690,7 +707,7 @@ are scaled by 0.1 (or tilings by 10) where they are applied.
 is gone. So:
 - the editor's GL line drawing (areas, marker connections, spawn ranges,
   chains, ruler) goes through `OverlayGL`, drawn by `OverlayPass` after
-  post-processing on the main camera; the old LinesCamera is switched off;
+  post-processing on the main camera (the old LinesCamera is gone);
 - the terrain overlays (brush, grid, centre lines, slope, terrain types,
   mask view, pathing/build) are `TerrainOverlayPass`, a screen-space pass
   that rebuilds each pixel's world position from depth and touches only
@@ -704,7 +721,15 @@ is gone. So:
 Debug flags: `-hdrpdebug` (logs the resolved lighting, volumes, cameras and
 terrain material), `-hdrpdepth` (shows the depth buffer), `-disable
 fog,paf,ao,contact,bloom,vignette,sky,sun,shadows`, `-cam x,z,zoom,pitch,yaw`
-and `-view grid,build,ai,lines,slope,maskN,hideN` (for screenshots).
+and `-view grid,build,ai,lines,slope,maskN,hideN,nomarkers` (for screenshots).
+
+**Removed with the move.** The built-in pipeline's leftovers are deleted:
+the deferred shading override and `SanctuaryPhysical.cginc`, the image
+effects (`Standard Assets`), the planar water reflection cameras, the glow
+and LOD test components, the layer occlusion array, the old terrain look
+globals and their comparison flags (`-nofar`, `-notint`, ...), and unused
+FA shaders, materials and prefabs (decal, prop, unit, icon and wave
+shaders).
 
 ## Release zip
 
