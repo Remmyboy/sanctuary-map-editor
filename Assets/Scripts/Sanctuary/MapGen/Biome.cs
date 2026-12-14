@@ -61,6 +61,10 @@ namespace Sanctuary.MapGen
 		public int[][] PreviewColors;
 		public int[] WaterColor = { 40, 80, 100 };
 
+		/// Light values written over the template's. None by default: the
+		/// game's own generator keeps each template's lighting (its Tropical
+		/// maps carry The Forge's sun, sky and exposure exactly), and the game
+		/// draws whatever the map holds.
 		public Dictionary<string, double> LightOverrides = new Dictionary<string, double>();
 
 		public int Role(LayerRole r) => Roles.TryGetValue(r, out int i) ? i : -1;
@@ -92,7 +96,6 @@ namespace Sanctuary.MapGen
 				new[] { 92, 100, 58 }, new[] { 78, 104, 52 }, new[] { 72, 92, 62 }, new[] { 176, 150, 108 }, new[] { 118, 104, 96 },
 				new[] { 112, 92, 70 }, new[] { 84, 68, 52 }, new[] { 104, 112, 62 }, new[] { 184, 124, 84 },
 			},
-			LightOverrides = { ["sunDA"] = 24, ["sunTemperature"] = 5600, ["exposure"] = 11.8 },
 		};
 
 		public static readonly Biome Desert = new Biome
