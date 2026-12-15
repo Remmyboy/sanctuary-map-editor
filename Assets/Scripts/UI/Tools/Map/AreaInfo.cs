@@ -82,7 +82,7 @@ public class AreaInfo : MonoBehaviour {
 		if (!Sanctuary) return;
 		var edit = MapLuaParser.Current?.EditMenu;
 		if (edit == null) return;
-		if (!drawing && Input.GetMouseButtonDown(0) && edit.MauseOnGameplay && !global::Sanctuary.SanctuaryPropsPanel.ToolActive && MouseOnMap(out var start))
+		if (!drawing && Input.GetMouseButtonDown(0) && edit.MauseOnGameplay && !global::Sanctuary.SanctuaryPropsPanel.ToolActive && !global::Sanctuary.SanctuarySculptPanel.ToolActive && MouseOnMap(out var start))
 		{
 			drawing = true; drawUndoTaken = false; drawFrom = Snap(start);
 		}

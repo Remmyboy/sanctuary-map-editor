@@ -27,6 +27,8 @@ public partial class Undo : MonoBehaviour {
 	public List<HistoryObject> History = new List<HistoryObject>(50);
 	public List<HistoryObject> RedoHistory = new List<HistoryObject>(50);
 	int				CurrentStage;
+	/// How many steps are applied (History.Count once nothing is undone).
+	public int Stage => CurrentStage;
 
 	void Awake(){
 		Current = this;
@@ -99,6 +101,7 @@ public partial class Undo : MonoBehaviour {
 	}
 
 	public void DoUndo(){
+		global::Sanctuary.SanctuarySculpt.ClearPreview();
 		// Add current stage of same type as "Undo" command
 		int UndoTo = CurrentStage - 1;
 
@@ -114,6 +117,7 @@ public partial class Undo : MonoBehaviour {
 	}
 
 	public void DoRedo(){
+		global::Sanctuary.SanctuarySculpt.ClearPreview();
 		// Use RedoCommand
 		if(CurrentStage == History.Count){
 			Debug.LogWarning("Cant redo: current");

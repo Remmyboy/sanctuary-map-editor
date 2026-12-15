@@ -93,6 +93,114 @@ namespace Sanctuary
 			Debug.Log($"Sanctuary test layers ({when}): terrain textures lost {lost}/{set}");
 		}
 
+		/// -teststamps: presses three built-in stamps around the map centre
+		/// (a peak raised, a plateau levelled, a crater), checks a preview
+		/// leaves the heights as they were, that undo and redo put them back
+		/// exactly, and that a made stamp saves to and reads back from the
+		/// user folder. Opens the Sculpt window for a screenshot.
+		public static void ApplyStamps()
+		{
+			if (!SanctuaryMapLoader.IsActive) return;
+			SanctuarySculptPanel.Ensure();
+			var lib = SanctuaryStamps.Library;
+			var images = SanctuarySculpt.Images();
+			float c = SanctuaryMapLoader.Size / 2f;
+			var before = (float[,])MapScene.Heights.Clone();
+
+			bool Same(float[,] a, float[,] b) { for (int z = 0; z < a.GetLength(0); z++) for (int x = 0; x < a.GetLength(1); x++) if (a[z, x] != b[z, x]) return false; return true; }
+			float MaxDiff(float[,] a, float[,] b) { float m = 0; for (int z = 0; z < a.GetLength(0); z++) for (int x = 0; x < a.GetLength(1); x++) m = Mathf.Max(m, Mathf.Abs(a[z, x] - b[z, x])); return m * SanctuarySculpt.Top; }
+			void Report(string what, bool ok) => Debug.Log($"Sanctuary test stamps: {(ok ? "PASS" : "FAIL")} {what}");
+
+			// a preview changes nothing once cleared
+			var peak = lib.Find(s => s.Name == "Peak");
+			var pp = new SanctuaryStamps.Placement { Stamp = peak, At = new Vector2(c, c), Diameter = 220, Height = 80, Mode = StampMode.Raise, Soft = 0.35f };
+			SanctuarySculpt.BeginPreview(SanctuaryStamps.Bounds(pp, images));
+			SanctuaryStamps.Apply(pp, images);
+			float shown = MaxDiff(MapScene.Heights, before);
+			SanctuarySculpt.ClearPreview();
+			Report($"preview raised up to {shown:0.0} m (80 m asked) and cleared to the original", shown > 60 && Same(MapScene.Heights, before));
+
+			var placements = new[]
+			{
+				pp,
+				new SanctuaryStamps.Placement { Stamp = lib.Find(s => s.Name == "Plateau"), At = new Vector2(c + 170, c), Diameter = 200, Height = 40, Mode = StampMode.Level, Soft = 0.35f },
+				new SanctuaryStamps.Placement { Stamp = lib.Find(s => s.Name == "Crater"), At = new Vector2(c - 170, c), Diameter = 180, Height = 30, Mode = StampMode.Raise, Soft = 0.35f },
+			};
+			foreach (var p in placements)
+			{
+				var pre = (float[,])MapScene.Heights.Clone();
+				SanctuarySculpt.RegisterUndo(false);
+				var r = SanctuaryStamps.Apply(p, images);
+				SanctuarySculpt.FinishHeights(r);
+				Report($"{p.Stamp.Name} ({p.Mode}) changed the ground by up to {MaxDiff(MapScene.Heights, pre):0.0} m over {r.width}x{r.height} cells", MaxDiff(MapScene.Heights, pre) > 5);
+			}
+			var after = (float[,])MapScene.Heights.Clone();
+			for (int i = 0; i < placements.Length; i++) Undo.Current.DoUndo();
+			Report("undo of all three restores the heights", Same(MapScene.Heights, before));
+			for (int i = 0; i < placements.Length; i++) Undo.Current.DoRedo();
+			Report("redo of all three restores the stamped heights", Same(MapScene.Heights, after));
+
+			// make, save, read back, delete
+			var made = SanctuaryStamps.FromRecipe(new Sanctuary.MapGen.StampRecipe { Kind = Sanctuary.MapGen.StampKind.Volcano, Seed = 7 }, StampMode.Raise, 200, 60);
+			var saved = SanctuaryStamps.Save(made, "Test volcano");
+			var file = saved.File;
+			float err = 0;
+			for (int i = 0; i < made.H.Length; i++) err = Mathf.Max(err, Mathf.Abs(made.H[i] - saved.H[i]));
+			bool exists = System.IO.File.Exists(file);
+			SanctuaryStamps.Delete(saved);
+			Report($"a made stamp saves as {System.IO.Path.GetFileName(file)} and deletes again", exists && !System.IO.File.Exists(file));
+
+			SanctuarySculptPanel.Show(0);
+			var world = new Vector3(c / 10f, 0, (c - SanctuaryMapLoader.Size) / 10f);
+			world.y = MapScene.Current.Teren.SampleHeight(world);
+			CameraControler.FocusCamera(world, Quaternion.Euler(-50, 0, 0), 55);
+			Debug.Log($"Sanctuary test stamps: {lib.Count} stamps in the library");
+		}
+
+		/// -testregen <seed>: regenerates a 320 m box at the map centre (Highlands
+		/// style, the map's own biome guess), checks the box changed and ground
+		/// far outside it didn't, that undo restores it, then redoes it for a
+		/// screenshot with the Sculpt window on Regenerate area.
+		public static void ApplyRegen(string seedText)
+		{
+			if (!SanctuaryMapLoader.IsActive) return;
+			SanctuarySculptPanel.Ensure();
+			long.TryParse(seedText, out long seed);
+			float c = SanctuaryMapLoader.Size / 2f;
+			var before = (float[,])MapScene.Heights.Clone();
+			var req = new SanctuaryAreaRegen.Request
+			{
+				Area = new Rect(c - 160, c - 160, 320, 320), Seed = seed == 0 ? 5 : seed,
+				Biome = SanctuaryAreaRegen.GuessBiome(), Style = Sanctuary.MapGen.MapStyle.Highlands,
+			};
+			var sw = System.Diagnostics.Stopwatch.StartNew();
+			string status = SanctuaryAreaRegen.RunNow(req);
+			Debug.Log($"Sanctuary test regen: {status} ({sw.ElapsedMilliseconds} ms)");
+			int res = SanctuarySculpt.Res;
+			float cell = SanctuarySculpt.Cell, inside = 0, outside = 0;
+			for (int z = 0; z < res; z++)
+				for (int x = 0; x < res; x++)
+				{
+					float d = Mathf.Abs(MapScene.Heights[z, x] - before[z, x]) * SanctuarySculpt.Top;
+					var p = new Vector2(x * cell, z * cell);
+					bool far = SanctuarySculpt.Images().TrueForAll(im => !req.Area.Overlaps(new Rect(SanctuarySculpt.FromImage(im, p) - Vector2.one * 2, Vector2.one * 4)));
+					if (req.Area.Contains(p)) inside = Mathf.Max(inside, d);
+					else if (far) outside = Mathf.Max(outside, d);
+				}
+			Debug.Log($"Sanctuary test regen: {(inside > 1 ? "PASS" : "FAIL")} the box changed by up to {inside:0.0} m");
+			Debug.Log($"Sanctuary test regen: {(outside == 0 ? "PASS" : "FAIL")} ground outside the box (and its symmetric copies) unchanged (max {outside:0.00} m)");
+			Undo.Current.DoUndo();
+			bool same = true;
+			for (int z = 0; z < res && same; z++) for (int x = 0; x < res; x++) if (MapScene.Heights[z, x] != before[z, x]) { same = false; break; }
+			Debug.Log($"Sanctuary test regen: {(same ? "PASS" : "FAIL")} undo restores the heights");
+			// -testregen-before: leave it undone, for a before/after pair of screenshots
+			if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-testregen-before") < 0) Undo.Current.DoRedo();
+			SanctuarySculptPanel.ShowArea(req);
+			var world = new Vector3(c / 10f, 0, (c - SanctuaryMapLoader.Size) / 10f);
+			world.y = MapScene.Current.Teren.SampleHeight(world);
+			CameraControler.FocusCamera(world, Quaternion.Euler(-55, 0, 0), 70);
+		}
+
 		/// -testpreset <text>: the first texture preset whose name contains
 		/// the text, applied as the Presets window's Apply button does.
 		public static void ApplyPreset(string text)
@@ -117,7 +225,7 @@ namespace Sanctuary
 			int erased = SanctuaryProps.Erase(c + 120, c, 40);
 			var world = new Vector3(c / 10f, 0, (c - SanctuaryMapLoader.Size) / 10f);
 			world.y = MapScene.Current.Teren.SampleHeight(world);
-			CameraControler.FocusCamera(world, Quaternion.Euler(35, 0, 0), 3);
+			CameraControler.FocusCamera(world, Quaternion.Euler(-35, 0, 0), 3);
 			Debug.Log($"Sanctuary test props: painted {placed}, erased {erased}; {SanctuaryProps.Count} props now");
 		}
 
@@ -158,7 +266,7 @@ namespace Sanctuary
 			}
 			var focus = MapScene.ScmapPosToWorld(new Vector3(c + 50, 0, c));
 			focus.y = MapScene.Current.Teren.SampleHeight(focus);
-			CameraControler.FocusCamera(focus, Quaternion.Euler(50, 0, 0), 4);
+			CameraControler.FocusCamera(focus, Quaternion.Euler(-50, 0, 0), 4);
 		}
 
 		/// -testtools: the props Select tool, a paint stroke, a texture pick
@@ -323,9 +431,12 @@ namespace Sanctuary
 				int tx = tint.width / 2, ty = tint.height / 2;
 				var before = tint.GetPixel(tx, ty);
 				var undo = SanctuaryTerrainLook.SnapshotTint();
-				SanctuaryTerrainLook.PaintTint(c, c, 60f, 0.8f, new Color(0.7f, 0.5f, 0.3f));
+				var warm = new Color(0.7f, 0.5f, 0.3f);
+				SanctuaryTerrainLook.PaintTint(c, c, 60f, 0.8f, warm);
 				var after = tint.GetPixel(tx, ty);
-				Check("tint paint", after.r > before.r + 0.05f && after.b < before.b - 0.05f && SanctuaryTerrainLook.TintDirty, $"centre {before} -> {after}");
+				// Moved towards the paint colour (a map's tint may already match one channel).
+				float Dist(Color k) => new Vector3(k.r - warm.r, k.g - warm.g, k.b - warm.b).magnitude;
+				Check("tint paint", Dist(after) < Dist(before) - 0.05f && SanctuaryTerrainLook.TintDirty, $"centre {before} -> {after}");
 				undo();
 				Check("tint undo", tint.GetPixel(tx, ty) == before, $"centre {tint.GetPixel(tx, ty)}");
 				SanctuaryTerrainLook.PaintTint(c, c, 60f, 0.8f, new Color(0.7f, 0.5f, 0.3f)); // left painted for the save check

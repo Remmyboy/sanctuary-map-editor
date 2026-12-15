@@ -76,7 +76,7 @@ namespace Sanctuary
 		static int[] Sizes => GenOptions.Sizes;
 
 		static Rect Opener => SanctuaryRestyle.Enabled ? new Rect(Screen.width / 2f - 90, Screen.height * 0.5f, 180, 38) : new Rect(Screen.width / 2f - 75 - 96, 3, 90, 22);
-		static string ScratchDir => Path.Combine(Application.temporaryCachePath, "MapGen");
+		internal static string ScratchDir => Path.Combine(Application.temporaryCachePath, "MapGen");
 		static long NewSeed() => UnityEngine.Random.Range(1, 999999);
 
 		/// A roll someone opened and saved: a file in it is newer than the
@@ -197,7 +197,7 @@ namespace Sanctuary
 
 		/// The generator tool shipped next to the editor (SanMapGen\SanMapGen.exe),
 		/// or in a development checkout the CLI's Release build; null if absent.
-		static string ToolExe
+		internal static string ToolExe
 		{
 			get
 			{

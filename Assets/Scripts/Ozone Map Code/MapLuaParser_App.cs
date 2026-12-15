@@ -80,6 +80,8 @@ public partial class MapLuaParser : MonoBehaviour
 			if (Args[i] == "-testmarkers") Sanctuary.SanctuaryTestEdit.ApplyMarkers();
 			if (Args[i] == "-testlayers") Sanctuary.SanctuaryTestEdit.ApplyLayers();
 			if (Args[i] == "-testprops") Sanctuary.SanctuaryTestEdit.ApplyProps();
+			if (Args[i] == "-teststamps") Sanctuary.SanctuaryTestEdit.ApplyStamps();
+			if (Args[i] == "-testregen" && i + 1 < Args.Length) Sanctuary.SanctuaryTestEdit.ApplyRegen(Args[i + 1]);
 			if (Args[i] == "-testtools") Sanctuary.SanctuaryTestEdit.ApplyTools();
 			if (Args[i] == "-testplace") Sanctuary.SanctuaryTestEdit.ApplyPlace();
 				if (Args[i] == "-testdrag") Sanctuary.SanctuaryTestEdit.ApplyDrag();

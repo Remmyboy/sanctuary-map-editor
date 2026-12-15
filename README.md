@@ -482,7 +482,16 @@ terrain's layer textures went missing each time; it should be 0), `-testprops` (
 within 40 m of a point 120 m east erased), `-testtools` (19 PASS/FAIL checks
 of the Select tool, a paint stroke, a texture pick, a tint and a drawn
 playable area, each undone and redone through the editor's undo; leaves the
-playable area at 200-824 m, one prop moved 20 m east and one deleted).
+playable area at 200-824 m, one prop moved 20 m east and one deleted). `-teststamps` (the 17 built-in stamps
+made, a preview shown and cleared, Peak raised by 80 m, Plateau levelled and
+Crater placed through the symmetry, all undone and redone, and a made stamp
+saved and deleted) and `-testregen <seed>` (a 320 m box at the centre
+regenerated in Highlands style; checks the ground outside the box is
+unchanged and undo restores it; add `-testregen-before` to leave it undone,
+for a before-and-after screenshot pair).
+
+`-teststamps` and `-testregen 5` on Two Step Shuffle: all pass (2026-12-15).
+A Peak at 80 m raises the ground by 79.9 m, and the area takes 4.5 s.
 
 `-testtools` on Two Step Shuffle: 19 of 19 pass, and the saved map differs from
 the original in exactly the area and the two props. Saved into the game, a

@@ -41,6 +41,21 @@ namespace Sanctuary
 			line.enabled = true;
 		}
 
+		/// A closed outline through Sanctuary points, following the ground.
+		public void Polygon(Vector2[] corners)
+		{
+			const int perSide = 32;
+			line.positionCount = perSide * corners.Length;
+			for (int s = 0; s < corners.Length; s++)
+				for (int i = 0; i < perSide; i++)
+				{
+					var p = Vector2.Lerp(corners[s], corners[(s + 1) % corners.Length], i / (float)perSide);
+					line.SetPosition(s * perSide + i, OnGround(p.x, p.y));
+				}
+			Fit();
+			line.enabled = true;
+		}
+
 		/// A rectangle between Sanctuary corners (x0, z0) and (x1, z1),
 		/// following the ground along each side.
 		public void Rect(float x0, float z0, float x1, float z1)

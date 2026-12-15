@@ -41,6 +41,8 @@ namespace Sanctuary
 		{
 			SanctuaryProps.Clear();
 			SanctuaryPropsPanel.Close();
+			SanctuarySculpt.DropPreview();
+			SanctuarySculptPanel.Close();
 			Folder = null;
 			MarkerSourceType.Clear();
 			TerrainAtLoad = null;
@@ -264,6 +266,7 @@ namespace Sanctuary
 			yield return null;
 			SanctuaryProps.LoadFromMap(m);
 			SanctuaryPropsPanel.Ensure();
+			SanctuarySculptPanel.Ensure();
 			SanctuaryToolbar.Ensure();
 
 			// ---- done ---------------------------------------------------

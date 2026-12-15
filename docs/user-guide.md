@@ -41,7 +41,7 @@ through Steam. If it can't, set the game folder in **Edit > Preferences**.
 ## The left rail
 
 Each icon opens a tool. Map, Terrain, Textures and Markers open in the panel
-beside the rail; Props and Generate open as windows.
+beside the rail; Props, Sculpt and Generate open as windows.
 
 ### Map
 
@@ -114,6 +114,45 @@ Trees, rocks and so on.
 
 While a props tool is on, the terrain and texture brushes stay out of the
 way. Picking another tool on the rail turns the props tool off.
+
+### Sculpt
+
+Shapes the ground a piece at a time. It has three tabs.
+
+**Stamps:** ready-made hills, mountains, ridges, plateaus, cliffs, ramps,
+craters, valleys, canyons and volcanoes.
+
+1. Pick a stamp, then **Raise**, **Lower** or **Level**. Level flattens the
+   ground around the stamp to its rim first, which suits plateaus and
+   cliffs on a slope.
+2. Set the size, height, turn and edge fade. A preview follows the cursor
+   and a ring shows where each symmetric copy will land.
+3. Turn on **Place on the map** and click. **[** and **]** change the size,
+   comma and full stop turn it, and holding **Alt** swaps Raise and Lower.
+   **Esc** stops placing. Ctrl+Z undoes a stamp.
+
+**Capture** takes the ground inside the circle as a new stamp, saved under
+**My stamps**.
+
+**New stamp:** makes a new stamp from a kind (hill, mesa, cliff, dunes,
+rocks and so on) and a seed. Roughness, erosion, terraces, sharpness and
+stretch change its look, and the preview updates as you move them. Try it
+on the map, or save it to **My stamps**. New seed gives a different stamp of
+the same kind.
+
+**Regenerate area:** reruns the map generator inside a box.
+
+1. Click **Draw a new box** and drag it out on the map.
+2. Pick a style, a biome, the relief and a seed.
+3. Choose what to replace: ground, textures, props, or any mix. **Edge
+   blend** is how wide the fade into the old ground is. "Raise or lower the
+   new ground to meet the old" keeps the new ground at the old height at the
+   edge.
+4. Click **Generate**. **Try another seed** swaps the last result for a new
+   one, and Ctrl+Z undoes the whole area.
+
+Ground outside the box (and its symmetric copies) stays as it was. Textures
+only change on layers that use the same textures as the chosen biome.
 
 ### Generate
 

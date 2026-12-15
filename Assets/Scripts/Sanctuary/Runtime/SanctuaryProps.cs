@@ -330,5 +330,55 @@ namespace Sanctuary
 			if (removed > 0) Edited();
 			return removed;
 		}
+
+		/// Removes every prop (x, z) for which `inside` is true; returns how many.
+		public static int RemoveWhere(Func<double, double, bool> inside)
+		{
+			int removed = 0;
+			foreach (var t in types.Values)
+			{
+				int before = t.Transforms.Count;
+				t.Transforms.RemoveAll(s => inside(s.Position.X, s.Position.Z));
+				if (t.Transforms.Count != before) { removed += before - t.Transforms.Count; Rebuild(t); }
+			}
+			if (removed > 0) Edited();
+			return removed;
+		}
+
+		/// Adds props of one type as they are (positions already on the ground).
+		public static int AddMany(string blueprintPath, IEnumerable<SanTransform> transforms)
+		{
+			var t = Type(blueprintPath);
+			if (t.Failed) return 0;
+			int before = t.Transforms.Count;
+			t.Transforms.AddRange(transforms);
+			int added = t.Transforms.Count - before;
+			if (added > 0) { Rebuild(t); Edited(); }
+			return added;
+		}
+
+		/// Puts every prop (x, z) for which `inside` is true back on the ground,
+		/// after the ground under it moved. Props are replaced, not changed in
+		/// place, so an undo snapshot taken earlier keeps the old ones.
+		public static int Reseat(Func<double, double, bool> inside)
+		{
+			int moved = 0;
+			foreach (var t in types.Values)
+			{
+				bool any = false;
+				for (int i = 0; i < t.Transforms.Count; i++)
+				{
+					var s = t.Transforms[i];
+					if (!inside(s.Position.X, s.Position.Z)) continue;
+					double y = Math.Round(GroundAt(s.Position.X, s.Position.Z), 3);
+					if (Math.Abs(y - s.Position.Y) < 0.001) continue;
+					t.Transforms[i] = new SanTransform { Position = new SanVec3(s.Position.X, y, s.Position.Z), Rotation = s.Rotation, Scale = s.Scale };
+					any = true; moved++;
+				}
+				if (any) Rebuild(t);
+			}
+			if (moved > 0) Edited();
+			return moved;
+		}
 	}
 }

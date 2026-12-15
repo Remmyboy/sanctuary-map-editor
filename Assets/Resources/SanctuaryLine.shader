@@ -1,9 +1,11 @@
-// HDRP version: vertex-coloured lines, always on top.
+// HDRP version: vertex-coloured lines, always on top. Queue Transparent+110:
+// HDRP draws nothing in the Overlay queue (4000), which left every outline
+// (props brush, playable area, decal rings) invisible after the move.
 Shader "Sanctuary/Line"
 {
 	SubShader
 	{
-		Tags { "Queue"="Overlay" "RenderType"="Transparent" "RenderPipeline"="HDRenderPipeline" }
+		Tags { "Queue"="Transparent+110" "RenderType"="Transparent" "RenderPipeline"="HDRenderPipeline" }
 		ZTest Always ZWrite Off Cull Off
 		Blend SrcAlpha OneMinusSrcAlpha
 		Pass

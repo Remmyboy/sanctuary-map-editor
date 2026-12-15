@@ -51,6 +51,7 @@ namespace Sanctuary
 			var parser = MapLuaParser.Current;
 			var folder = SanctuaryMapLoader.Folder;
 			if (folder == null) yield break;
+			SanctuarySculpt.ClearPreview(); // never save a stamp preview
 
 			MapLuaParser.SavingMapProcess = true;
 			parser.InfoPopup.Show(true, "Saving Sanctuary map...");

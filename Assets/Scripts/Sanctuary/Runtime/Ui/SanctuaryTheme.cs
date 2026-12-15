@@ -108,7 +108,7 @@ namespace Sanctuary
 		// ---- icons -------------------------------------------------------------
 		// Line icons on a 24-unit grid, stroked with a signed-distance raster.
 
-		public enum Icon { Info, Terrain, Layers, Pin, Props, Spark, Close, Dot }
+		public enum Icon { Info, Terrain, Layers, Pin, Props, Spark, Close, Dot, Sculpt }
 
 		static readonly Dictionary<Icon, Sprite> icons = new Dictionary<Icon, Sprite>();
 
@@ -143,6 +143,11 @@ namespace Sanctuary
 					Poly(9, 3, 3.5f, 13, 6.5f, 13, 2.5f, 19, 15.5f, 19, 11.5f, 13, 14.5f, 13, 9, 3);
 					Poly(9, 19, 9, 21.5f);
 					Poly(15.5f, 21.5f, 17, 16, 20, 15, 22, 18.5f, 21, 21.5f, 15.5f, 21.5f);
+					break;
+				case Icon.Sculpt: // a hill pressed down by an arrow
+					Poly(2.5f, 20, 8.5f, 12, 12, 15.5f, 16, 10.5f, 21.5f, 20, 2.5f, 20);
+					Poly(12, 2.5f, 12, 9);
+					Poly(9, 6.5f, 12, 9.5f, 15, 6.5f);
 					break;
 				case Icon.Spark:
 					Poly(10, 3, 11.8f, 9.2f, 18, 11, 11.8f, 12.8f, 10, 19, 8.2f, 12.8f, 2, 11, 8.2f, 9.2f, 10, 3);
