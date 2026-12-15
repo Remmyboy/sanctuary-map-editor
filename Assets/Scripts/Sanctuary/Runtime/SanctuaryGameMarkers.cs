@@ -104,6 +104,24 @@ namespace Sanctuary
 			}
 			graphic.SharedMesh = Quad;
 			graphic.SharedMaterial = mat;
+			UseUiIcon(graphic, tex, resource ? mat.GetColor("_ColorNormal") : SpawnColour);
+		}
+
+		/// The Markers panel's create buttons and marker lists show the same
+		/// game icon. The lists read graphic.Icon when they fill; the buttons
+		/// are fixed scene images, so every image showing the old sprite gets
+		/// the new one. The game's icons are white shapes its shader colours,
+		/// so the image is coloured the same way.
+		static void UseUiIcon(MarkersControler.MarkerPropGraphic graphic, Texture2D tex, Color colour)
+		{
+			var old = graphic.Icon;
+			var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+			sprite.name = tex.name;
+			graphic.Icon = sprite;
+			if (old == null) return;
+			colour.a = 1;
+			foreach (var img in Object.FindObjectsByType<UnityEngine.UI.Image>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+				if (img.sprite == old) { img.sprite = sprite; img.color = colour; img.preserveAspect = true; }
 		}
 
 		static string Path(string p) => System.IO.Path.GetFileNameWithoutExtension(p);

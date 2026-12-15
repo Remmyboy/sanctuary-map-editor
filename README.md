@@ -674,8 +674,9 @@ game when the game changes them:
   `.sandecal`'s material, size x |scale|, fade and draw distance, as the
   game's `TxRenderSystem_UpdateDecals` sets them up.
 The icons replace the editor's old marker meshes (still the click target,
-kept the same size on screen). Anything missing from the install leaves
-the editor's own marker. `-view nomarkers` hides the icons for screenshots.
+kept the same size on screen), and the Markers panel's Spawn and Alloy
+buttons and marker lists show the same icons. Anything missing from the
+install leaves the editor's own marker. `-view nomarkers` hides the icons for screenshots.
 
 **Copied from the game's source** (`trebuchet` and `SanAssets` repositories):
 
