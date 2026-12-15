@@ -9,7 +9,7 @@ public class EditorVersion : MonoBehaviour
 	/// Shown on the start screen, in the status bar and in the readme.
 	public const string Disclaimer = "Unofficial personal project. Not affiliated with or endorsed by the developers or publishers of Sanctuary: Shattered Sun.";
 
-	private const string EditorBuildVersion = "v0.3.14"; // Sanctuary Map Editor; the editor it grew from was v1.2
+	private const string EditorBuildVersion = "v0.3.15"; // Sanctuary Map Editor; the editor it grew from was v1.2
 	private const string EditorPrereleaseTag = "";  // add rcX here for release candidates
 	public bool SearchForNew = true;
 
