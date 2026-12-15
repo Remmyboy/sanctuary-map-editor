@@ -477,7 +477,8 @@ Checked:
 Command line checks, each followed by `-menusave` or `-saveto`:
 `-testmarkers` (a spawn and an alloy spot added at the centre, one alloy spot
 removed), `-testlayers` (layer 2 to Winter `dirty_ground`, layer 1 scale
-doubled), `-testprops` (25 Highlands trees painted at the centre, every prop
+doubled, the texture picker opened then closed, logging how many of the
+terrain's layer textures went missing each time; it should be 0), `-testprops` (25 Highlands trees painted at the centre, every prop
 within 40 m of a point 120 m east erased), `-testtools` (19 PASS/FAIL checks
 of the Select tool, a paint stroke, a texture pick, a tint and a drawn
 playable area, each undone and redone through the editor's undo; leaves the

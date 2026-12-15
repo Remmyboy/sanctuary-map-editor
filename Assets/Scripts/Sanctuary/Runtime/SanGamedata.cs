@@ -395,7 +395,10 @@ namespace Sanctuary
 					var src = LoadAsset<Texture2D>(bundled);
 					if (src == null) { Debug.LogWarning("Sanctuary texture not in its bundle: " + path); return null; }
 					t = ReadableCopy(src, linear, src.width, src.height, true);
-					Resources.UnloadAsset(src); // the copy is what's used; free the GPU original
+					// Not Resources.UnloadAsset: a bundle asset is one object per
+					// bundle, so the terrain material may be drawing this same
+					// texture (LoadGameAsset). Unloading it there turned layers
+					// grey. FreeUnused releases the ones nothing holds.
 				}
 				else if (ext == ".dds") t = DecodeDds(b, path, linear);
 				else if (ext == ".tga") t = TgaToTexture(SanTga.Read(b, path), linear, true);
@@ -416,6 +419,11 @@ namespace Sanctuary
 			return t;
 		}
 
+		/// Frees bundle textures that were only loaded to be copied (pickers,
+		/// layer thumbnails). Unlike Resources.UnloadAsset it keeps whatever
+		/// a material or other live object still uses.
+		public static void FreeUnused() => Resources.UnloadUnusedAssets();
+
 		/// A small preview of a game texture (for pickers), at w x h, without
 		/// keeping a full-size copy. The caller owns the result.
 		public static Texture2D LoadPreview(string path, int w, int h)
@@ -426,7 +434,7 @@ namespace Sanctuary
 				var src = LoadAsset<Texture2D>(bundled);
 				if (src == null) return null;
 				var small = ReadableCopy(src, false, w, h, false, forceSrgbTarget: true);
-				Resources.UnloadAsset(src);
+				// Not unloaded here: see LoadTexture. FreeUnused does it.
 				return small;
 			}
 			if (b == null) return null;

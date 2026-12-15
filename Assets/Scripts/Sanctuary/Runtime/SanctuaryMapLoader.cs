@@ -276,6 +276,9 @@ namespace Sanctuary
 			parser.UpdateArea();
 			LogMarkerFit();
 			parser.EditMenu?.EditTerrain?.FitHeightRange();
+			// The layer textures were copied for thumbnails and painting;
+			// their bundle originals go unless the terrain draws them.
+			SanGamedata.FreeUnused();
 
 			string msg = $"Sanctuary map loaded: {folder.FolderName}\n{m.ArmyNames.Count} armies, {markers.Count} markers, {Size} m, {m.Height} m tall";
 			if (problems.Count > 0) msg += "\n" + string.Join("\n", problems);

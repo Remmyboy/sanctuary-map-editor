@@ -281,6 +281,7 @@ namespace Sanctuary
 		{
 			if (overWindow && MapLuaParser.Current?.EditMenu != null) MapLuaParser.Current.EditMenu.MauseOnGameplay = true;
 			overWindow = false;
+			SanGamedata.FreeUnused();
 		}
 
 		void OnGUI()

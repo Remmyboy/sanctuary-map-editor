@@ -61,6 +61,36 @@ namespace Sanctuary
 			ed.SetTextures(1);
 			SanctuaryTexturePicker.Open(2);
 			Debug.Log($"Sanctuary test layers: layer 2 -> dirty_ground, layer 1 scale -> {ed.Textures[1].AlbedoScale}");
+			ed.StartCoroutine(CheckLayerTextures());
+		}
+
+		/// The picker's thumbnails and the pick load the same bundle textures
+		/// the terrain draws: once the thumbnails are drawn, none of the
+		/// terrain's may be gone (they were unloaded, and the map went grey).
+		static System.Collections.IEnumerator CheckLayerTextures()
+		{
+			yield return new WaitForSecondsRealtime(3);
+			CountLostLayerTextures("picker open");
+			// Closing frees the thumbnails' sources (SanGamedata.FreeUnused).
+			var picker = Object.FindAnyObjectByType<SanctuaryTexturePicker>();
+			if (picker != null) picker.enabled = false;
+			yield return new WaitForSecondsRealtime(2);
+			CountLostLayerTextures("picker closed");
+		}
+
+		static void CountLostLayerTextures(string when)
+		{
+			int lost = 0, set = 0;
+			var mat = SanctuaryHdrpTerrain.Material;
+			var m = SanctuaryMapLoader.Folder?.Map;
+			for (int i = 0; mat != null && m != null && i < Sanctuary.MapFormat.SanMapDocument.StratumCount; i++)
+				foreach (var slot in new[] { "Albedo", "Normal", "Mask" })
+				{
+					if (string.IsNullOrEmpty(m.GetStratumTexture(i, slot.ToLowerInvariant()))) continue;
+					set++;
+					if (mat.GetTexture("_Layer" + slot + i) == null) { lost++; Debug.Log($"Sanctuary test layers: layer {i} {slot} lost"); }
+				}
+			Debug.Log($"Sanctuary test layers ({when}): terrain textures lost {lost}/{set}");
 		}
 
 		/// -testpreset <text>: the first texture preset whose name contains
