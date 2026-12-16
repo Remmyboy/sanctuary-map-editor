@@ -91,7 +91,6 @@ namespace Sanctuary
 		[DefaultExecutionOrder(-900)]
 		sealed class Tracker : MonoBehaviour
 		{
-			const int BackgroundFps = 15, ForegroundFps = 60;
 			bool focused = true;
 			// after the window comes back: no map clicks until the buttons are up
 			bool swallow;
@@ -103,7 +102,7 @@ namespace Sanctuary
 			{
 				if (on == focused) return;
 				focused = on;
-				Application.targetFrameRate = on ? ForegroundFps : BackgroundFps;
+				// (the frame rate itself: SanctuaryFrameCap)
 				// Alt-tab: the Alt release goes to the other window, so the editor
 				// would go on reading Alt as held (inverted brushes, erase).
 				Input.ResetInputAxes();

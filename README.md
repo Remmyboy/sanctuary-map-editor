@@ -693,6 +693,14 @@ What came from where in the game's code:
 mask export and import, layer reorder, heightmap PNG round trip, decals,
 lighting) and logs PASS/FAIL. `Tools~/preview-error.ps1` scores an editor
 render (`-previewdebug`) against the game's `preview.png`.
+`-layercolours <file>` writes each layer's mean colour as the game draws it
+(albedo x 2 x diffuseRemap, sRGB). The generator's preview takes its layer
+colours from these, and its light (`Biome.PreviewAmbient`/`Sun`/`Haze`) from a
+fit to `-previewdebug` renders of each biome's template map.
+
+The editor caps its frame rate (`SanctuaryFrameCap`): vsync off, 60 fps while
+you work, 15 fps in the background, and every 4th frame drawn after 2 s
+without input (not in scripted runs). `-fpslog` logs the rates every 5 s.
 
 ## HDRP and the game's own rendering
 
