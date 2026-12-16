@@ -41,6 +41,7 @@ namespace EditMap
 			Name.SetValue(Scenario.ScenarioLuaFile.Data.name);
 			Desc.SetValue(Scenario.ScenarioLuaFile.Data.description);
 			Version.SetValue(Scenario.ScenarioLuaFile.Data.map_version.ToString());
+			Sanctuary.SanctuaryNewMapDialog.AuthorField(this);
 
 			//Name.text = Scenario.ScenarioLuaFile.Data.name;
 			//Desc.text = Scenario.ScenarioLuaFile.Data.description;

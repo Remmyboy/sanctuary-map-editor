@@ -16,8 +16,12 @@ through Steam. If it can't, set the game folder in **Edit > Preferences**.
 - **Start fresh:** **File > New Map** for a blank map, or **Generate** for a
   finished one (see below).
 - **Save:** **File > Save**. The editor backs up whatever it overwrites to
-  `%LOCALAPPDATA%\SanctuaryMapEditor\Backups` first. **Save As** copies the
-  map to a new folder.
+  `%LOCALAPPDATA%\SanctuaryMapEditor\Backups` first. **Save As** asks where
+  and for a name, and copies the map into a new folder of that name there.
+- **Your maps folder:** new maps, kept generated maps and Save As go to the
+  game's Maps folder unless you pick another with **Change...** in the
+  Generate window. The game only lists maps in its own Maps folder, so copy
+  a map there to play it.
 - **Play it:** restart the game. It only looks for maps when it starts.
 - **Updates:** when a new version is out, a card in the bottom-right corner
   offers to update. **Update now** downloads it, closes the editor and
@@ -45,7 +49,10 @@ beside the rail; Props, Sculpt and Generate open as windows.
 
 ### Map
 
-The map's name and description. **Areas** sets the playable area: type the
+The map's name, description and author. The lobby reads the description,
+and the author is saved in the map for the game to show later. Whatever you
+type as author is also filled in for your new and kept maps. **Areas** sets
+the playable area: type the
 edges, or drag a rectangle on the map.
 
 ### Terrain
@@ -165,15 +172,28 @@ Makes a complete, playable map from a seed.
    **Roll N random maps** for a batch of previews to choose from.
 3. Click a thumbnail in the history to see that map. **Open** loads it in
    the editor.
-4. **Keep in Maps** saves it into the game's Maps folder under the name you
-   type.
+4. **Keep** saves it into your maps folder under the name you type, and
+   opens that copy.
 
 Generated maps live in a temporary folder until you keep them. Old rolls are
 cleared the next time the editor starts, except ones you've saved. To be
-safe, always use **Keep in Maps** for anything you like.
+safe, always use **Keep** for anything you like, or tick **Save every map I
+generate there** to have each roll copied into your maps folder as it's
+made. **Change...** picks the maps folder.
+
+A generated map remembers its symmetry: opening it (or a kept copy) sets
+the Symmetry menu to match. Every map you save remembers its symmetry the
+same way.
 
 **Fine-tune** adjusts how many resources, props and how much height
 variation a map gets.
+
+## The View menu
+
+Centre lines, the grids and slope draw over the terrain. **Untextured**
+shows the bare ground shape lit from the north-west, **Normals** colours it
+by which way it faces, and **Layer Mask** shows where the texture layer
+picked in Textures is painted (layer 1 if none is picked).
 
 ## The top bar
 
@@ -182,6 +202,8 @@ These buttons are along the top right once a map is open.
 - **Pathing:** click to cycle the overlays. Red shows where ground units
   can't go (slopes over 30°), green shows where buildings fit, then off.
 - **Points:** puts beams on spawns and alloy spots so they're easy to see.
+- **Icons:** shows or hides the triangle icons over alloy spots. Hidden ones
+  can still be clicked.
 - **Light/water:** sun direction, colour and strength, fog, and water
   settings. The editor previews the sun; the game draws the rest.
 - **Tint:** paints a colour wash over the ground, to warm, cool, darken or

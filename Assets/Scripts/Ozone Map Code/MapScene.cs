@@ -595,6 +595,8 @@ public partial class MapScene : MonoBehaviour
 	
 	public void ToggleMaskView(bool on)
 	{
+		// Shows the layer picked in Textures; layer 1 when none (or the base) is.
+		if (on && TerrainMaterial.HasProperty("_SelectedStratum") && TerrainMaterial.GetInteger("_SelectedStratum") < 1) TerrainMaterial.SetInteger("_SelectedStratum", 1);
 		Shader.SetGlobalInt("_ShowMask", on ? 1 : 0);
 	}
 

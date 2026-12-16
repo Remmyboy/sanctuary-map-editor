@@ -366,6 +366,31 @@ namespace Sanctuary
 			shs.cascadeShadowSplitCount.value = 1; // ClientEngine.SetShadowQuality, High
 		}
 
+		static bool previewFogWas;
+
+		/// For preview.png, rendered from far above: no fog (the lobby image
+		/// shows the ground as a player close to it sees it, not through
+		/// kilometres of haze) and shadows out to the camera's distance (editor
+		/// units). UpdateShadowDistance puts the shadows back next frame.
+		public static void BeginPreview(float reach)
+		{
+			if (mapProfile != null && mapProfile.TryGet(out Fog fog))
+			{
+				previewFogWas = fog.enabled.value;
+				fog.enabled.value = false;
+			}
+			if (shadowProfile != null && shadowProfile.TryGet(out HDShadowSettings shs))
+			{
+				shs.maxShadowDistance.overrideState = true;
+				shs.maxShadowDistance.value = reach * 1.05f;
+			}
+		}
+
+		public static void EndPreview()
+		{
+			if (mapProfile != null && mapProfile.TryGet(out Fog fog)) fog.enabled.value = previewFogWas;
+		}
+
 		/// -hdrpdebug: logs the resolved lighting state once.
 		public static void LogState(Camera cam)
 		{

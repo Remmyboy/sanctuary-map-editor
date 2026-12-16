@@ -33,6 +33,11 @@ public partial class MapLuaParser : MonoBehaviour
 			}
 		}
 
+		// -newmapui <name> <before png> <after png>: the New map window as the
+		// start screen opens it, then its Create button's code, for the tests.
+		for (int i = 1; i < Args.Length - 3; i++)
+			if (Args[i] == "-newmapui") { StartCoroutine(NewMapUiTest(Args[i + 1], Args[i + 2], Args[i + 3])); break; }
+
 		// -sanmap <folder or .sanmap> [-screenshot <png>] [-quit]
 		for (int i = 1; i < Args.Length - 1; i++)
 		{
@@ -59,6 +64,31 @@ public partial class MapLuaParser : MonoBehaviour
 			}
 		for (int i = 1; i < Args.Length; i++)
 			if (Args[i] == "-quit") OnEditorQuit.ForceQuit();
+	}
+
+	IEnumerator NewMapUiTest(string name, string before, string after)
+	{
+		for (int f = 0; f < 60; f++) yield return null;
+		AppMenu.instance.OpenNewMap();
+		yield return null;
+		var w = AppMenu.instance.NewMapWindow.GetComponentInChildren<EditMap.NewMap>(true);
+		Sanctuary.SanctuaryNewMapDialog.Dump(AppMenu.instance.NewMapWindow.transform);
+		Sanctuary.SanctuaryNewMapDialog.Dump(EditMenu.MapInfoMenu.transform);
+		for (int f = 0; f < 20; f++) yield return null;
+		yield return new WaitForEndOfFrame();
+		ScreenCapture.CaptureScreenshot(before);
+		yield return null; yield return null;
+		w.Name.SetValue(name);
+		w.Desc.SetValue("A test map");
+		w.CreateMap();
+		yield return null;
+		while (LoadingMapProcess || SavingMapProcess) yield return null;
+		for (int f = 0; f < 60; f++) yield return null;
+		Debug.Log($"Sanctuary test newmapui: loaded {Sanctuary.SanctuaryMapLoader.IsActive}, folder {Sanctuary.SanctuaryMapLoader.Folder?.Directory}");
+		yield return new WaitForEndOfFrame();
+		ScreenCapture.CaptureScreenshot(after);
+		yield return null; yield return null;
+		OnEditorQuit.ForceQuit();
 	}
 
 	IEnumerator OpenSanmapFromCommandLine(string path)
@@ -99,6 +129,10 @@ public partial class MapLuaParser : MonoBehaviour
 						else if (v == "ai") ms.ToogleAIGrid(true);
 						else if (v == "lines") ms.ToogleCenterLines(true);
 						else if (v == "slope") ms.ToogleSlope(true);
+						else if (v == "untextured") ms.ToggleTexturesView(true);
+						else if (v == "normals") ms.ToggleNormalsView(true);
+						else if (v == "layermask") ms.ToggleMaskView(true);
+						else if (v == "noicons") Sanctuary.SanctuaryGameMarkers.AlloyIcons = false;
 						else if (v == "nomarkers") Markers.MarkersControler.Current.MasterChains[0].gameObject.SetActive(false);
 						else if (v.StartsWith("hide") && int.TryParse(v.Substring(4), out int hs)) ms.TerrainMaterial.SetInteger("_HideStratum" + hs, 1);
 						else if (v.StartsWith("mask") && int.TryParse(v.Substring(4), out int st)) { ms.TerrainMaterial.SetInteger("_SelectedStratum", st); ms.ToggleMaskView(true); }
@@ -116,6 +150,9 @@ public partial class MapLuaParser : MonoBehaviour
 				CameraControler.SaveTexture(persp, Args[i + 1] + "-persp.png");
 				yield return new WaitForEndOfFrame();
 				Sanctuary.SanctuaryPreview.WriteTo(Sanctuary.SanctuaryMapLoader.Folder, Args[i + 1] + "-ortho.png");
+				PreviewTex.PlainPreview = true;
+				Sanctuary.SanctuaryPreview.WriteTo(Sanctuary.SanctuaryMapLoader.Folder, Args[i + 1] + "-plain.png");
+				PreviewTex.PlainPreview = false;
 			}
 		if (saveTo != null && Sanctuary.SanctuaryMapLoader.IsActive)
 			yield return StartCoroutine(Sanctuary.SanctuaryMapSaver.Save(saveTo));

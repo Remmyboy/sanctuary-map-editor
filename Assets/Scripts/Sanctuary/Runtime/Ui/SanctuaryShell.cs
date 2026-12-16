@@ -32,10 +32,10 @@ namespace Sanctuary
 		static int savedHistory;
 
 		/// The undo history length when the map was last loaded or saved.
-		public static void MarkSaved() => savedHistory = Undo.Current != null ? Undo.Current.History.Count : 0;
+		public static void MarkSaved() { savedHistory = Undo.Current != null ? Undo.Current.History.Count : 0; SanctuaryNewMapDialog.AuthorDirty = false; }
 
 		public static bool Dirty => SanctuaryMapLoader.IsActive && (Undo.Current != null && Undo.Current.History.Count != savedHistory
-			|| SanctuaryProps.Dirty || SanctuaryTerrainLook.TintDirty);
+			|| SanctuaryProps.Dirty || SanctuaryTerrainLook.TintDirty || SanctuaryNewMapDialog.AuthorDirty);
 
 		public static void Ensure()
 		{

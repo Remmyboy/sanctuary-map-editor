@@ -44,6 +44,7 @@
         _StratumAlbedoArray ("Albedo array", 2DArray) = "" {}
 	    _StratumNormalArray ("Normal array", 2DArray) = "" {}
 
+        _SelectedStratum("Layer picked in Textures (mask view)", Integer) = 0
         [MaterialToggle] _HideStratum0("Hide stratum 0", Integer) = 0
 	    [MaterialToggle] _HideStratum1("Hide stratum 1", Integer) = 0
 	    [MaterialToggle] _HideStratum2("Hide stratum 2", Integer) = 0

@@ -30,6 +30,21 @@ namespace Sanctuary
 		static readonly Color SpawnColour = new Color(0.85f, 0.12f, 0.1f);
 
 		static SanctuaryGameMarkers current;
+
+		const string AlloyIconsPref = "SanctuaryAlloyIcons";
+		static Material alloyIcon;
+
+		/// Whether the alloy markers' floating icons are drawn (the top bar's
+		/// Icons switch). Hidden icons can still be clicked to select.
+		public static bool AlloyIcons
+		{
+			get => PlayerPrefs.GetInt(AlloyIconsPref, 1) == 1;
+			set
+			{
+				PlayerPrefs.SetInt(AlloyIconsPref, value ? 1 : 0);
+				if (alloyIcon != null) alloyIcon.SetFloat("_Opacity", value ? 1 : 0);
+			}
+		}
 		static bool applied;
 
 		struct Part { public Mesh Mesh; public Material Material; public Matrix4x4 Local; }
@@ -91,6 +106,7 @@ namespace Sanctuary
 			mat.SetTexture("_MainTex", tex);
 			mat.SetColor("_TeamColor", SpawnColour);
 			mat.SetFloat("_Resource", resource ? 1 : 0);
+			if (resource) { alloyIcon = mat; mat.SetFloat("_Opacity", AlloyIcons ? 1 : 0); }
 			if (resource)
 			{
 				// The glow colours of the game's resource icon material.

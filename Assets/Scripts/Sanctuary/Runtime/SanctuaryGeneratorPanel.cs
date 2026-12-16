@@ -5,7 +5,8 @@
 // from; every roll stays in the history strip until it is pushed out. Style
 // and biome cards show thumbnails from Resources/MapGenThumbs, made with the
 // generator itself (Tools~/make-thumbs.sh).
-// "Keep in Maps" copies the open roll into the game's Maps folder under a
+// "Keep" copies the open roll into the maps folder (the game's Maps folder
+// unless another was picked) under a
 // name, which is when it becomes a real map.
 //
 // Command line, for screenshots: -generate <seed> [-gen-style X]
@@ -275,6 +276,11 @@ namespace Sanctuary
 			status = $"{roll.Name}: seed {roll.Options.Seed}, {r.PropCount:n0} props, {roll.Seconds:0.0} s" + (roll.Ok ? "" : " - CHECKS FAILED");
 			var fallback = r.Notes?.FirstOrDefault(n => n.StartsWith("note: "));
 			if (fallback != null) status += ". " + char.ToUpper(fallback[6]) + fallback.Substring(7) + ".";
+			if (SaveEveryRoll)
+			{
+				string saved = SaveRoll(roll);
+				status += saved != null ? ". Saved to " + saved : ". Couldn't save it to the maps folder";
+			}
 			if (jobArgs.open) OpenRoll(roll);
 		}
 
@@ -310,16 +316,50 @@ namespace Sanctuary
 
 		void Load(string folder) => MapLuaParser.Current.StartCoroutine(SanctuaryMapLoader.Load(folder));
 
-		/// Copies the shown roll into Maps under keepName and opens the copy.
+		const string SaveRollsPref = "SanctuarySaveEveryRoll";
+
+		/// Every finished roll is copied into the maps folder (the generator's
+		/// "Save every map I generate" box).
+		static bool SaveEveryRoll
+		{
+			get => PlayerPrefs.GetInt(SaveRollsPref, 0) == 1;
+			set => PlayerPrefs.SetInt(SaveRollsPref, value ? 1 : 0);
+		}
+
+		/// Copies the shown roll into the maps folder under keepName and opens the copy.
 		void Keep()
 		{
 			var r = shown;
-			string maps = SanctuaryPaths.MapsDir;
+			string maps = SanctuaryPaths.MyMapsDir;
 			string name = keepName.Trim();
 			string folderName = SanctuaryMapSaver.SafeFolderName(name);
 			if (string.IsNullOrEmpty(folderName)) { status = "The name needs letters or digits."; return; }
 			string dest = Path.Combine(maps, folderName);
 			if (Directory.Exists(dest)) { status = $"A map folder named {folderName} already exists; pick another name."; return; }
+			if (!CopyRoll(r, name, dest, out string error)) { status = "Couldn't keep it: " + error; return; }
+			status = $"Kept as {dest}";
+			bool openIsThis = SanctuaryMapLoader.Folder?.Directory == r.Folder;
+			if (openIsThis && Undo.Current.History.Count > 0)
+				status += ". Your edits to the open copy weren't saved into it; save the roll first (Ctrl+S) and keep again under another name to carry them over.";
+			Load(dest);
+		}
+
+		/// Copies a finished roll into the maps folder without opening it,
+		/// under the first free name ("Name", "Name 2", ...).
+		static string SaveRoll(Roll r)
+		{
+			string maps = SanctuaryPaths.MyMapsDir;
+			if (maps == null) return null;
+			string name = r.Name;
+			for (int i = 2; Directory.Exists(Path.Combine(maps, SanctuaryMapSaver.SafeFolderName(name))); i++) name = r.Name + " " + i;
+			string dest = Path.Combine(maps, SanctuaryMapSaver.SafeFolderName(name));
+			return CopyRoll(r, name, dest, out _) ? dest : null;
+		}
+
+		static bool CopyRoll(Roll r, string name, string dest, out string error)
+		{
+			error = null;
+			string folderName = Path.GetFileName(dest);
 			try
 			{
 				Directory.CreateDirectory(dest);
@@ -336,6 +376,7 @@ namespace Sanctuary
 				string sanmap = Path.Combine(dest, folderName + SanMapDocument.Extension);
 				var doc = SanMapDocument.Load(sanmap);
 				doc.Json["name"] = name;
+				if (string.IsNullOrEmpty(doc.Credits)) doc.Credits = SanctuaryNewMapDialog.Author;
 				doc.Save(sanmap);
 				string config = Path.Combine(dest, folderName + ".config");
 				if (File.Exists(config))
@@ -348,14 +389,10 @@ namespace Sanctuary
 			catch (Exception e)
 			{
 				Debug.LogException(e);
-				status = "Couldn't keep it: " + e.Message;
-				return;
+				error = e.Message;
+				return false;
 			}
-			status = $"Kept as {dest}";
-			bool openIsThis = SanctuaryMapLoader.Folder?.Directory == r.Folder;
-			if (openIsThis && Undo.Current.History.Count > 0)
-				status += ". Your edits to the open copy weren't saved into it; save the roll first (Ctrl+S) and keep again under another name to carry them over.";
-			Load(dest);
+			return true;
 		}
 
 		// ------------------------------------------------------------ GUI
@@ -382,6 +419,12 @@ namespace Sanctuary
 
 		bool advanced;
 
+		/// A uGUI window (New map, a popup) is up. IMGUI draws over uGUI, so
+		/// the start screen's buttons would show through it.
+		static bool UguiWindowOpen =>
+			(AppMenu.instance != null && AppMenu.instance.NewMapWindow != null && AppMenu.instance.NewMapWindow.activeInHierarchy)
+			|| (GenericPopup.Current != null && GenericPopup.Current.Pivot != null && GenericPopup.Current.Pivot.activeInHierarchy);
+
 		void OnGUI()
 		{
 			GUI.skin = SanctuaryTheme.Skin;
@@ -390,13 +433,13 @@ namespace Sanctuary
 			{
 				if (GUI.Button(Opener, new GUIContent(job != null ? "Generating..." : "Generate", "Open the map generator"))) open = !open;
 			}
-			else if (!shell && !open && !MapLuaParser.LoadingMapProcess)
+			else if (!shell && !open && !MapLuaParser.LoadingMapProcess && !UguiWindowOpen)
 			{
 				// the start screen's actions
 				float w = 180 + 10 + 130 + 10 + 110, x = Screen.width / 2f - w / 2, y = Opener.y;
 				if (GUI.Button(new Rect(x, y, 180, 38), new GUIContent(job != null ? "Generating..." : "Generate a map", "Open the map generator"), SanctuaryTheme.Style("primary"))) open = true;
-				if (GUI.Button(new Rect(x + 190, y, 130, 38), "Open a map...", SanctuaryTheme.Style("ghost"))) AppMenu.instance?.MenuButton("Open");
-				if (GUI.Button(new Rect(x + 330, y, 110, 38), "New map", SanctuaryTheme.Style("ghost"))) AppMenu.instance?.MenuButton("NewMap");
+				if (GUI.Button(new Rect(x + 190, y, 130, 38), "Open a map...", SanctuaryTheme.Style("ghost"))) AppMenu.instance?.OpenMap();
+				if (GUI.Button(new Rect(x + 330, y, 110, 38), "New map", SanctuaryTheme.Style("ghost"))) AppMenu.instance?.OpenNewMap(); // MenuButton only answers while a menu is open
 			}
 			if (!open) return;
 			window.width = Mathf.Min(1000, Screen.width - 20);
@@ -712,7 +755,9 @@ namespace Sanctuary
 			if (shown == null)
 			{
 				GUILayout.Label("No rolls yet", SanctuaryTheme.Style("title"));
-				GUILayout.Label("Each roll is kept below while the editor is open. Keep in Maps copies one into the game's Maps folder.", SanctuaryTheme.Style("caption"));
+				GUILayout.Label("Rolls stay here until you close the editor.", SanctuaryTheme.Style("caption"));
+				GUILayout.Space(8);
+				MapsFolderControls();
 			}
 			else
 			{
@@ -734,9 +779,11 @@ namespace Sanctuary
 				GUILayout.Space(8);
 				SanctuaryTheme.Heading("Keep as");
 				keepName = GUILayout.TextField(keepName, GUILayout.Height(28));
-				GUI.enabled = job == null && SanctuaryPaths.MapsDir != null;
-				if (GUILayout.Button(new GUIContent("Keep in Maps", "Copy it into the game's Maps folder under this name and open that copy"), SanctuaryTheme.Style("primary"), GUILayout.Height(30))) Keep();
+				GUI.enabled = job == null && SanctuaryPaths.MyMapsDir != null;
+				if (GUILayout.Button(new GUIContent("Keep", "Save it to your maps folder and open it"), SanctuaryTheme.Style("primary"), GUILayout.Height(30))) Keep();
 				GUI.enabled = true;
+				GUILayout.Space(4);
+				MapsFolderControls();
 				GUILayout.Space(6);
 				SanctuaryTheme.Heading("Report");
 				reportScroll = GUILayout.BeginScrollView(reportScroll, GUILayout.ExpandHeight(true));
@@ -745,6 +792,27 @@ namespace Sanctuary
 			}
 			GUILayout.EndVertical();
 			GUILayout.EndHorizontal();
+		}
+
+		/// The maps folder (where Keep, New map and Save As go) and the
+		/// save-every-roll box.
+		static void MapsFolderControls()
+		{
+			string dir = SanctuaryPaths.MyMapsDir;
+			GUILayout.BeginHorizontal();
+			GUILayout.Label(new GUIContent("Maps folder: " + (SanctuaryPaths.MyMapsIsGame ? "the game's Maps" : dir ?? "not set"), dir ?? ""), SanctuaryTheme.Style("caption"));
+			GUILayout.FlexibleSpace();
+			if (GUILayout.Button(new GUIContent("Change...", "Where maps are saved. The game only lists its own Maps folder."), SanctuaryTheme.Style("ghost"), GUILayout.Height(24), GUILayout.Width(80)))
+			{
+				var picked = SFB.StandaloneFileBrowser.OpenFolderPanel("Folder for your maps", dir ?? "", false);
+				if (picked.Length > 0 && !string.IsNullOrEmpty(picked[0])) SanctuaryPaths.MyMapsDir = picked[0];
+			}
+			if (!SanctuaryPaths.MyMapsIsGame && SanctuaryPaths.MapsDir != null
+				&& GUILayout.Button(new GUIContent("Game's", "Back to the game's Maps folder"), SanctuaryTheme.Style("ghost"), GUILayout.Height(24), GUILayout.Width(60)))
+				SanctuaryPaths.MyMapsDir = "";
+			GUILayout.EndHorizontal();
+			bool every = GUILayout.Toggle(SaveEveryRoll, new GUIContent(" Save every map I generate there", "Copies each roll there as it's made"));
+			if (every != SaveEveryRoll) SaveEveryRoll = every;
 		}
 
 		static void Fact(string label, string value, Color? color = null)

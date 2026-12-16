@@ -157,7 +157,7 @@ namespace Sanctuary
 			sc.Configurations[0].factions = new ScenarioLua.Factions[0];
 			sc.starts = true;
 			sc.name = m.Name ?? folder.FolderName;
-			sc.description = m.Credits ?? "";
+			sc.description = folder.Description;
 			sc.type = "skirmish";
 			sc.Size = new[] { Size, Size };
 			sc.map = folder.SanmapPath.Replace('\\', '/');
@@ -275,6 +275,7 @@ namespace Sanctuary
 			WindowStateSever.WindowStateSaver.ChangeWindowName(folder.FolderName);
 			MapLuaParser.LoadingMapProcess = false;
 			RenderMarkersConnections.Current.UpdateConnections();
+			SanctuaryNewMapDialog.AuthorDirty = false;
 			parser.EditMenu.Categorys[0].GetComponent<EditMap.MapInfo>().UpdateFields();
 			parser.UpdateArea();
 			LogMarkerFit();
@@ -283,6 +284,7 @@ namespace Sanctuary
 			// their bundle originals go unless the terrain draws them.
 			SanGamedata.FreeUnused();
 
+			SanctuaryEditorSettings.Apply(folder.Directory);
 			string msg = $"Sanctuary map loaded: {folder.FolderName}\n{m.ArmyNames.Count} armies, {markers.Count} markers, {Size} m, {m.Height} m tall";
 			if (problems.Count > 0) msg += "\n" + string.Join("\n", problems);
 			Debug.Log(msg);

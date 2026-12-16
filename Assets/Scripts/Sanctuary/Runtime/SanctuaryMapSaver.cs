@@ -84,6 +84,7 @@ namespace Sanctuary
 				folder.Save(inPlace ? null : targetDir);
 				if (!inPlace) FollowNewFolder(folder);
 				report.SavedTo = folder.Directory;
+				SanctuaryEditorSettings.Write(folder.Directory);
 				SanctuaryProps.MarkSaved();
 				SanctuaryTerrainLook.MarkTintSaved();
 				SanctuaryShell.MarkSaved();
@@ -236,7 +237,7 @@ namespace Sanctuary
 			var doc = folder.Map;
 			var sc = MapLuaParser.Current.ScenarioLuaFile.Data;
 			if (!string.IsNullOrEmpty(sc.name) && sc.name != doc.Name) doc.Name = sc.name;
-			if (sc.description != null && sc.description != (doc.Credits ?? "")) doc.Credits = sc.description;
+			if (sc.description != null) folder.Description = sc.description;
 
 			// Armies in the editor's order; existing entries keep their fields.
 			var names = new List<string>();

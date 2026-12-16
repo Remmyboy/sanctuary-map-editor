@@ -29,13 +29,30 @@ namespace EditMap
 			Clean();
 		}
 
+		/// Playable sizes, in map units, and how the game names them (its
+		/// templates: SanMap_5km_Template is 512 units across).
+		static readonly int[] Sizes = { 64, 128, 256, 512, 1024, 2048 };
+		static readonly string[] SizeNames = { "640 m (64)", "1.25 km (128)", "2.5 km (256)", "5 km (512)", "10 km (1024)", "20 km (2048)" };
+
+		static void SetSizes(Dropdown d)
+		{
+			if (d == null) return;
+			d.ClearOptions();
+			d.AddOptions(new List<string>(SizeNames));
+		}
+
 		public void Clean()
 		{
 			Name.SetValue("");
 			Desc.SetValue("");
 			MapType.value = 0;
+			SetSizes(Width);
+			SetSizes(Height);
 			Width.value = 3;
 			Height.value = 3;
+			Width.RefreshShownValue();
+			Height.RefreshShownValue();
+			Sanctuary.SanctuaryNewMapDialog.Tidy(this);
 			InitialHeight.SetValue(35);
             WaterElv.SetValue(30);
 			DepthElevation.SetValue(25);
@@ -87,7 +104,7 @@ namespace EditMap
 			// With a Sanctuary install, New Map makes a Sanctuary map. Width
 			// and height are the playable area; the look comes from the open
 			// Sanctuary map (or Two Step Shuffle).
-			string sanMaps = Sanctuary.SanctuaryPaths.MapsDir;
+			string sanMaps = Sanctuary.SanctuaryPaths.MyMapsDir;
 			{
 				string problem = Sanctuary.SanctuaryNewMap.Validate(Name.text, sanMaps);
 				if (problem != null)
@@ -98,6 +115,8 @@ namespace EditMap
 				var o = new Sanctuary.MapFormat.NewMapOptions
 				{
 					Name = Name.text,
+					Description = Desc.text ?? "",
+					Author = Sanctuary.SanctuaryNewMapDialog.Author,
 					PlayableWidth = SizeByValue(Width.value),
 					PlayableLength = SizeByValue(Height.value),
 					Armies = ArmyCount.value + 1,
@@ -111,27 +130,6 @@ namespace EditMap
 			}
 		}
 
-		int SizeByValue(int value)
-		{
-			switch (value)
-			{
-				case 0:
-					return 64;
-				case 1:
-					return 128;
-				case 2:
-					return 256;
-				case 3:
-					return 512;
-				case 4:
-					return 1024;
-				case 5:
-					return 2048;
-				case 6:
-					return 4096;
-
-			}
-			return 512;
-		}
+		int SizeByValue(int value) => value >= 0 && value < Sizes.Length ? Sizes[value] : 512;
 	}
 }

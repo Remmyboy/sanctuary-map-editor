@@ -47,8 +47,9 @@ The full guide, with controls and every tool, is in
 
 - **Open a map:** **File > Open**, then pick a map's `.sanmap` file. The
   game's maps are in its install folder under `engine\Sanctuary_Data\Maps`.
-- **Make a map:** **File > New Map** makes a blank map in the game's Maps
-  folder. **File > Save As** copies the open map to a new folder there.
+- **Make a map:** **File > New Map** makes a blank map in your maps folder
+  (the game's Maps folder unless you pick another in the Generate window).
+  **File > Save As** copies the open map to a new folder there.
 - **Save:** **File > Save** writes the map back. Before it overwrites
   anything, it copies the files it rewrites to
   `%LOCALAPPDATA%\SanctuaryMapEditor\Backups`.
@@ -397,16 +398,30 @@ from the command line, through the same functions the menu calls.
 ## Save As, previews, new maps
 
 - **Save As** (and *Save as new version*, which means nothing to Sanctuary)
-  picks or creates a folder in the game's Maps folder. The folder name is the
-  map's key, so it is made safe (`My Test Map` becomes `My_Test_Map`). An
+  is a save-file dialog starting in the maps folder: the name typed becomes
+  the map's folder there (picking a map's own `.sanmap` saves into its
+  folder). The folder name is the map's key, so it is made safe (`My Test Map` becomes `My_Test_Map`). An
   existing non-empty folder is never overwritten. The map is written there
   with all its textures, and if its name wasn't edited it takes the folder's
   name, so two copies don't share a name in the lobby.
 - **`preview.png`** is redrawn on every save. The lobby reads only that file
   (`LobbyManager`). It is a top-down view of the playable area, north up, with
   numbered slot badges in the developers' colours, which were read off their
-  previews with `Tools~/sample-badges.ps1`. A true orthographic camera renders
-  this terrain shader black, so it is a 5° telephoto from far above.
+  previews with `Tools~/sample-badges.ps1`. It is a 5° telephoto from far above
+  (a true orthographic camera draws some of this terrain wrong). Since 0.3.16
+  that render has the fog off and the shadows reaching the camera
+  (`SanctuaryHdrpLighting.BeginPreview`), and includes props: before, it
+  looked through kilometres of the map's fog and past its shadow range, so
+  previews came out flat and washed out.
+- **The `.config`** beside each `.sanmap` (name, description, maxPlayers; the
+  game's `MapConfig`, of which the lobby uses maxPlayers) is written on every
+  save. The description lives there; the author goes in the `.sanmap`'s
+  `credits`, the field the game's own map editor edits (no game UI shows it
+  yet). Up to 0.3.15 the editor wrote the description into `credits`; such
+  maps are read the old way once and saved the new way.
+- **`SanctuaryEditor.json`** beside the `.sanmap` keeps the editor's
+  symmetry for the map (the game ignores it). The generator writes it, so a
+  generated map opens with its symmetry set.
 - **New Map**, when a Sanctuary install is found, makes a Sanctuary map
   (`SanMapFactory`):
   - **Look:** texture layers, lighting, fog, sky and water style come from the
@@ -489,6 +504,11 @@ saved and deleted) and `-testregen <seed>` (a 320 m box at the centre
 regenerated in Highlands style; checks the ground outside the box is
 unchanged and undo restores it; add `-testregen-before` to leave it undone,
 for a before-and-after screenshot pair).
+
+`-newmapui <name> <before.png> <after.png>` opens New map the way the start
+screen does, screenshots it, fills it in and runs its Create button's code;
+`-mymaps <dir>` uses another maps folder for one run without saving the
+setting. `-view` also takes `untextured`, `normals` and `layermask`.
 
 `-teststamps` and `-testregen 5` on Two Step Shuffle: all pass (2026-12-15).
 A Peak at 80 m raises the ground by 79.9 m, and the area takes 4.5 s.

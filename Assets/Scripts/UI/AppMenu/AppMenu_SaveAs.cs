@@ -6,18 +6,29 @@ public partial class AppMenu : MonoBehaviour
 {
 
 	#region SaveAs
-	/// Sanctuary: pick (or make) a folder in the game's Maps folder; the
-	/// folder name is the map's key, so it is made safe, and the map is
-	/// written there with all its textures. An existing different map is
-	/// never overwritten.
+	/// Sanctuary: pick where and type a name, as for any file; the map is
+	/// written into a folder of that name there (the folder name is the
+	/// map's key, so it is made safe), with all its textures. Picking a
+	/// map's own .sanmap saves into that map's folder. An existing different
+	/// map is never overwritten.
 	void SaveSanctuaryMapAs()
 	{
 		var current = Sanctuary.SanctuaryMapLoader.Folder;
-		string start = Sanctuary.SanctuaryPaths.MapsDir ?? Path.GetDirectoryName(current.Directory);
-		var paths = StandaloneFileBrowser.OpenFolderPanel("Save Sanctuary map as (pick or create its folder)", start, false);
-		if (paths.Length == 0 || string.IsNullOrEmpty(paths[0]))
+		string start = Sanctuary.SanctuaryPaths.MyMapsDir ?? Path.GetDirectoryName(current.Directory);
+		string path = StandaloneFileBrowser.SaveFilePanel("Save Sanctuary map as", start, current.FolderName, "sanmap");
+		if (string.IsNullOrEmpty(path))
 			return;
-		SaveSanctuaryMapTo(paths[0]);
+		SaveSanctuaryMapTo(FolderForSaveAs(path));
+	}
+
+	/// The map folder a Save As file name means: "<dir>/<Name>.sanmap" is
+	/// "<dir>/<Name>", unless it already sits in a folder of that name.
+	public static string FolderForSaveAs(string sanmapPath)
+	{
+		string dir = Path.GetDirectoryName(Path.GetFullPath(sanmapPath));
+		string name = Path.GetFileNameWithoutExtension(sanmapPath);
+		if (string.Equals(Path.GetFileName(dir), name, System.StringComparison.OrdinalIgnoreCase)) return dir;
+		return Path.Combine(dir, name);
 	}
 
 	/// Also the -saveas command-line path, so the menu's logic is testable.

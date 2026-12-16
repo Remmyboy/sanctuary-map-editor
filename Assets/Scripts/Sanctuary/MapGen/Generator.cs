@@ -117,6 +117,25 @@ namespace Sanctuary.MapGen
 
 		public const string MarkerFile = ".mapgen";
 
+		/// The editor's own settings for a map (its symmetry), beside the
+		/// .sanmap; the game ignores it.
+		public const string EditorSettingsFile = "SanctuaryEditor.json";
+
+		/// The editor's Symmetry menu entry for a generator symmetry: 1 mirror
+		/// west/east, 2 north/south, 3 half turn, 5 the SW-NE diagonal, 8 turns
+		/// by 360/angles.
+		public static int EditorSymmetry(SymmetryKind k)
+		{
+			switch (k)
+			{
+				case SymmetryKind.MirrorX: return 1;
+				case SymmetryKind.MirrorZ: return 2;
+				case SymmetryKind.Point2: return 3;
+				case SymmetryKind.Diagonal: return 5;
+				default: return 8;
+			}
+		}
+
 		static void Write(string folder, string name, Layout L, TerrainFields f, Surface s, List<PlacedProp> props, string mapsDir, Action<string> log)
 		{
 			if (Directory.Exists(folder) && Directory.GetFileSystemEntries(folder).Length > 0 && !File.Exists(Path.Combine(folder, MarkerFile)))
@@ -200,6 +219,11 @@ namespace Sanctuary.MapGen
 				["name"] = name,
 				["description"] = $"Generated map ({L.Style}, {L.Biome.Name}, {L.Spawns.Count} players, seed {L.Options.Seed}).",
 				["maxPlayers"] = L.Spawns.Count,
+			}.ToString());
+			File.WriteAllText(Path.Combine(folder, EditorSettingsFile), new JObject
+			{
+				["symmetry"] = EditorSymmetry(L.Sym.Kind),
+				["angles"] = L.Sym.Kind == SymmetryKind.Rotate || L.Sym.Kind == SymmetryKind.Quad ? L.Sym.N : 2,
 			}.ToString());
 			File.WriteAllText(Path.Combine(folder, MarkerFile), $"seed {L.Options.Seed}\nplayable {L.Options.Playable}\nplayers {L.Options.Players}\nteams {L.Options.TeamCount}\nbiome {L.Biome.Name}\nstyle {L.Style}\nsymmetry {L.Sym.Label}\n");
 

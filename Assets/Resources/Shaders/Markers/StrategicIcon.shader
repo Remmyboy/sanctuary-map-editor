@@ -20,6 +20,7 @@ Shader "Hidden/Sanctuary/StrategicIcon"
 		_ColorGlow ("Glow colour (pulse)", Color) = (1, 1, 1, 1)
 		_GlowSpeed ("Glow speed", Float) = 0
 		_Resource ("Resource icon", Float) = 0
+		_Opacity ("Opacity (0 hides the icon)", Float) = 1
 	}
 	SubShader
 	{
@@ -37,7 +38,7 @@ Shader "Hidden/Sanctuary/StrategicIcon"
 			TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 			CBUFFER_START(UnityPerMaterial)
 			float4 _MainTex_ST, _TeamColor, _ColorNormal, _ColorGlow;
-			float _GlowSpeed, _Resource;
+			float _GlowSpeed, _Resource, _Opacity;
 			CBUFFER_END
 
 			struct A { float3 vertex : POSITION; float2 uv : TEXCOORD0; };
@@ -63,10 +64,11 @@ Shader "Hidden/Sanctuary/StrategicIcon"
 				{
 					float pulse = saturate(sin(_Time.y * _GlowSpeed) * 0.5 + 0.5);
 					float3 glow = lerp(_ColorNormal.rgb, _ColorGlow.rgb, pulse);
-					return float4(t.r * t.rgb + t.g * glow * (1 - t.r), saturate(t.r + t.g));
+					return float4(t.r * t.rgb + t.g * glow * (1 - t.r), saturate(t.r + t.g) * _Opacity);
 				}
 				// The key is exact in the source; compression blurs it a little.
 				if (t.r > 0.9 && t.g < 0.1 && t.b > 0.9) t.rgb = _TeamColor.rgb;
+				t.a *= _Opacity;
 				return t;
 			}
 			ENDHLSL

@@ -26,34 +26,46 @@ public class PreviewTex : MonoBehaviour {
 		RenderingPreview = on;
 	}
 	
-	/// Orthographic top-down render of a square region (editor world units),
-	/// for Sanctuary previews: they cover the playable area only, and an
-	/// orthographic view keeps spawn badges on their spawns whatever the
-	/// terrain height.
-	/// (A true orthographic camera renders this terrain shader black, so this
-	/// is a 5-degree telephoto from far above: within ~2 m of orthographic at
-	/// the edge of a 1 km area with 40 m of relief.)
+	/// Top-down render of a square region (editor world units), for
+	/// Sanctuary previews: they cover the playable area only. A 5-degree
+	/// telephoto from far above: within ~2 m of orthographic at the edge of a
+	/// 1 km area with 40 m of relief, so spawn badges stay on their spawns.
+	/// (A true orthographic camera close above draws some of the game's
+	/// layers differently: dark ground came out frosty.) Props are drawn; the
+	/// fog is off and the shadows reach the camera for the render
+	/// (SanctuaryHdrpLighting.BeginPreview), as old previews were flat and
+	/// washed out.
 	public Texture2D RenderPreviewOrtho(Vector3 center, float sizeWorld, int Width, int Height, float topY, float planeY)
 	{
 		const float Fov = 5f;
-		float wasFov = Cam.fieldOfView;
-		float wasFar = Cam.farClipPlane;
-		float wasNear = Cam.nearClipPlane;
+		float wasFov = Cam.fieldOfView, wasFar = Cam.farClipPlane, wasNear = Cam.nearClipPlane;
+		var wasMask = Layers;
 		float distance = sizeWorld * 0.5f / Mathf.Tan(Fov * 0.5f * Mathf.Deg2Rad);
 		Cam.fieldOfView = Fov;
 		Cam.nearClipPlane = Mathf.Max(0.3f, distance - topY - 10f);
 		Cam.farClipPlane = distance + planeY + 100f;
+		if (!PlainPreview)
+		{
+			Layers = FullLayers; // props too
+			Sanctuary.SanctuaryHdrpLighting.BeginPreview(distance + planeY + 100f);
+		}
 		try
 		{
 			return RenderPreview(0, Width, Height, false, false, new Vector3(center.x, planeY + distance, center.z));
 		}
 		finally
 		{
+			if (!PlainPreview) Sanctuary.SanctuaryHdrpLighting.EndPreview();
 			Cam.fieldOfView = wasFov;
 			Cam.farClipPlane = wasFar;
 			Cam.nearClipPlane = wasNear;
+			Layers = wasMask;
 		}
 	}
+
+	/// The old preview (no props, the map's fog, normal shadow range), for
+	/// comparisons (-previewdebug).
+	public static bool PlainPreview = false;
 
 	public Texture2D RenderPreview(float HeightOffset = 0, int Width = 256, int Height = 256, bool Flip = true, bool RenderEverything = false, Vector3? CameraPosition = null) {
 		RenderingPreview = true;

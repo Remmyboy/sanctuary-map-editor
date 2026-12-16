@@ -38,6 +38,10 @@ public partial class AppMenu : MonoBehaviour
 	private void Awake()
 	{
 		instance = this;
+		// View > Roughness and Ambient Occlusion showed FA's terrain shader's
+		// values; the game's terrain shader doesn't expose them.
+		if (RoughnessToggle != null) RoughnessToggle.gameObject.SetActive(false);
+		if (AOToggle != null) AOToggle.gameObject.SetActive(false);
 	}
 
 	// important to keep the instance alive while the hook is active.
@@ -331,7 +335,7 @@ public partial class AppMenu : MonoBehaviour
 			new ExtensionFilter("Sanctuary map", "sanmap"),
 		};
 
-			string startDir = Sanctuary.SanctuaryPaths.MapsDir ?? "";
+			string startDir = Sanctuary.SanctuaryPaths.MyMapsDir ?? "";
 			var paths = StandaloneFileBrowser.OpenFilePanel("Open map", startDir, extensions, false);
 
 			if (paths.Length > 0 && Sanctuary.SanctuaryMapLoader.IsSanmapPath(paths[0]))

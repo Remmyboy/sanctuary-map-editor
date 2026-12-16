@@ -70,7 +70,9 @@ namespace Sanctuary
 				SanctuaryPathability.Cycle();
 			bool points = GUILayout.Toggle(SanctuaryBeacons.Shown, "Points", Pill, PillWidth("Points", 48));
 			if (points != SanctuaryBeacons.Shown) SanctuaryBeacons.Show(points);
-			bool fow = GUILayout.Toggle(SanctuaryLighting.FogOfWar, new GUIContent("FoW", "Fog of war: the map as the game draws ground none of your units can see"), Pill, PillWidth("FoW", 40));
+			bool icons = GUILayout.Toggle(SanctuaryGameMarkers.AlloyIcons, new GUIContent("Icons", "Alloy spot icons"), Pill, PillWidth("Icons", 44));
+			if (icons != SanctuaryGameMarkers.AlloyIcons) SanctuaryGameMarkers.AlloyIcons = icons;
+			bool fow = GUILayout.Toggle(SanctuaryLighting.FogOfWar, new GUIContent("FoW", "Fog of war, as in game"), Pill, PillWidth("FoW", 40));
 			if (fow != SanctuaryLighting.FogOfWar) SanctuaryLighting.SetFogOfWar(fow);
 			Tab(Win.Lighting, "Light/water", 80);
 			Tab(Win.Tint, "Tint" + (SanctuaryTerrainLook.TintDirty ? "*" : ""), 44);

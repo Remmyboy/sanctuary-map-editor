@@ -45,7 +45,7 @@ Shader "Hidden/Sanctuary/TerrainOverlay"
             TEXTURE2D(UtilitySamplerB);
 
             // Globals
-            int _ShowMask;
+            int _ShowMask, _HideTextures, _ShowNormals;
             float _SanPathOn;
             float WaterElevation;
             TEXTURE2D(_SanPath);
@@ -57,6 +57,15 @@ Shader "Hidden/Sanctuary/TerrainOverlay"
                 float2 uv = (texel + 0.5) * _TerrainHeightmapRecipSize.xy;
                 float h = SAMPLE_TEXTURE2D_LOD(_TerrainHeightmapTexture, s_linear_clamp_sampler, uv, 0).r;
                 return h * _TerrainHeightmapScale.y + _DeformableTerrainPosition.y;
+            }
+
+            // The ground's normal from the heightmap, one cell either side.
+            float3 TerrainNormal(float2 xz)
+            {
+                float2 d = _TerrainHeightmapScale.xz;
+                float hx = TerrainHeightAt(xz + float2(d.x, 0)) - TerrainHeightAt(xz - float2(d.x, 0));
+                float hz = TerrainHeightAt(xz + float2(0, d.y)) - TerrainHeightAt(xz - float2(0, d.y));
+                return normalize(float3(-hx / (2 * d.x), 1, -hz / (2 * d.y)));
             }
 
             float3 Brush(float2 uv)
@@ -134,6 +143,17 @@ Shader "Hidden/Sanctuary/TerrainOverlay"
 
                 // composed in gamma, as the old (gamma-space) editor did
                 float3 c = LinearToSRGB(saturate(col.rgb));
+                // View > Untextured: plain clay lit from the north-west; View > Normals.
+                if (_HideTextures == 1 || _ShowNormals == 1)
+                {
+                    float3 n = TerrainNormal(ws.xz);
+                    if (_ShowNormals == 1) c = n * 0.5 + 0.5;
+                    else
+                    {
+                        float lit = saturate(dot(n, normalize(float3(-0.45, 0.8, 0.4))));
+                        c = float3(0.62, 0.6, 0.57) * (0.28 + 0.72 * lit);
+                    }
+                }
                 if (_SanPathOn > 0.5)
                 {
                     float blocked = SAMPLE_TEXTURE2D_LOD(_SanPath, s_linear_clamp_sampler, uv, 0).r;

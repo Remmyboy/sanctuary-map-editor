@@ -8,9 +8,15 @@
 //   tint_colors.tga   colour tint over the terrain
 //   tint_geometry.tga terrain types and normal offsets (the game names it
 //                     "normals offset map")
+//
+// Beside the .sanmap, <Folder>.config holds what the lobby reads: name,
+// description and maxPlayers (the game's MapConfig; only maxPlayers is used
+// so far). The map's author goes in the .sanmap's "credits", the field the
+// game's own map editor edits.
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Newtonsoft.Json.Linq;
 
 namespace Sanctuary.MapFormat
 {
@@ -25,6 +31,24 @@ namespace Sanctuary.MapFormat
 		public string TexturesPath => Path.Combine(Directory, TexturesDir);
 
 		public SanMapDocument Map { get; private set; }
+
+		/// The map's .config (an empty object when it has none).
+		public JObject Config { get; private set; } = new JObject();
+		public string ConfigPath => Path.Combine(Directory, FolderName + ".config");
+
+		/// The lobby's description, kept in the .config.
+		public string Description
+		{
+			get => Config["description"]?.ToString() ?? "";
+			set => Config["description"] = value ?? "";
+		}
+
+		/// Who made the map (the .sanmap's "credits").
+		public string Author
+		{
+			get => Map.Credits ?? "";
+			set => Map.Credits = value ?? "";
+		}
 
 		SanHeightmap heightmap;
 		readonly Dictionary<string, SanTga> textures = new Dictionary<string, SanTga>();
@@ -48,6 +72,17 @@ namespace Sanctuary.MapFormat
 				sanmap = found[0];
 			}
 			f.Map = SanMapDocument.Load(sanmap);
+			try
+			{
+				if (File.Exists(f.ConfigPath)) f.Config = JObject.Parse(File.ReadAllText(f.ConfigPath));
+			}
+			catch (Exception) { f.Config = new JObject(); }
+			// Editor versions up to 0.3.15 saved the description into "credits".
+			if (f.Config["description"] == null && !string.IsNullOrEmpty(f.Map.Credits))
+			{
+				f.Config["description"] = f.Map.Credits;
+				f.Map.Credits = "";
+			}
 			return f;
 		}
 
@@ -92,6 +127,13 @@ namespace Sanctuary.MapFormat
 			System.IO.Directory.CreateDirectory(tex);
 
 			Map.Save(Path.Combine(dst, name + SanMapDocument.Extension));
+
+			// The .config: name and player count kept in step with the map.
+			Config["name"] = Map.Name ?? name.Replace('_', ' ');
+			if (Config["description"] == null) Config["description"] = "";
+			int spawns = Map.GetMarkers("Spawn").Count;
+			if (spawns > 0) Config["maxPlayers"] = spawns;
+			File.WriteAllText(Path.Combine(dst, name + ".config"), Config.ToString());
 
 			bool moved = !string.Equals(src, dst, StringComparison.OrdinalIgnoreCase);
 			if (heightmap != null) heightmap.Write(Path.Combine(tex, "heightmap.raw"));

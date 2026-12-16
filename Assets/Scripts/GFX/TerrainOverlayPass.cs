@@ -35,7 +35,8 @@ public class TerrainOverlayPass : CustomPass
 
 	static bool Any(Material src)
 	{
-		if (Shader.GetGlobalInt("_ShowMask") == 1 || Shader.GetGlobalFloat("_SanPathOn") > 0.5f) return true;
+		if (Shader.GetGlobalInt("_ShowMask") == 1 || Shader.GetGlobalInt("_HideTextures") == 1 || Shader.GetGlobalInt("_ShowNormals") == 1
+			|| Shader.GetGlobalFloat("_SanPathOn") > 0.5f) return true;
 		if (src == null) return false;
 		return src.GetInteger("_Grid") > 0 || src.GetInteger("_Lines") > 0 || src.GetInteger("_Slope") > 0
 			|| src.GetInteger("_Brush") > 0 || src.GetInteger("_HideTerrainType") == 0;
@@ -55,6 +56,13 @@ public class TerrainOverlayPass : CustomPass
 			foreach (var n in Ints) if (src.HasProperty(n)) mat.SetInteger(n, src.GetInteger(n));
 			foreach (var n in Floats) if (src.HasProperty(n)) mat.SetFloat(n, src.GetFloat(n));
 			foreach (var n in Textures) if (src.HasProperty(n)) mat.SetTexture(n, src.GetTexture(n) ?? Texture2D.blackTexture);
+		}
+		// Layer masks for the mask view: the editor's own copies (row 0 north,
+		// as the overlay's UV); nothing puts them on the old material any more.
+		if (scene.map != null)
+		{
+			if (scene.map.TexturemapTex != null) mat.SetTexture("UtilitySamplerA", scene.map.TexturemapTex);
+			if (scene.map.TexturemapTex2 != null) mat.SetTexture("UtilitySamplerB", scene.map.TexturemapTex2);
 		}
 		var p = terrain.GetPosition();
 		var size = terrain.terrainData.size;

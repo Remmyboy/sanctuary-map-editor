@@ -53,6 +53,15 @@ public class SymmetryWindow : MonoBehaviour {
 		}
 	}
 
+	/// Sets the symmetry (as the menu would), e.g. from a map's saved settings.
+	public static void SetSymmetry(int id, int angles)
+	{
+		PlayerPrefs.SetInt("Symmetry", Mathf.Clamp(id, 0, 8));
+		PlayerPrefs.SetInt("SymmetryAngleCount", Mathf.Clamp(angles, 2, 16));
+		PlayerPrefs.Save();
+		OnSymmetryChanged?.Invoke();
+	}
+
 	void InvokeChange()
 	{
 		if(OnSymmetryChanged != null)

@@ -41,6 +41,29 @@ namespace Sanctuary
 		}
 
 		public static string MapsDir => EngineDir == null ? null : Path.Combine(EngineDir, EnginePrefix, "Maps");
+
+		const string MyMapsPref = "SanctuaryMyMapsFolder";
+
+		/// Where new, kept and saved-as maps go, and where Open starts: a
+		/// folder the user picked, else the game's Maps folder. The game only
+		/// lists maps in its own Maps folder.
+		public static string MyMapsDir
+		{
+			get
+			{
+				// -mymaps <dir> (tests): used without being saved
+				var args = Environment.GetCommandLineArgs();
+				int i = Array.IndexOf(args, "-mymaps");
+				if (i >= 0 && i + 1 < args.Length) { Directory.CreateDirectory(args[i + 1]); return args[i + 1]; }
+				string p = PlayerPrefs.GetString(MyMapsPref, "");
+				return !string.IsNullOrEmpty(p) && Directory.Exists(p) ? p : MapsDir;
+			}
+			set => PlayerPrefs.SetString(MyMapsPref, value ?? "");
+		}
+
+		/// True when MyMapsDir is the game's own Maps folder.
+		public static bool MyMapsIsGame =>
+			MapsDir != null && string.Equals(Path.GetFullPath(MyMapsDir ?? "").TrimEnd('\\', '/'), Path.GetFullPath(MapsDir).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 		public static string GamedataDir => EngineDir == null ? null : Path.Combine(EngineDir, EnginePrefix, "Gamedata");
 
 		static bool IsEngineDir(string d) =>

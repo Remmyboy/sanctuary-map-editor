@@ -21,6 +21,7 @@ namespace Sanctuary.MapFormat
 	public sealed class NewMapOptions
 	{
 		public string Name;
+		public string Description = "", Author = "";
 		/// Playable area, metres. Rounded to what the terrain allows.
 		public int PlayableWidth = 512, PlayableLength = 512;
 		public int Armies = 2;
@@ -57,7 +58,7 @@ namespace Sanctuary.MapFormat
 
 			var json = (JObject)template.Map.Json.DeepClone();
 			json["name"] = string.IsNullOrWhiteSpace(o.Name) ? folderName.Replace('_', ' ') : o.Name;
-			json["credits"] = "";
+			json["credits"] = o.Author ?? "";
 			json["mapVersion"] = 1;
 			json["width"] = terrain;
 			json["length"] = terrain;
@@ -107,6 +108,12 @@ namespace Sanctuary.MapFormat
 			Directory.CreateDirectory(tex);
 			var doc = new SanMapDocument(json);
 			doc.Save(Path.Combine(targetDir, folderName + SanMapDocument.Extension));
+			File.WriteAllText(Path.Combine(targetDir, folderName + ".config"), new JObject
+			{
+				["name"] = json["name"],
+				["description"] = o.Description ?? "",
+				["maxPlayers"] = o.Armies,
+			}.ToString());
 
 			var hm = new SanHeightmap(res);
 			ushort ground = (ushort)Math.Min(65535, Math.Round(o.GroundHeight / o.VerticalScale * SanHeightmap.RawScale));
