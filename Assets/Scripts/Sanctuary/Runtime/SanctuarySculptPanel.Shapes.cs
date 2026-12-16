@@ -22,7 +22,9 @@ namespace Sanctuary
 		bool drawingSpline, splineDirty, splineCommitted;
 		int selPoint = -1, dragPoint = -1;
 		int committedStage = -1;
-		float nextSplinePreview;
+		float nextSplinePreview, lastSplineChange;
+		bool splineSettled = true;
+		float splineSecsPerCell = 1e-6f;
 		bool paintRegions;
 		readonly List<SanctuaryOutline> dots = new List<SanctuaryOutline>();
 		readonly List<SanctuaryOutline> curves = new List<SanctuaryOutline>();
@@ -283,14 +285,33 @@ namespace Sanctuary
 
 			// the live view: not while Ctrl is down (undo and save read the heights)
 			if (ctrl || splineCommitted || spline.Points.Count < 2) { if (!splineCommitted || ctrl) SanctuarySculpt.ClearPreview(); if (ctrl) splineDirty = true; }
-			else if (splineDirty && Time.unscaledTime >= nextSplinePreview)
+			else
 			{
-				var images = SanctuarySculpt.Images();
-				SanctuarySculpt.BeginPreview(SanctuarySplines.Bounds(spline, images));
-				SanctuarySplines.Apply(spline, images, false);
-				SanctuarySculpt.ShowPreview();
-				splineDirty = false;
-				nextSplinePreview = Time.unscaledTime + 0.05f;
+				if (splineDirty) { splineSettled = false; lastSplineChange = Time.unscaledTime; }
+				// while things change, a coarse preview as often as it keeps up;
+				// once they've been still a moment, one at full detail
+				bool fine = !splineDirty && !splineSettled && Time.unscaledTime - lastSplineChange > 0.25f;
+				if ((splineDirty || fine) && Time.unscaledTime >= nextSplinePreview)
+				{
+					var t0 = Time.realtimeSinceStartup;
+					var images = SanctuarySculpt.Images();
+					var box = SanctuarySplines.Bounds(spline, images);
+					// pick the detail from how fast the last preview went: ~30 ms a
+					// preview while things change, up to ~250 ms once still
+					float cells = box.width * (float)box.height * images.Count;
+					float budget = fine ? 0.25f : 0.03f;
+					int step = Mathf.Clamp(Mathf.CeilToInt(Mathf.Sqrt(cells * splineSecsPerCell / budget)), 1, 8);
+					SanctuarySculpt.BeginPreview(box);
+					SanctuarySplines.Apply(spline, images, false, step);
+					SanctuarySculpt.ShowPreview();
+					if (fine) splineSettled = true;
+					splineDirty = false;
+					float took = Time.realtimeSinceStartup - t0;
+					// learn the speed, per cell actually worked out
+					splineSecsPerCell = Mathf.Lerp(splineSecsPerCell, took / Mathf.Max(1, cells / (step * step)), 0.5f);
+					// leave the frames between previews free for the mouse
+					nextSplinePreview = Time.unscaledTime + Mathf.Max(0.04f, took * 1.5f);
+				}
 			}
 			DrawSplineOutline();
 		}

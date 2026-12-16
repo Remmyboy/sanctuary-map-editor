@@ -150,6 +150,18 @@ namespace Sanctuary
 			SanctuarySculpt.ClearPreview();
 			Report(T, "a preview clears back to the original ground", Same(MapScene.Heights, start));
 
+			// how long a live preview takes: full detail, and the coarse one used while dragging
+			{
+				var box = SanctuarySplines.Bounds(cliff, images);
+				var sw = System.Diagnostics.Stopwatch.StartNew();
+				SanctuarySculpt.BeginPreview(box); SanctuarySplines.Apply(cliff, images, false, 1); SanctuarySculpt.ClearPreview();
+				double full = sw.Elapsed.TotalMilliseconds; sw.Restart();
+				SanctuarySculpt.BeginPreview(box); SanctuarySplines.Apply(cliff, images, false, 3); SanctuarySculpt.ClearPreview();
+				double coarse = sw.Elapsed.TotalMilliseconds;
+				Debug.Log($"Sanctuary test splines: preview of {box.width}x{box.height} cells x{images.Count}: full {full:0} ms, coarse (step 3) {coarse:0} ms");
+				Report(T, "the coarse preview clears back too", Same(MapScene.Heights, start));
+			}
+
 			var map = MapScene.Current.map;
 			var m1Before = map.TexturemapTex2.GetPixels();
 			var b0 = Heights();

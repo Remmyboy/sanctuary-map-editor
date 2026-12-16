@@ -127,10 +127,21 @@ namespace Sanctuary
 			public float Length, Reach;
 			public Noise Warp;
 			public Vector2 Min, Max;
-			// spatial buckets of segments, for the nearest-segment search
-			float bucket;
-			int bw, bh;
-			List<int>[] buckets;
+			// segments in runs of Chunk, each with a bounding circle, so the
+			// nearest-segment search skips runs that can't be closer
+			const int Chunk = 8;
+			// each run's bounding capsule: the line from its first to last point,
+			// and how far any of its points strays from that line
+			Vector2[] chunkA, chunkB;
+			float[] chunkDev;
+			float cap2;      // beyond this distance (squared) a point is untouched
+			// the last answer, per thread: neighbouring cells share it. Only a
+			// starting bound (from a real segment), so a stale one is harmless.
+			[ThreadStatic] static int hint;
+			// the edge's noise warp, worked out every WarpStep metres and blended
+			// between (it varies over ~55 m, and noise per cell was most of the cost)
+			const float WarpStep = 4f;
+			float[,] warpGrid;
 
 			public void Build(TerrainSpline s, float[,] h)
 			{
@@ -157,20 +168,50 @@ namespace Sanctuary
 				foreach (var p in P) { Min = Vector2.Min(Min, p); Max = Vector2.Max(Max, p); }
 				Min -= Vector2.one * Reach; Max += Vector2.one * Reach;
 
-				bucket = Mathf.Max(16, Reach);
-				bw = Mathf.Max(1, Mathf.CeilToInt((Max.x - Min.x) / bucket));
-				bh = Mathf.Max(1, Mathf.CeilToInt((Max.y - Min.y) / bucket));
-				buckets = new List<int>[bw * bh];
-				for (int i = 0; i + 1 < n; i++)
+				// Min/Max already stop a point further than Reach on either axis;
+				// the noise warp can pull the edge in by up to ~30 m more
+				cap2 = (Reach + 30) * (Reach + 30);
+				int segs = Math.Max(0, n - 1), chunks = (segs + Chunk - 1) / Chunk;
+				chunkA = new Vector2[chunks]; chunkB = new Vector2[chunks]; chunkDev = new float[chunks];
+				for (int c = 0; c < chunks; c++)
 				{
-					var lo = Vector2.Min(P[i], P[i + 1]) - Vector2.one * Reach;
-					var hi = Vector2.Max(P[i], P[i + 1]) + Vector2.one * Reach;
-					int x0 = Mathf.Clamp((int)((lo.x - Min.x) / bucket), 0, bw - 1), x1 = Mathf.Clamp((int)((hi.x - Min.x) / bucket), 0, bw - 1);
-					int y0 = Mathf.Clamp((int)((lo.y - Min.y) / bucket), 0, bh - 1), y1 = Mathf.Clamp((int)((hi.y - Min.y) / bucket), 0, bh - 1);
-					for (int y = y0; y <= y1; y++)
-						for (int x = x0; x <= x1; x++)
-							(buckets[y * bw + x] ?? (buckets[y * bw + x] = new List<int>())).Add(i);
+					int a = c * Chunk, b = Math.Min(n - 1, a + Chunk);
+					float dev = 0;
+					for (int i = a; i <= b; i++) dev = Mathf.Max(dev, Mathf.Sqrt(SegDist2(P[i], P[a], P[b])));
+					chunkA[c] = P[a]; chunkB[c] = P[b]; chunkDev[c] = dev + 1e-3f;
 				}
+
+				float amp = s.Rough * Mathf.Min(Mathf.Max(4, s.Width), 60f) * 0.45f;
+				int gw = Mathf.CeilToInt((Max.x - Min.x) / WarpStep) + 2, gh = Mathf.CeilToInt((Max.y - Min.y) / WarpStep) + 2;
+				warpGrid = new float[gh, gw];
+				if (amp > 0)
+					for (int y = 0; y < gh; y++)
+						for (int x = 0; x < gw; x++)
+							warpGrid[y, x] = amp * Warp.Fbm(Min.x + x * WarpStep, Min.y + y * WarpStep, 55.0, 4, 0.55f);
+			}
+
+			float WarpAt(Vector2 q)
+			{
+				float fx = Mathf.Clamp((q.x - Min.x) / WarpStep, 0, warpGrid.GetLength(1) - 1.001f);
+				float fy = Mathf.Clamp((q.y - Min.y) / WarpStep, 0, warpGrid.GetLength(0) - 1.001f);
+				int ix = (int)fx, iy = (int)fy; float tx = fx - ix, ty = fy - iy;
+				return Mathf.Lerp(Mathf.Lerp(warpGrid[iy, ix], warpGrid[iy, ix + 1], tx), Mathf.Lerp(warpGrid[iy + 1, ix], warpGrid[iy + 1, ix + 1], tx), ty);
+			}
+
+			static float SegDist2(Vector2 q, Vector2 a, Vector2 b)
+			{
+				Vector2 d = b - a; float l2 = d.sqrMagnitude;
+				float t = l2 > 0 ? Mathf.Clamp01(Vector2.Dot(q - a, d) / l2) : 0;
+				return (a + d * t - q).sqrMagnitude;
+			}
+
+			void TrySeg(int i, Vector2 q, ref float best, ref int seg, ref float frac)
+			{
+				Vector2 a = P[i], d = P[i + 1] - a;
+				float l2 = d.sqrMagnitude;
+				float t = l2 > 0 ? Mathf.Clamp01(Vector2.Dot(q - a, d) / l2) : 0;
+				float dist = (a + d * t - q).sqrMagnitude;
+				if (dist < best) { best = dist; seg = i; frac = t; }
 			}
 
 			/// Nearest point of the curve: signed distance (left +), distance
@@ -180,18 +221,20 @@ namespace Sanctuary
 				signed = along = past = frac = 0; seg = -1;
 				if (P.Count < 2) return false;
 				if (q.x < Min.x || q.y < Min.y || q.x > Max.x || q.y > Max.y) return false;
-				var list = buckets[Mathf.Clamp((int)((q.y - Min.y) / bucket), 0, bh - 1) * bw + Mathf.Clamp((int)((q.x - Min.x) / bucket), 0, bw - 1)];
-				if (list == null) return false;
-				float best = float.MaxValue;
-				foreach (int i in list)
+				int nseg = P.Count - 1;
+				float best = cap2;
+				// start from the last answer's neighbourhood: a tight bound to skip with
+				if (hint >= 0)
+					for (int i = Math.Max(0, hint - 2); i <= Math.Min(nseg - 1, hint + 2); i++) TrySeg(i, q, ref best, ref seg, ref frac);
+				for (int c = 0; c < chunkA.Length; c++)
 				{
-					Vector2 a = P[i], d = P[i + 1] - a;
-					float l2 = d.sqrMagnitude;
-					float t = l2 > 0 ? Mathf.Clamp01(Vector2.Dot(q - a, d) / l2) : 0;
-					float dist = (a + d * t - q).sqrMagnitude;
-					if (dist < best) { best = dist; seg = i; frac = t; }
+					float lb = Mathf.Sqrt(SegDist2(q, chunkA[c], chunkB[c])) - chunkDev[c];
+					if (lb > 0 && lb * lb >= best) continue;
+					int a = c * Chunk, b = Math.Min(nseg, a + Chunk);
+					for (int i = a; i < b; i++) TrySeg(i, q, ref best, ref seg, ref frac);
 				}
 				if (seg < 0) return false;
+				hint = seg;
 				Vector2 A = P[seg], D = P[seg + 1] - A;
 				float L = D.magnitude;
 				Vector2 dir = L > 0 ? D / L : Vector2.right;
@@ -219,7 +262,7 @@ namespace Sanctuary
 				var s = S;
 				float w = Mathf.Max(4, s.Width), soft = Mathf.Clamp(s.Soft, 0.02f, 1f);
 				// wandering edge: warp the distance by noise, stronger for wider features
-				float warp = s.Rough * Mathf.Min(w, 60f) * 0.45f * Warp.Fbm(q.x, q.y, 55.0, 4, 0.55f);
+				float warp = WarpAt(q);
 				float dw = d + warp;
 				float ad = Mathf.Abs(dw);
 				// fade out past the ends
@@ -331,14 +374,21 @@ namespace Sanctuary
 		/// exact copies. Where copies overlap (a spline near a mirror line)
 		/// their changes add up, the same from either side, so the map stays
 		/// symmetric. Returns the cells changed.
-		public static RectInt Apply(TerrainSpline s, List<SanctuarySculpt.Image> images, bool paint)
+		/// step > 1 is for the live preview: only every step-th cell is worked
+		/// out and the ones between are filled in, about step² times faster.
+		public static RectInt Apply(TerrainSpline s, List<SanctuarySculpt.Image> images, bool paint, int step = 1)
 		{
 			if (s.Points.Count < 2) return new RectInt();
 			var h = MapScene.Heights;
-			var src = (float[,])h.Clone();
+			// every cell is read (below) before any is written (at the end),
+			// so the map itself is the original ground: no copy needed
+			var src = h;
+			step = Mathf.Max(1, step);
 			var f = new Field();
 			f.Build(s, src);
-			float top = SanctuarySculpt.Top, cell = SanctuarySculpt.Cell;
+			// read on the main thread: workers can't touch Unity's API
+			float top = SanctuarySculpt.Top, cell = SanctuarySculpt.Cell, size = SanctuarySculpt.Size;
+			Vector2 centre = SanctuarySculpt.Centre;
 			int res = SanctuarySculpt.Res;
 			var all = new RectInt();
 			foreach (var im in images) all = SanctuarySculpt.Union(all, SanctuarySculpt.ImageCells(im, f.Min, f.Max));
@@ -346,21 +396,62 @@ namespace Sanctuary
 			foreach (var im in images)
 			{
 				var r = SanctuarySculpt.ImageCells(im, f.Min, f.Max);
-				for (int z = r.yMin; z < r.yMax; z++)
-					for (int x = r.xMin; x < r.xMax; x++)
+				// on a coarse step, only cells on the step grid (counted from all's corner)
+				int z0 = r.yMin + Mod(all.yMin - r.yMin, step), x0 = r.xMin + Mod(all.xMin - r.xMin, step);
+				int rows = r.yMax > z0 ? (r.yMax - z0 + step - 1) / step : 0;
+				// rows in parallel: within one image every cell is its own, and
+				// the images take turns, so no two threads write the same cell
+				System.Threading.Tasks.Parallel.For(0, rows, row =>
+				{
+					int z = z0 + row * step;
+					for (int x = x0; x < r.xMax; x += step)
 					{
-						var q = SanctuarySculpt.FromImage(im, new Vector2(x * cell, z * cell));
+						var q = centre + im.Back(new Vector2(x * cell, z * cell) - centre);
 						// the original's own ground at q, so every image gets the same result
-						float cur = SanctuarySculpt.HeightAt(src, q.x, q.y);
+						float cur = HeightAt(src, q.x, q.y, size, top);
 						if (!f.Eval(q, cur, out float next, out _, out _, out _)) continue;
 						acc[z - all.yMin, x - all.xMin] += (next - cur) / top;
 					}
+				});
 			}
+			if (step > 1) FillBetween(acc, step);
 			for (int z = 0; z < all.height; z++)
 				for (int x = 0; x < all.width; x++)
 					if (acc[z, x] != 0) h[all.yMin + z, all.xMin + x] = Mathf.Clamp01(src[all.yMin + z, all.xMin + x] + acc[z, x]);
 			if (paint) PaintRegions(f, images);
 			return all;
+		}
+
+		static int Mod(int a, int m) => ((a % m) + m) % m;
+
+		/// SanctuarySculpt.HeightAt with the map's size and top passed in, for worker threads.
+		static float HeightAt(float[,] h, float x, float z, float size, float top)
+		{
+			int res = h.GetLength(0);
+			float c = size / (res - 1);
+			float fx = Mathf.Clamp(x / c, 0, res - 1.001f), fz = Mathf.Clamp(z / c, 0, res - 1.001f);
+			int ix = (int)fx, iz = (int)fz;
+			float tx = fx - ix, tz = fz - iz;
+			return Mathf.Lerp(Mathf.Lerp(h[iz, ix], h[iz, ix + 1], tx), Mathf.Lerp(h[iz + 1, ix], h[iz + 1, ix + 1], tx), tz) * top;
+		}
+
+		/// Fills the cells between the step grid's nodes by bilinear blending.
+		static void FillBetween(float[,] a, int step)
+		{
+			int hgt = a.GetLength(0), wid = a.GetLength(1);
+			int lastZ = (hgt - 1) / step * step, lastX = (wid - 1) / step * step;
+			for (int z = 0; z < hgt; z++)
+			{
+				int za = Mathf.Min(z / step * step, lastZ), zb = Mathf.Min(za + step, lastZ);
+				float tz = zb > za ? (z - za) / (float)(zb - za) : 0;
+				for (int x = 0; x < wid; x++)
+				{
+					if (z % step == 0 && x % step == 0) continue;
+					int xa = Mathf.Min(x / step * step, lastX), xb = Mathf.Min(xa + step, lastX);
+					float tx = xb > xa ? (x - xa) / (float)(xb - xa) : 0;
+					a[z, x] = Mathf.Lerp(Mathf.Lerp(a[za, xa], a[za, xb], tx), Mathf.Lerp(a[zb, xa], a[zb, xb], tx), tz);
+				}
+			}
 		}
 
 		/// Paints the spline's regions into the stratum masks. A layer's mask
