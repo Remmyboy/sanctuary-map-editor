@@ -50,6 +50,9 @@ namespace Sanctuary.MapGen
 	{
 		public GenOptions Options;
 		public Biome Biome;
+		/// The template's sun height in degrees (its sunDA): the scenery rim is
+		/// kept low enough that its shadow stays at the edge of play.
+		public double SunElevation = 45;
 		public Symmetry Sym;
 		public MapStyle Style;
 		public double T, S, A, Cx;

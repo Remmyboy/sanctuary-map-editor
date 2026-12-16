@@ -1,5 +1,7 @@
 // preview.png: a 512x512 top-down render of the playable area (north up),
-// coloured by stratum layer with hillshade, water, props and markers.
+// lit like the game: each layer's measured colour, the map's sun (relief
+// shading, no shadows), the template's light (Biome.Preview*), water, props
+// and markers.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,20 +15,25 @@ namespace Sanctuary.MapGen
 	{
 		public const int Size = 512;
 
-		public static byte[] Render(Layout L, TerrainFields f, Surface s, List<PlacedProp> props, bool markers = true)
+		/// sunRA / sunDA: the map's sun, as the editor turns it (Quaternion.Euler(DA, RA, 0)).
+		public static byte[] Render(Layout L, TerrainFields f, Surface s, List<PlacedProp> props, double sunRA, double sunDA, bool markers = true)
 		{
 			var H = f.H;
 			var b = L.Biome;
 			var rgb = new float[Size * Size * 3];
 			double step = L.S / Size;
 			float water = b.Water ? (float)Generator.WaterLevel : -999;
+			// towards the sun: x east, y up, z north
+			double el = Math.Max(5, Math.Min(85, sunDA)) * Math.PI / 180, az = (sunRA + 180) * Math.PI / 180;
+			float lx = (float)(Math.Cos(el) * Math.Sin(az)), ly = (float)Math.Sin(el), lz = (float)(Math.Cos(el) * Math.Cos(az));
+			var amb = b.PreviewAmbient; var sun = b.PreviewSun; var haze = b.PreviewHaze;
 			Parallel.For(0, Size, py =>
 			{
 				double z = L.A + L.S - (py + 0.5) * step; // north at the top
 				for (int px = 0; px < Size; px++)
 				{
 					double x = L.A + (px + 0.5) * step;
-					var c = Col(b.PreviewColors[0]);
+					var c = Col(b.PreviewColors[0] ?? new[] { 128, 128, 128 });
 					for (int i = 1; i <= 8; i++)
 					{
 						var pc = b.PreviewColors[i];
@@ -34,22 +41,22 @@ namespace Sanctuary.MapGen
 						float w = s.Layers[i].Sample(x, z);
 						if (w > 0) c = Lerp(c, Col(pc), w);
 					}
-					float tr = s.TintR.Sample(x, z) / 128f, tg = s.TintG.Sample(x, z) / 128f, tb = s.TintB.Sample(x, z) / 128f;
-					c = (c.r * tr, c.g * tg, c.b * tb);
-					// hillshade, light from the north-west
 					float h = H.Sample(x, z);
-					float dx = H.Sample(x + 1, z) - H.Sample(x - 1, z);
-					float dz = H.Sample(x, z + 1) - H.Sample(x, z - 1);
-					var nx = -dx; var ny = 2f; var nz = -dz;
-					float nl = (float)Math.Sqrt(nx * nx + ny * ny + nz * nz);
-					float shade = Math.Max(0, (-0.55f * nx + 0.6f * ny + 0.55f * nz) / nl / 0.97f);
-					shade = 0.35f + 0.75f * shade;
-					c = (c.r * shade, c.g * shade, c.b * shade);
 					if (h < water)
 					{
-						float depth = Grid.Clamp01((water - h) / 8f);
-						var wc = Col(b.WaterColor);
-						c = Lerp(c, wc, 0.45f + 0.5f * depth);
+						c = WaterAt(b.PreviewWater, water - h);
+					}
+					else
+					{
+						float tr = s.TintR.Sample(x, z) / 128f, tg = s.TintG.Sample(x, z) / 128f, tb = s.TintB.Sample(x, z) / 128f;
+						// sunlight: 1 on flat ground, more facing the sun, less
+						// facing away but never dark (no shadows: easier to read)
+						float dx = H.Sample(x + 1, z) - H.Sample(x - 1, z);
+						float dz = H.Sample(x, z + 1) - H.Sample(x, z - 1);
+						float nx = -dx, ny = 2f, nz = -dz;
+						float ndl = Math.Max(0, (nx * lx + ny * ly + nz * lz) / (float)Math.Sqrt(nx * nx + ny * ny + nz * nz));
+						float lit = 0.5f + 0.5f * ndl / ly;
+						c = (Lit(c.r, tr, amb[0], sun[0], haze[0], lit), Lit(c.g, tg, amb[1], sun[1], haze[1], lit), Lit(c.b, tb, amb[2], sun[2], haze[2], lit));
 					}
 					int o = (py * Size + px) * 3;
 					rgb[o] = c.r; rgb[o + 1] = c.g; rgb[o + 2] = c.b;
@@ -85,8 +92,24 @@ namespace Sanctuary.MapGen
 			return PngWriter.Encode(bytes, Size, Size);
 		}
 
-		public static void Write(string path, Layout L, TerrainFields f, Surface s, List<PlacedProp> props) =>
-			File.WriteAllBytes(path, Render(L, f, s, props));
+		public static void Write(string path, Layout L, TerrainFields f, Surface s, List<PlacedProp> props, double sunRA, double sunDA) =>
+			File.WriteAllBytes(path, Render(L, f, s, props, sunRA, sunDA));
+
+		/// One channel: the layers' colour x tint, lit in linear light, back to sRGB 0-255.
+		static float Lit(float c, float tint, float amb, float sun, float haze, float lit) =>
+			ToSrgb(ToLinear(c) * tint * (amb + sun * lit) + haze);
+
+		static (float r, float g, float b) WaterAt(int[][] ramp, float depth)
+		{
+			float[] at = { 0.5f, 2, 4.5f, 9, 16 };
+			if (depth <= at[0]) return Col(ramp[0]);
+			for (int i = 1; i < at.Length; i++)
+				if (depth <= at[i]) return Lerp(Col(ramp[i - 1]), Col(ramp[i]), (depth - at[i - 1]) / (at[i] - at[i - 1]));
+			return Col(ramp[at.Length - 1]);
+		}
+
+		static float ToLinear(float c) { c /= 255f; return c <= 0.04045f ? c / 12.92f : (float)Math.Pow((c + 0.055f) / 1.055f, 2.4f); }
+		static float ToSrgb(float l) { l = Math.Max(0, Math.Min(1, l)); return 255f * (l <= 0.0031308f ? l * 12.92f : 1.055f * (float)Math.Pow(l, 1 / 2.4f) - 0.055f); }
 
 		static (float r, float g, float b) Col(int[] c) => (c[0], c[1], c[2]);
 		static (float r, float g, float b) Lerp((float r, float g, float b) a, (float r, float g, float b) b, float t) =>

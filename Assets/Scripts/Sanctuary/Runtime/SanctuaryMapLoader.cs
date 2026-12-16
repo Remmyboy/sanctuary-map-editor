@@ -510,6 +510,26 @@ namespace Sanctuary
 			return true;
 		}
 
+		/// For tuning the generator's preview colours (-layercolours FILE):
+		/// each layer's mean colour as the game draws it (albedo x 2 x remap,
+		/// from the baked thumbnail), in sRGB 0-255, one line per layer.
+		public static void DumpLayerColours(string file)
+		{
+			var ed = MapScene.Current;
+			var lines = new List<string>();
+			for (int i = 0; i < Mathf.Min(SanMapDocument.StratumCount, ed.Textures.Length); i++)
+			{
+				var t = ed.Textures[i].Albedo;
+				if (t == null || !t.isReadable || string.IsNullOrEmpty(Folder.Map.GetStratumTexture(i, "albedo"))) { lines.Add(i + " none"); continue; }
+				var px = t.GetPixels(Mathf.Min(2, t.mipmapCount - 1));
+				double r = 0, g = 0, b = 0;
+				foreach (var c in px) { var l = c.linear; r += l.r; g += l.g; b += l.b; }
+				var mean = new Color((float)(2 * r / px.Length), (float)(2 * g / px.Length), (float)(2 * b / px.Length)).gamma;
+				lines.Add($"{i} {Mathf.RoundToInt(mean.r * 255)} {Mathf.RoundToInt(mean.g * 255)} {Mathf.RoundToInt(mean.b * 255)} {Folder.Map.GetStratumTexture(i, "albedo")}");
+			}
+			File.WriteAllText(file, string.Join("\n", lines) + "\n");
+		}
+
 		/// Per albedo texel (w x h, row order as GetPixels): the layer's mask
 		/// blue channel remapped by maskRemapMin/Max.z and saturated, as the
 		/// game's shader does before its height blend. Null without a mask.

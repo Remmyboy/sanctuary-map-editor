@@ -143,6 +143,8 @@ public partial class MapLuaParser : MonoBehaviour
 		}
 		if (testEdit) Sanctuary.SanctuaryTestEdit.Apply();
 		for (int i = 1; i < Args.Length - 1; i++)
+			if (Args[i] == "-layercolours") Sanctuary.SanctuaryMapLoader.DumpLayerColours(Args[i + 1]);
+		for (int i = 1; i < Args.Length - 1; i++)
 			if (Args[i] == "-previewdebug")
 			{
 				for (int f = 0; f < 5; f++) yield return new WaitForEndOfFrame();

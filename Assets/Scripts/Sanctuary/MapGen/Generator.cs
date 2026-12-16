@@ -41,6 +41,8 @@ namespace Sanctuary.MapGen
 			var biome = Biome.Find(o.Biome);
 			var L = Layout.Plan(o, biome);
 			foreach (var note in L.Notes) log(note);
+			try { L.SunElevation = LoadTemplate(SanmapIn(mapsDir, biome.TemplateMap)).Json.Value<double?>("sunDA") ?? 45; }
+			catch (Exception e) { log("sun height: " + e.Message + "; assuming 45 degrees"); }
 
 			var f = Terrain.Sculpt(L, s => log("terrain: " + s));
 			var H = f.H;
@@ -248,7 +250,7 @@ namespace Sanctuary.MapGen
 			WriteTga(Path.Combine(tex, "tint_colors.tga"), tr, T, s.TintR, s.TintG, s.TintB, null, 1, 0);
 			Detail.Bake(L, H, s, tr, log).Write(Path.Combine(tex, "tint_geometry.tga"));
 
-			Preview.Write(Path.Combine(folder, "preview.png"), L, f, s, props);
+			Preview.Write(Path.Combine(folder, "preview.png"), L, f, s, props, json.Value<double?>("sunRA") ?? 0, json.Value<double?>("sunDA") ?? 45);
 			save.GetAwaiter().GetResult();
 			if (Debug)
 			{

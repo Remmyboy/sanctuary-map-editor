@@ -36,6 +36,8 @@ namespace Sanctuary.MapGen
 
 	public static class Terrain
 	{
+		/// How far (metres) the scenery rim's shadow may reach into play.
+		const float ShadeReach = 30;
 		public static TerrainFields Sculpt(Layout L, Action<string> log)
 		{
 			int n = (int)L.T + 1;
@@ -56,6 +58,7 @@ namespace Sanctuary.MapGen
 			var nEdge = Sym(new Noise(seed, "edge").FbmGrid(n, 1, 22, 3));
 			var nHill = Sym(new Noise(seed, "hill").FbmGrid(n, 1, 110 * Math.Sqrt(k), 3, 0.5f, 50));
 			var nRim = new Noise(seed, "rim");
+			float sunSlope = (float)Math.Tan(Math.Max(5, Math.Min(85, L.SunElevation)) * Math.PI / 180);
 
 			// ---------------------------------------------------- base relief + scenery rim
 			log("relief");
@@ -83,7 +86,12 @@ namespace Sanctuary.MapGen
 				float e = -(float)L.PlayEdge(x, z);
 				float w = Grid.Smoothstep(-24, 110, e + 12 * comp * nEdge[x, z]);
 				float rh = w * (70 + 95 * Math.Max(0, rim[x, z]) + 40 * rim[x, z]) + Grid.Smoothstep(60, 260, e) * 60;
-				return Math.Max(h, G + rh * (float)L.Options.Relief);
+				// No higher than a slope whose shadow reaches ShadeReach metres
+				// into play: with the low winter and desert suns the first rims
+				// (250-340 m) shaded nearly the whole map. The sun's bearing is
+				// picked later at random, so every side is kept low.
+				float cap = Math.Max(0, e + ShadeReach) * sunSlope;
+				return Math.Max(h, G + Math.Min(rh * (float)L.Options.Relief, cap));
 			});
 
 			// ---------------------------------------------------- tiers

@@ -50,7 +50,10 @@ namespace Sanctuary.MapGen
 				if (shore > 0) d *= 1 - Grid.Smoothstep(0.5f, 1, s.Layers[shore][x, z]);
 				float outside = f.Outside[x, z];
 				d = Math.Max(d, Grid.Smoothstep(0, 60, outside) * Grid.Smoothstep(30, 18, slope[x, z]) * Grid.Smoothstep(0.35f, 0.6f, fn));
-				return Grid.Clamp01(d) * (float)b.TreeDensity;
+				// thinning out away from play: the scenery rim is kept low for
+				// the sun (Terrain.ShadeReach), so slope alone no longer keeps
+				// woods off it, and far scenery is rarely seen
+				return Grid.Clamp01(d) * (float)b.TreeDensity * Grid.Smoothstep(130, 30, outside);
 			};
 			Func<int, int, float> rock = (x, z) =>
 			{
@@ -63,7 +66,7 @@ namespace Sanctuary.MapGen
 			Func<int, int, float> small = (x, z) =>
 			{
 				if (Excluded(x, z) > 0) return 0;
-				return Grid.Smoothstep(4, 14, slope[x, z]) * Grid.Smoothstep(30, 20, slope[x, z]) * 0.4f;
+				return Grid.Smoothstep(4, 14, slope[x, z]) * Grid.Smoothstep(30, 20, slope[x, z]) * 0.4f * Grid.Smoothstep(130, 30, f.Outside[x, z]);
 			};
 
 			double area = (double)n * n / 1e6;

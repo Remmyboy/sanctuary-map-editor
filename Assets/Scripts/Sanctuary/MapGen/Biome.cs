@@ -57,9 +57,20 @@ namespace Sanctuary.MapGen
 		public PropSet Trees, TreesAlt, Bushes, Rocks, Boulders, Pebbles;
 		public double TreeDensity = 1, RockDensity = 1;
 
-		/// Approximate on-screen colour per layer (0-8), for preview.png only.
+		/// preview.png only. Each layer's (0-8) mean colour as the game draws
+		/// it: albedo x 2 x diffuseRemap, measured with the editor's
+		/// -layercolours on a generated map. Null for an empty layer.
 		public int[][] PreviewColors;
-		public int[] WaterColor = { 40, 80, 100 };
+		/// The template's light seen from straight above, in linear light:
+		/// colour = ground x (Ambient + Sun x lit) + Haze, where lit is 1 on
+		/// flat sunlit ground, more on slopes facing the sun, 0 in shadow.
+		/// Fitted to the editor's game-like preview of the template map.
+		public float[] PreviewAmbient = { 0.4f, 0.4f, 0.4f }, PreviewSun = { 0.8f, 0.8f, 0.8f }, PreviewHaze = { 0, 0, 0 };
+		/// Water colour 0.5, 2, 4.5, 9 and 16 m deep, measured the same way.
+		public int[][] PreviewWater =
+		{
+			new[] { 139, 152, 157 }, new[] { 124, 146, 151 }, new[] { 84, 119, 129 }, new[] { 64, 101, 114 }, new[] { 53, 88, 102 },
+		};
 
 		/// Light values written over the template's. None by default: the
 		/// game's own generator keeps each template's lighting (its Tropical
@@ -93,9 +104,11 @@ namespace Sanctuary.MapGen
 			Pebbles = new PropSet(0.8, 1.3, HL("edms0101"), HL("edms0102"), HL("edms0103"), HL("edms0104"), HL("edms0105"), HL("edms0110"), HL("edms0111"), HL("edms0112")),
 			PreviewColors = new[]
 			{
-				new[] { 92, 100, 58 }, new[] { 78, 104, 52 }, new[] { 72, 92, 62 }, new[] { 176, 150, 108 }, new[] { 118, 104, 96 },
-				new[] { 112, 92, 70 }, new[] { 84, 68, 52 }, new[] { 104, 112, 62 }, new[] { 184, 124, 84 },
+				new[] { 98, 102, 54 }, new[] { 109, 112, 49 }, new[] { 108, 100, 40 }, new[] { 149, 121, 75 }, new[] { 107, 91, 77 },
+				new[] { 96, 81, 75 }, new[] { 126, 108, 88 }, new[] { 102, 93, 65 }, new[] { 118, 102, 86 },
 			},
+			// The Forge: a strong sun under a blue sky
+			PreviewAmbient = new[] { -0.32f, -0.21f, -0.5f }, PreviewSun = new[] { 1.32f, 1.45f, 2.57f }, PreviewHaze = new[] { 0.042f, 0.029f, 0.033f },
 		};
 
 		public static readonly Biome Desert = new Biome
@@ -117,10 +130,16 @@ namespace Sanctuary.MapGen
 			Boulders = new PropSet(0.8, 1.2, WD("edml0301_chalkrock_large_01", "edml0301"), WD("edml0302_chalkrock_large_02", "edml0302")),
 			PreviewColors = new[]
 			{
-				new[] { 196, 178, 146 }, new[] { 188, 170, 140 }, new[] { 206, 190, 160 }, new[] { 196, 178, 146 }, new[] { 214, 200, 178 },
-				new[] { 150, 130, 104 }, new[] { 128, 128, 128 }, new[] { 140, 132, 96 }, new[] { 120, 112, 100 },
+				new[] { 158, 138, 113 }, new[] { 152, 150, 139 }, new[] { 144, 128, 111 }, new[] { 183, 180, 167 }, new[] { 165, 142, 131 },
+				new[] { 141, 134, 113 }, null, new[] { 113, 114, 62 }, new[] { 123, 124, 115 },
 			},
-			WaterColor = new[] { 50, 110, 120 },
+			// White Desert seen from above is mostly haze; from the game's
+			// camera height the ground shows, so: plain light, a little haze
+			PreviewAmbient = new[] { 0.4f, 0.4f, 0.42f }, PreviewSun = new[] { 0.8f, 0.8f, 0.8f }, PreviewHaze = new[] { 0.03f, 0.035f, 0.05f },
+			PreviewWater = new[]
+			{
+				new[] { 124, 130, 139 }, new[] { 118, 126, 136 }, new[] { 108, 119, 131 }, new[] { 95, 106, 118 }, new[] { 88, 99, 112 },
+			},
 		};
 
 		/// Snow and ice: no water; river styles become ravines with frozen beds.
@@ -139,9 +158,11 @@ namespace Sanctuary.MapGen
 			Boulders = new PropSet(0.8, 1.2, HL("edml0101"), HL("edml0102")),
 			PreviewColors = new[]
 			{
-				new[] { 226, 230, 236 }, new[] { 150, 146, 140 }, new[] { 200, 200, 210 }, new[] { 200, 200, 210 }, new[] { 120, 104, 96 },
-				new[] { 196, 198, 206 }, new[] { 176, 178, 186 }, new[] { 214, 218, 226 }, new[] { 170, 200, 220 },
+				new[] { 167, 167, 169 }, new[] { 127, 127, 129 }, null, null, new[] { 118, 102, 86 },
+				new[] { 145, 144, 144 }, new[] { 120, 116, 113 }, new[] { 158, 158, 160 }, new[] { 135, 160, 161 },
 			},
+			// There Is Time: a low winter sun, long shadows
+			PreviewAmbient = new[] { 0.03f, 0.04f, 0.02f }, PreviewSun = new[] { 0.42f, 0.34f, 0.29f }, PreviewHaze = new[] { 0.011f, 0.002f, 0.014f },
 		};
 
 		public static readonly Biome[] All = { Highlands, Desert, Winter };
