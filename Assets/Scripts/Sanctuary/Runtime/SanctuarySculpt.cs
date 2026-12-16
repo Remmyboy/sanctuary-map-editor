@@ -165,10 +165,16 @@ namespace Sanctuary
 
 		/// Registers the undo step for an edit about to happen (heights,
 		/// props and, when `masks`, the texture masks).
-		public static void RegisterUndo(bool masks)
+		public static void RegisterUndo(bool masks, bool tint = false)
 		{
 			ClearPreview();
-			HistorySanctuaryState.Register(() => Capture(masks));
+			HistorySanctuaryState.Register(() =>
+			{
+				var a = Capture(masks);
+				if (!tint) return a;
+				var t = SanctuaryTerrainLook.SnapshotTint();
+				return () => { a(); t(); };
+			});
 		}
 
 		static Action Capture(bool masks)

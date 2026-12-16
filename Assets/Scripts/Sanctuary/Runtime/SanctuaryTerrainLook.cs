@@ -50,6 +50,15 @@ namespace Sanctuary
 			};
 		}
 
+		/// Replaces the whole tint (the generated tint).
+		public static void SetTint(Color32[] px)
+		{
+			if (Tint == null || px.Length != Tint.width * Tint.height) return;
+			Tint.SetPixels32(px);
+			Tint.Apply(false);
+			TintDirty = true;
+		}
+
 		/// Moves the tint's colour within `radius` metres of map (x, z)
 		/// towards `target` (0.5 neutral) by up to `strength` at the centre,
 		/// fading to nothing at the edge. Alpha (the game's smoothness

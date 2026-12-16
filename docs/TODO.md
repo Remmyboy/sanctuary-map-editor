@@ -23,13 +23,26 @@ Maps can't place wrecks yet: the game has nowhere in a map to read them from.
 
 - Shore waves.
 - Shadows for props without game materials.
-- The debug views: textures off, normals, roughness, AO.
+- The Roughness and AO debug views: the game's terrain shader doesn't hand
+  either out, so the View menu hides them. Untextured, Normals and Layer
+  Mask work (2026-12-15).
+
+## Climate per area (later)
+
+Mark an area's temperature (or wetness), and textures, tint and props
+follow it: snow and bare rock up high or in the cold, lusher ground in the
+warm and wet. It would drive the Paint tab's rules and the prop scatter from
+one setting instead of per layer.
 
 ## Done
 
 - Terrain stamps, a stamp maker and regenerating an area: the Sculpt tool
   (2026-12-15). Stamps from the game's own maps aren't in yet; **Capture**
   takes any piece of a loaded map as a stamp.
+- Spline cliffs, ridges, ramps, riverbeds and paths with painted regions;
+  texture rules and a generated tint; erosion that keeps the ground's
+  volume: the Sculpt tool's Splines, Paint and Erosion tabs (2026-12-15).
+  Splines aren't saved with the map yet.
 
 ## Ask for changes in plain words (idea)
 

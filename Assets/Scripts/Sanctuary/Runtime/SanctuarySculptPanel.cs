@@ -5,8 +5,9 @@
 //   Capture takes a circle of the map as a new stamp.
 // - New stamp: make stamps from a recipe (shape, seed, roughness, erosion,
 //   terraces...), try them on the map, save the ones worth keeping.
-// - Regenerate area: drag a box on the map and fill it from a newly
+// - Regenerate: drag a box on the map and fill it from a newly
 //   generated map (SanctuaryAreaRegen).
+// - Splines, Paint, Erosion: SanctuarySculptPanel.Shapes.cs.
 // Stamps and areas follow the Symmetry menu, as the brushes do. Each click,
 // capture aside, is one undo step.
 using System;
@@ -17,15 +18,15 @@ using UnityEngine;
 
 namespace Sanctuary
 {
-	public class SanctuarySculptPanel : MonoBehaviour
+	public partial class SanctuarySculptPanel : MonoBehaviour
 	{
-		enum Tab { Stamps, NewStamp, Area }
-		static readonly string[] TabNames = { "Stamps", "New stamp", "Regenerate area" };
+		enum Tab { Stamps, NewStamp, Area, Splines, Paint, Erosion }
+		static readonly string[] TabNames = { "Stamps", "New stamp", "Regenerate", "Splines", "Paint", "Erosion" };
 
 		static SanctuarySculptPanel current;
 		bool open;
 		Tab tab = Tab.Stamps;
-		Rect window = new Rect(SanctuaryTheme.Rail + SanctuaryTheme.Inspector + 16, 50, 400, 700);
+		Rect window = new Rect(SanctuaryTheme.Rail + SanctuaryTheme.Inspector + 16, 50, 470, 700);
 		Vector2 scroll;
 
 		// placing
@@ -81,7 +82,7 @@ namespace Sanctuary
 		{
 			Ensure();
 			current.SetOpen(true);
-			current.tab = (Tab)Mathf.Clamp(tabIndex, 0, 2);
+			current.tab = (Tab)Mathf.Clamp(tabIndex, 0, 5);
 		}
 
 		/// For tests and screenshots: the Regenerate area tab showing a box.
@@ -111,6 +112,7 @@ namespace Sanctuary
 		void StopTools()
 		{
 			placing = capturing = drawingArea = false;
+			StopShapeTools();
 			SanctuarySculpt.ClearPreview();
 			HideRings();
 		}
@@ -150,6 +152,9 @@ namespace Sanctuary
 				case Tab.Stamps: DrawStamps(); break;
 				case Tab.NewStamp: DrawNewStamp(); break;
 				case Tab.Area: DrawArea(); break;
+				case Tab.Splines: DrawSplines(); break;
+				case Tab.Paint: DrawPaint(); break;
+				case Tab.Erosion: DrawErosion(); break;
 			}
 			GUILayout.EndScrollView();
 			GUI.DragWindow();
@@ -363,7 +368,7 @@ namespace Sanctuary
 			toolCategory = edit.GetCategoryId();
 		}
 
-		public static bool ToolActive => current != null && current.open && (current.placing || current.capturing || current.drawingArea);
+		public static bool ToolActive => current != null && current.open && (current.placing || current.capturing || current.drawingArea || current.ShapeToolActive);
 
 		void Awake() => SanctuaryPointer.Register(g => SanctuaryMapLoader.IsActive && open && window.Contains(g));
 
@@ -383,6 +388,9 @@ namespace Sanctuary
 			else if (overUi) { overUi = false; edit.MauseOnGameplay = SanctuaryPointer.OverMap(); }
 
 			if (tab == Tab.Area) { UpdateArea(edit, inside); return; }
+			if (tab == Tab.Splines) { UpdateSplines(edit, inside); return; }
+			if (tab == Tab.Paint) { if (paintBox) UpdateArea(edit, inside); else { SanctuarySculpt.ClearPreview(); HideRings(); } return; }
+			if (tab == Tab.Erosion) { UpdateErosion(edit, inside); return; }
 			if (!placing && !capturing) { SanctuarySculpt.ClearPreview(); if (!hasArea) HideRings(); return; }
 
 			if (!CameraControler.IsInputFieldFocused())

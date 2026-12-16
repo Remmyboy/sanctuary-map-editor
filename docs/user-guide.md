@@ -124,7 +124,7 @@ way. Picking another tool on the rail turns the props tool off.
 
 ### Sculpt
 
-Shapes the ground a piece at a time. It has three tabs.
+Shapes the ground a piece at a time. It has six tabs.
 
 **Stamps:** ready-made hills, mountains, ridges, plateaus, cliffs, ramps,
 craters, valleys, canyons and volcanoes.
@@ -160,6 +160,50 @@ the same kind.
 
 Ground outside the box (and its symmetric copies) stays as it was. Textures
 only change on layers that use the same textures as the chosen biome.
+
+**Splines:** lay a curve on the map and the ground along it takes a shape.
+
+- **Cliff:** a steep step. The high side (left or right of the way you
+  drew it) is raised by **Height** out to **Width**, then eases back down.
+- **Ridge:** a crest **Height** tall and **Width** across.
+- **Ramp:** levels a band **Width** across, rising evenly from the ground
+  at the first point to the ground at the last: the way up a cliff.
+- **Riverbed:** a channel **Height** deep with a flat bed and sloping banks.
+- **Path:** levels a band to the ground along the curve, smoothed out.
+
+1. Pick a kind and turn on **Draw on the map**. Click to add points; the
+   curve runs through them in order. Drag a point to move it, right-click
+   it or press **Delete** to remove it. The shape shows on the map as you go.
+2. **Edge softness** rounds the foot and lip, **Roughness** makes the edge
+   wander. Selecting a point gives it its own height (2x is twice as tall
+   there, 0 fades the shape out).
+3. **Paint the face, top and foot** puts a texture layer on each part of a
+   cliff (banks and bed of a riverbed, slopes and crest of a ridge).
+4. **Apply** (or **Enter**) makes it real. Change the spline afterwards and
+   the applied one comes back off, so you can adjust and apply again.
+   **New spline** starts another. Ctrl+Z undoes an applied spline.
+
+**Paint:** texture rules by the shape of the ground. Each rule shows one
+layer where the slope and height are in its ranges, optionally only in
+hollows or on ridges, with a blend width. Rules run top to bottom, so later
+ones paint over earlier ones. **Start from the map's layers** guesses
+rules from the layers' texture names (grass on the flat, rock on steep
+ground, sand by the water). **Paint the rules** applies them to the whole
+map or to a box. **Generate tint** builds the map's tint from the ground:
+darker in hollows and under higher ground, lighter on ridges, warmer on
+slopes facing the sun. **Blend joins** evens out the colour where layers
+with different-coloured textures meet.
+
+**Erosion:** rain wears the ground: gullies on slopes, and what they carry
+laid down further on. Ground is moved, never lost: the total volume stays
+the same, and the status line reports it. Use the **Brush** (hold the mouse
+on the map) or **Weather a box** with a **Time** slider. **Scree** also lets
+ground steeper than the talus angle slide down, for loose slopes at the
+foot of cliffs. Ground around spawns and alloy spots (**Keep around**)
+doesn't move.
+
+Splines, painting and erosion all follow the Symmetry menu. Where a shape
+crosses a mirror line it meets its own copy, and the two add together.
 
 ### Generate
 

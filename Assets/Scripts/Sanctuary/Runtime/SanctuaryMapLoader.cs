@@ -106,8 +106,12 @@ namespace Sanctuary
 
 		// ---- load -------------------------------------------------------
 
+		/// True once a load has finished (markers, props and all).
+		public static bool Loaded { get; private set; }
+
 		public static IEnumerator Load(string path)
 		{
+			Loaded = false;
 			var parser = MapLuaParser.Current;
 			while (MapLuaParser.SavingMapProcess) yield return null;
 
@@ -289,6 +293,7 @@ namespace Sanctuary
 			if (problems.Count > 0) msg += "\n" + string.Join("\n", problems);
 			Debug.Log(msg);
 			GenericInfoPopup.ShowInfo(msg);
+			Loaded = true;
 			MapLuaParser.OnMapLoaded?.Invoke();
 		}
 

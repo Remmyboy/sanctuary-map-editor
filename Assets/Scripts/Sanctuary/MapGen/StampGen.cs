@@ -180,45 +180,8 @@ namespace Sanctuary.MapGen
 		{
 			const float Scale = 60f;
 			for (int i = 0; i < h.Length; i++) h[i] *= Scale;
-			var rng = new Rng(seed, "stamp-erosion");
 			int drops = (int)(amount * n * n * 0.8);
-			const float inertia = 0.08f, capacityK = 4f, minCap = 0.01f, erodeK = 0.3f, depositK = 0.3f, evaporate = 0.02f, gravity = 4f;
-			for (int d = 0; d < drops; d++)
-			{
-				float x = (float)rng.Range(1, n - 2), z = (float)rng.Range(1, n - 2);
-				float dx = 0, dz = 0, speed = 1, water = 1, sediment = 0;
-				for (int life = 0; life < 40; life++)
-				{
-					int xi = (int)x, zi = (int)z;
-					float fx = x - xi, fz = z - zi;
-					Gradient(h, n, xi, zi, fx, fz, out float gx, out float gz, out float height);
-					dx = dx * inertia - gx * (1 - inertia);
-					dz = dz * inertia - gz * (1 - inertia);
-					float len = (float)Math.Sqrt(dx * dx + dz * dz);
-					if (len < 1e-6f) break;
-					dx /= len; dz /= len;
-					float nx = x + dx, nz = z + dz;
-					if (nx < 1 || nz < 1 || nx >= n - 2 || nz >= n - 2) break;
-					Gradient(h, n, (int)nx, (int)nz, nx - (int)nx, nz - (int)nz, out _, out _, out float nh);
-					float dh = nh - height;
-					float cap = Math.Max(-dh * speed * water * capacityK, minCap);
-					if (sediment > cap || dh > 0)
-					{
-						float drop = dh > 0 ? Math.Min(dh, sediment) : (sediment - cap) * depositK;
-						sediment -= drop;
-						Splat(h, n, xi, zi, fx, fz, drop);
-					}
-					else
-					{
-						float take = Math.Min((cap - sediment) * erodeK, -dh);
-						sediment += take;
-						Splat(h, n, xi, zi, fx, fz, -take);
-					}
-					speed = (float)Math.Sqrt(Math.Max(0, speed * speed - dh * gravity));
-					water *= 1 - evaporate;
-					x = nx; z = nz;
-				}
-			}
+			DropletErosion.Run(h, n, drops, seed, "stamp-erosion", new DropletErosion.Params());
 			// settle loose ground so the gullies don't leave single-cell spikes
 			var tmp = new float[h.Length];
 			for (int it = 0; it < 2; it++)
@@ -233,39 +196,6 @@ namespace Sanctuary.MapGen
 					}
 			}
 			for (int i = 0; i < h.Length; i++) h[i] /= Scale;
-		}
-
-		static void Gradient(float[] h, int n, int x, int z, float fx, float fz, out float gx, out float gz, out float height)
-		{
-			int c = z * n + x;
-			float a = h[c], b = h[c + 1], cc = h[c + n], d = h[c + n + 1];
-			gx = (b - a) * (1 - fz) + (d - cc) * fz;
-			gz = (cc - a) * (1 - fx) + (d - b) * fx;
-			height = a * (1 - fx) * (1 - fz) + b * fx * (1 - fz) + cc * (1 - fx) * fz + d * fx * fz;
-		}
-
-		// spread a change over the 3 x 3 cells around the drop, weighted by distance
-		static void Splat(float[] h, int n, int x, int z, float fx, float fz, float amount)
-		{
-			float total = 0;
-			Span<float> w = stackalloc float[9];
-			int k = 0;
-			for (int oz = -1; oz <= 1; oz++)
-				for (int ox = -1; ox <= 1; ox++, k++)
-				{
-					float ddx = ox - fx + 0.5f, ddz = oz - fz + 0.5f;
-					float wt = Math.Max(0, 1.6f - (float)Math.Sqrt(ddx * ddx + ddz * ddz));
-					w[k] = wt; total += wt;
-				}
-			if (total <= 0) return;
-			k = 0;
-			for (int oz = -1; oz <= 1; oz++)
-				for (int ox = -1; ox <= 1; ox++, k++)
-				{
-					int xx = x + ox, zz = z + oz;
-					if (xx < 0 || zz < 0 || xx >= n || zz >= n) continue;
-					h[zz * n + xx] += amount * w[k] / total;
-				}
 		}
 
 		/// Scales so the largest |height| is 1.

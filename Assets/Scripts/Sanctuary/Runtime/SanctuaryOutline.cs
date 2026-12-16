@@ -27,10 +27,26 @@ namespace Sanctuary
 
 		public void Hide() { if (line != null) line.enabled = false; }
 
+		public void SetColor(Color c) { if (line != null) line.startColor = line.endColor = c; }
+
+		/// An open line through Sanctuary points, following the ground.
+		public void Path(System.Collections.Generic.IList<Vector2> pts, int step = 1)
+		{
+			step = Mathf.Max(1, step);
+			int n = (pts.Count - 1) / step + 1 + ((pts.Count - 1) % step != 0 ? 1 : 0);
+			line.loop = false;
+			line.positionCount = n;
+			for (int i = 0, k = 0; k < n; k++, i = Mathf.Min(pts.Count - 1, i + step))
+				line.SetPosition(k, OnGround(pts[i].x, pts[i].y));
+			Fit();
+			line.enabled = true;
+		}
+
 		/// A circle of `radius` metres around Sanctuary (x, z).
 		public void Circle(float x, float z, float radius)
 		{
 			const int n = 72;
+			line.loop = true;
 			line.positionCount = n;
 			for (int i = 0; i < n; i++)
 			{
@@ -45,6 +61,7 @@ namespace Sanctuary
 		public void Polygon(Vector2[] corners)
 		{
 			const int perSide = 32;
+			line.loop = true;
 			line.positionCount = perSide * corners.Length;
 			for (int s = 0; s < corners.Length; s++)
 				for (int i = 0; i < perSide; i++)
@@ -61,6 +78,7 @@ namespace Sanctuary
 		public void Rect(float x0, float z0, float x1, float z1)
 		{
 			const int perSide = 32;
+			line.loop = true;
 			line.positionCount = perSide * 4;
 			var c = new[] { new Vector2(x0, z0), new Vector2(x1, z0), new Vector2(x1, z1), new Vector2(x0, z1) };
 			for (int s = 0; s < 4; s++)
