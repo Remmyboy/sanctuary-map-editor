@@ -370,19 +370,13 @@ namespace Sanctuary
 
 		/// For preview.png, rendered from far above: no fog (the lobby image
 		/// shows the ground as a player close to it sees it, not through
-		/// kilometres of haze) and shadows out to the camera's distance (editor
-		/// units). UpdateShadowDistance puts the shadows back next frame.
-		public static void BeginPreview(float reach)
+		/// kilometres of haze). PreviewTex turns the shadows off itself.
+		public static void BeginPreview()
 		{
 			if (mapProfile != null && mapProfile.TryGet(out Fog fog))
 			{
 				previewFogWas = fog.enabled.value;
 				fog.enabled.value = false;
-			}
-			if (shadowProfile != null && shadowProfile.TryGet(out HDShadowSettings shs))
-			{
-				shs.maxShadowDistance.overrideState = true;
-				shs.maxShadowDistance.value = reach * 1.05f;
 			}
 		}
 

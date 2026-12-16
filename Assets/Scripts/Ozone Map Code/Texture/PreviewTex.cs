@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 
 public class PreviewTex : MonoBehaviour {
 
@@ -32,9 +33,9 @@ public class PreviewTex : MonoBehaviour {
 	/// 1 km area with 40 m of relief, so spawn badges stay on their spawns.
 	/// (A true orthographic camera close above draws some of the game's
 	/// layers differently: dark ground came out frosty.) Props are drawn; the
-	/// fog is off and the shadows reach the camera for the render
-	/// (SanctuaryHdrpLighting.BeginPreview), as old previews were flat and
-	/// washed out.
+	/// fog is off (SanctuaryHdrpLighting.BeginPreview), as old previews were
+	/// flat and washed out, and there are no shadows: cliffs' shadows hid
+	/// whole bases on the lobby's small map.
 	public Texture2D RenderPreviewOrtho(Vector3 center, float sizeWorld, int Width, int Height, float topY, float planeY)
 	{
 		const float Fov = 5f;
@@ -47,7 +48,8 @@ public class PreviewTex : MonoBehaviour {
 		if (!PlainPreview)
 		{
 			Layers = FullLayers; // props too
-			Sanctuary.SanctuaryHdrpLighting.BeginPreview(distance + planeY + 100f);
+			Sanctuary.SanctuaryHdrpLighting.BeginPreview();
+			NoShadows(true);
 		}
 		try
 		{
@@ -55,11 +57,31 @@ public class PreviewTex : MonoBehaviour {
 		}
 		finally
 		{
-			if (!PlainPreview) Sanctuary.SanctuaryHdrpLighting.EndPreview();
+			if (!PlainPreview)
+			{
+				NoShadows(false);
+				Sanctuary.SanctuaryHdrpLighting.EndPreview();
+			}
 			Cam.fieldOfView = wasFov;
 			Cam.farClipPlane = wasFar;
 			Cam.nearClipPlane = wasNear;
 			Layers = wasMask;
+		}
+	}
+
+	static readonly FrameSettingsField[] ShadowFields = { FrameSettingsField.ShadowMaps, FrameSettingsField.ContactShadows, FrameSettingsField.ScreenSpaceShadows };
+	bool customWas;
+
+	/// Turns the preview camera's shadows off (and back to what they were).
+	void NoShadows(bool on)
+	{
+		var hd = Cam.GetComponent<HDAdditionalCameraData>() ?? Cam.gameObject.AddComponent<HDAdditionalCameraData>();
+		if (on) customWas = hd.customRenderingSettings;
+		hd.customRenderingSettings = on || customWas;
+		foreach (var f in ShadowFields)
+		{
+			hd.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = on;
+			hd.renderingPathCustomFrameSettings.SetEnabled(f, !on);
 		}
 	}
 
