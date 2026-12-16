@@ -29,10 +29,12 @@ namespace EditMap
 			Clean();
 		}
 
-		/// Playable sizes, in map units, and how the game names them (its
-		/// templates: SanMap_5km_Template is 512 units across).
+		/// Playable sizes in metres, as the rest of the editor shows them
+		/// ("1024 m playable"). The game's template names use FA-style
+		/// kilometres (SanMap_5km_Template is 512 m across), which read as
+		/// ten times too big here, so they aren't shown.
 		static readonly int[] Sizes = { 64, 128, 256, 512, 1024, 2048 };
-		static readonly string[] SizeNames = { "640 m (64)", "1.25 km (128)", "2.5 km (256)", "5 km (512)", "10 km (1024)", "20 km (2048)" };
+		static readonly string[] SizeNames = { "64 m", "128 m", "256 m", "512 m", "1024 m", "2048 m" };
 
 		static void SetSizes(Dropdown d)
 		{

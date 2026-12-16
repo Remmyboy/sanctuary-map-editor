@@ -1,6 +1,8 @@
 // The Props panel (IMGUI, built at runtime): show/hide props; paint a chosen
-// prop type with a brush; erase props under the brush; or select one prop to
-// move (drag), turn, scale, drop to the ground or delete. A circle on the
+// prop type with a brush; place one prop a click; erase props under the
+// brush; or select one prop to move (drag), turn, scale, drop to the ground
+// or delete. Paint, Place and Erase follow the Symmetry menu, as the other
+// brushes do. The prop list shows each type's thumbnail and size. A circle on the
 // ground shows the brush, a ring the selected prop. Every edit is one undo
 // step (Ctrl+Z / Ctrl+Y): a whole brush stroke, a whole drag, each button.
 using System;
@@ -14,7 +16,7 @@ namespace Sanctuary
 {
 	public class SanctuaryPropsPanel : MonoBehaviour
 	{
-		enum Mode { Off, Paint, Erase, Select }
+		enum Mode { Off, Paint, Place, Erase, Select }
 
 		static SanctuaryPropsPanel current;
 		bool open;
@@ -22,10 +24,14 @@ namespace Sanctuary
 		float radius = 15f;
 		int count = 5;
 		bool eraseOnlyBrushType;
+		// Place mode: heading and size of the next prop.
+		bool randomHeading = true, randomSize = true;
+		float heading, size = 1f;
+		string sizeFor;
 		string group, brushType;
 		SortedDictionary<string, List<string>> catalog;
 		Vector2 scroll;
-		Rect window = new Rect(SanctuaryTheme.Rail + SanctuaryTheme.Inspector + 16, 50, 380, 640);
+		Rect window = new Rect(SanctuaryTheme.Rail + SanctuaryTheme.Inspector + 16, 50, 380, 700);
 		readonly System.Random rng = new System.Random();
 		float nextStroke;
 		bool overUi;
@@ -101,29 +107,109 @@ namespace Sanctuary
 
 			if (mode == Mode.Select) { SanctuaryTheme.Divider(); DrawSelected(); GUI.DragWindow(); return; }
 
-			SanctuaryTheme.Heading("Brush");
-			radius = SanctuaryTheme.Slider("Radius", radius, 1f, 150f, "0' m'");
-			if (mode != Mode.Erase) count = Mathf.RoundToInt(SanctuaryTheme.Slider("Per stroke", count, 1f, 40f, "0"));
-			else eraseOnlyBrushType = GUILayout.Toggle(eraseOnlyBrushType, "Erase only the type picked below");
-			GUILayout.Label("[ and ] change the radius.", SanctuaryTheme.Style("caption"));
+			bool hasInfo = brushType != null && SanctuaryProps.Info(brushType, out smin, out smax, out sheight, out sradius);
+			if (mode == Mode.Place)
+			{
+				SanctuaryTheme.Heading("Place");
+				randomHeading = GUILayout.Toggle(randomHeading, "Random heading");
+				if (!randomHeading) heading = Mathf.Round(SanctuaryTheme.Slider("Heading", heading, 0f, 359f, "0'°'"));
+				if (hasInfo && sizeFor != brushType) { sizeFor = brushType; size = (smin + smax) / 2f; }
+				randomSize = GUILayout.Toggle(randomSize, hasInfo ? $"Random size ({smin:0.##}–{smax:0.##}, the prop's own range)" : "Random size (the prop's own range)");
+				if (!randomSize) size = SanctuaryTheme.Slider("Size", size, 0.1f, Mathf.Max(4f, smax * 2f), "0.00");
+			}
+			else
+			{
+				SanctuaryTheme.Heading("Brush");
+				radius = SanctuaryTheme.Slider("Radius", radius, 1f, 150f, "0' m'");
+				if (mode != Mode.Erase) count = Mathf.RoundToInt(SanctuaryTheme.Slider("Per stroke", count, 1f, 40f, "0"));
+				else eraseOnlyBrushType = GUILayout.Toggle(eraseOnlyBrushType, "Erase only the type picked below");
+				GUILayout.Label("[ and ] change the radius.", SanctuaryTheme.Style("caption"));
+			}
+			GUILayout.Label(SymmetryCaption(), SanctuaryTheme.Style("caption"));
 
 			SanctuaryTheme.Heading("Prop");
 			var groups = catalog.Keys.ToArray();
 			int gi = SanctuaryTheme.Chips(Array.IndexOf(groups, group), groups.Select(k => k.Replace('_', ' ')).ToArray(), window.width - 40);
 			if (gi >= 0 && gi < groups.Length) group = groups[gi];
 			GUILayout.Space(4);
-			scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(300));
-			if (group != null && catalog.TryGetValue(group, out var list))
-				foreach (var bp in list)
-				{
-					string name = System.IO.Path.GetFileNameWithoutExtension(bp);
-					if (GUILayout.Toggle(bp == brushType, name, "Button")) brushType = bp;
-				}
-			GUILayout.EndScrollView();
+			if (group != null && catalog.TryGetValue(group, out var list)) DrawGrid(list);
 			SanctuaryTheme.Divider(4);
-			GUILayout.Label(brushType == null ? "Pick a prop to paint." : "Painting " + System.IO.Path.GetFileNameWithoutExtension(brushType), SanctuaryTheme.Style("caption"));
-			GUILayout.Label("Click or drag on the map.", SanctuaryTheme.Style("caption"));
+			if (brushType == null) GUILayout.Label("Pick a prop.", SanctuaryTheme.Style("caption"));
+			else
+			{
+				string name = System.IO.Path.GetFileNameWithoutExtension(brushType);
+				float mid = (smin + smax) / 2f;
+				GUILayout.Label(hasInfo && sheight > 0
+					? $"{name}: about {sheight * mid:0.#} m tall, {sradius * 2f * mid:0.#} m across"
+					: name, SanctuaryTheme.Style("caption"));
+			}
+			GUILayout.Label(mode == Mode.Place ? "Click on the map to place one." : "Click or drag on the map.", SanctuaryTheme.Style("caption"));
 			GUI.DragWindow();
+		}
+
+		float smin, smax, sheight, sradius;
+		const float GridHeight = 300f;
+
+		/// The props of one group as thumbnails, three a row, name below.
+		void DrawGrid(List<string> list)
+		{
+			const int cols = 3;
+			float cell = (window.width - 44) / cols;
+			float rowH = cell + 16;
+			scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(GridHeight));
+			bool repaint = Event.current.type == EventType.Repaint;
+			var caption = new GUIStyle(SanctuaryTheme.Style("caption")) { alignment = TextAnchor.MiddleCenter, fontSize = 10, wordWrap = false, clipping = TextClipping.Clip };
+			for (int row = 0; row * cols < list.Count; row++)
+			{
+				var r = GUILayoutUtility.GetRect(cols * cell, rowH, GUILayout.ExpandWidth(false));
+				for (int j = 0; j < cols; j++)
+				{
+					int i = row * cols + j;
+					if (i >= list.Count) break;
+					string bp = list[i];
+					string name = System.IO.Path.GetFileNameWithoutExtension(bp);
+					var c = new Rect(r.x + j * cell, r.y, cell - 4, rowH - 2);
+					var img = new Rect(c.x + 3, c.y + 3, c.width - 6, c.width - 6);
+					bool on = bp == brushType;
+					if (repaint)
+					{
+						bool hover = c.Contains(Event.current.mousePosition);
+						SanctuaryTheme.Fill(c, on ? SanctuaryTheme.AccentDim : hover ? SanctuaryTheme.Hover : SanctuaryTheme.Raised, 6);
+						if (on) SanctuaryTheme.Fill(new Rect(c.x, c.yMax - 2, c.width, 2), SanctuaryTheme.Accent);
+						bool visible = c.yMax >= scroll.y && c.y <= scroll.y + GridHeight;
+						var tex = visible ? SanctuaryPropPreview.Get(bp) : null;
+						caption.normal.textColor = SanctuaryTheme.Ink(SanctuaryTheme.Text3);
+						if (tex != null) GUI.DrawTexture(img, tex, ScaleMode.ScaleToFit, false);
+						else GUI.Label(img, SanctuaryPropPreview.Failed(bp) ? "no model" : "…", caption);
+						caption.normal.textColor = SanctuaryTheme.Ink(on ? SanctuaryTheme.Accent : SanctuaryTheme.Text2);
+						GUI.Label(new Rect(c.x, c.yMax - 16, c.width, 14), name, caption);
+					}
+					if (GUI.Button(c, new GUIContent("", name), GUIStyle.none)) brushType = bp;
+				}
+			}
+			GUILayout.EndScrollView();
+		}
+
+		static string SymmetryCaption()
+		{
+			int n = SanctuarySculpt.Images().Count;
+			return n <= 1 ? "No symmetry (Symmetry menu): one copy." : $"Follows the Symmetry menu: {n} copies of each.";
+		}
+
+		void PlaceOne(Vector2 at)
+		{
+			if (!SanctuaryProps.Info(brushType, out float min, out float max, out _, out _)) return;
+			double yaw = randomHeading ? rng.NextDouble() * 360 : heading;
+			double s = randomSize ? min + rng.NextDouble() * (max - min) : size;
+			HistorySanctuaryState.Register(SanctuaryProps.Snapshot);
+			SanctuaryProps.Place(brushType, at.x, at.y, yaw, s, true);
+		}
+
+		/// The ring under the cursor in Place mode: the prop's footprint.
+		float PlaceRingRadius()
+		{
+			if (brushType == null || !SanctuaryProps.Info(brushType, out float min, out float max, out _, out float r) || r <= 0) return 2f;
+			return Mathf.Max(1f, r * (randomSize ? (min + max) / 2f : size));
 		}
 
 		void DrawSelected()
@@ -213,10 +299,16 @@ namespace Sanctuary
 			bool onMap = edit.MauseOnGameplay && !inside;
 			Vector2 at = default;
 			bool hit = onMap && MouseOnMap(out at);
-			if (hit && mode != Mode.Select) brushRing.Circle(at.x, at.y, radius);
+			if (hit && mode == Mode.Place) brushRing.Circle(at.x, at.y, PlaceRingRadius());
+			else if (hit && mode != Mode.Select) brushRing.Circle(at.x, at.y, radius);
 			else brushRing.Hide();
 
 			if (mode == Mode.Select) { UpdateSelect(hit, at); return; }
+			if (mode == Mode.Place)
+			{
+				if (hit && Input.GetMouseButtonDown(0) && brushType != null) PlaceOne(at);
+				return;
+			}
 
 			if (!hit || !Input.GetMouseButton(0)) return;
 			if (Input.GetMouseButtonDown(0))
@@ -226,8 +318,8 @@ namespace Sanctuary
 			}
 			if (Time.unscaledTime < nextStroke) return;
 			nextStroke = Time.unscaledTime + 0.12f;
-			if (mode == Mode.Paint && brushType != null) SanctuaryProps.Paint(brushType, at.x, at.y, radius, count, rng);
-			else if (mode == Mode.Erase) SanctuaryProps.Erase(at.x, at.y, radius, eraseOnlyBrushType ? brushType : null);
+			if (mode == Mode.Paint && brushType != null) SanctuaryProps.Paint(brushType, at.x, at.y, radius, count, rng, true);
+			else if (mode == Mode.Erase) SanctuaryProps.Erase(at.x, at.y, radius, eraseOnlyBrushType ? brushType : null, true);
 		}
 
 		void UpdateSelect(bool hit, Vector2 at)

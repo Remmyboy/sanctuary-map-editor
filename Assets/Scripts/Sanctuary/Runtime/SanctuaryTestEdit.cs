@@ -4,6 +4,7 @@
 //   heightmap   a 40x40-cell square at the centre raised by 5 m
 //   stratums    a 16x16-pixel square at the centre set to layer 1 only
 //   markers     the first spawn moved 8 m east
+using System.Linq;
 using MapLua;
 using UnityEngine;
 
@@ -293,6 +294,35 @@ namespace Sanctuary
 			undo.DoRedo();
 			Check("redo paint", SanctuaryProps.Count == n0 + painted && SanctuaryProps.Dirty);
 			undo.DoUndo();
+
+			// Symmetry: Place, Paint and Erase (as the Props panel calls them)
+			// act on every image the Symmetry menu gives, mirrored about the
+			// map centre.
+			{
+				const string tree = "Environment/01_Highlands/Props/edbm0149/edbm0149.santp";
+				int images = SanctuarySculpt.Images().Count;
+				var at = new Vector2(c - 200, c - 90);
+				UndoHistory.HistorySanctuaryState.Register(SanctuaryProps.Snapshot);
+				var one = SanctuaryProps.Place(tree, at.x, at.y, 30, 1.5, true);
+				var all = SanctuaryProps.Groups().SelectMany(g => g.Transforms).ToList();
+				bool mirrored = SanctuarySculpt.Images().All(im =>
+				{
+					var q = SanctuarySculpt.ToImage(im, at);
+					return all.Any(t => Mathf.Abs((float)t.Position.X - q.x) < 0.01f && Mathf.Abs((float)t.Position.Z - q.y) < 0.01f && Mathf.Abs((float)t.Scale.Y - 1.5f) < 0.001f);
+				});
+				Check($"place adds one prop per symmetry image ({images})", one != null && SanctuaryProps.Count == n0 + images && mirrored);
+				undo.DoUndo();
+				Check("undo place", SanctuaryProps.Count == n0);
+
+				UndoHistory.HistorySanctuaryState.Register(SanctuaryProps.Snapshot);
+				int strokes = SanctuaryProps.Paint(tree, at.x, at.y, 10, 6, new System.Random(3), true);
+				Check($"symmetric paint adds {strokes} x {images}", SanctuaryProps.Count == n0 + strokes * images);
+				var mirror = SanctuarySculpt.ToImage(SanctuarySculpt.Images()[images - 1], at);
+				int gone = SanctuaryProps.Erase(mirror.x, mirror.y, 12, tree, true);
+				Check($"symmetric erase at a mirror image removes all {gone}", gone == strokes * images && SanctuaryProps.Count == n0);
+				undo.DoUndo();
+				Check("undo symmetric paint and erase", SanctuaryProps.Count == n0);
+			}
 
 			// Select: a click on a prop picks that prop (or one standing on
 			// the same spot: props come in clumps).

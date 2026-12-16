@@ -286,45 +286,123 @@ namespace Sanctuary
 
 		/// Places `count` props of a type at random within `radius` metres of
 		/// (x, z), on the ground, with random heading and the blueprint's
-		/// random scale range.
-		public static int Paint(string blueprintPath, float x, float z, float radius, int count, System.Random rng)
+		/// random scale range. With `symmetric`, each one is also placed at
+		/// its images under the Symmetry menu (counted once).
+		public static int Paint(string blueprintPath, float x, float z, float radius, int count, System.Random rng, bool symmetric = false)
 		{
 			var t = Type(blueprintPath);
 			if (t.Failed) return 0;
-			var terrain = MapScene.Current.Teren;
 			int placed = 0;
 			for (int i = 0; i < count; i++)
 			{
 				double a = rng.NextDouble() * Math.PI * 2, r = radius * Math.Sqrt(rng.NextDouble());
 				double px = x + Math.Cos(a) * r, pz = z + Math.Sin(a) * r;
 				if (px < 0 || pz < 0 || px > SanctuaryMapLoader.Size || pz > SanctuaryMapLoader.Size) continue;
-				var world = new Vector3((float)px / 10f, 0, ((float)pz - SanctuaryMapLoader.Size) / 10f);
-				double py = (terrain.SampleHeight(world) + terrain.transform.position.y) * 10.0;
-				double yaw = rng.NextDouble() * Math.PI * 2;
+				double yaw = rng.NextDouble() * 360;
 				double s = t.Blueprint.ScaleMin + rng.NextDouble() * (t.Blueprint.ScaleMax - t.Blueprint.ScaleMin);
-				t.Transforms.Add(new SanTransform
-				{
-					Position = new SanVec3(Math.Round(px, 3), Math.Round(py, 3), Math.Round(pz, 3)),
-					Rotation = new SanQuat(0, Math.Round(Math.Sin(yaw / 2), 7), 0, Math.Round(Math.Cos(yaw / 2), 7)),
-					Scale = new SanVec3(Math.Round(s, 4), Math.Round(s, 4), Math.Round(s, 4)),
-				});
+				var prop = Make(px, pz, yaw, s);
+				if (symmetric) t.Transforms.AddRange(WithSymmetry(prop));
+				else t.Transforms.Add(prop);
 				placed++;
 			}
 			if (placed > 0) { Rebuild(t); Edited(); }
 			return placed;
 		}
 
-		/// Removes every prop (of any type, or only `onlyType`) within
-		/// `radius` metres of (x, z).
-		public static int Erase(float x, float z, float radius, string onlyType = null)
+		/// Places one prop at (x, z) on the ground, heading `yaw` degrees and
+		/// uniform `scale`, and its images under the Symmetry menu when
+		/// `symmetric`; returns the one at (x, z), or null.
+		public static SanTransform Place(string blueprintPath, double x, double z, double yaw, double scale, bool symmetric)
 		{
+			var t = Type(blueprintPath);
+			if (t.Failed || x < 0 || z < 0 || x > SanctuaryMapLoader.Size || z > SanctuaryMapLoader.Size) return null;
+			var prop = Make(x, z, yaw, scale);
+			if (symmetric) t.Transforms.AddRange(WithSymmetry(prop));
+			else t.Transforms.Add(prop);
+			Rebuild(t);
+			Edited();
+			return prop;
+		}
+
+		static SanTransform Make(double x, double z, double yawDegrees, double scale)
+		{
+			double half = yawDegrees * Math.PI / 360;
+			return new SanTransform
+			{
+				Position = new SanVec3(Math.Round(x, 3), Math.Round(GroundAt(x, z), 3), Math.Round(z, 3)),
+				Rotation = new SanQuat(0, Math.Round(Math.Sin(half), 7), 0, Math.Round(Math.Cos(half), 7)),
+				Scale = new SanVec3(Math.Round(scale, 4), Math.Round(scale, 4), Math.Round(scale, 4)),
+			};
+		}
+
+		/// `prop` and its images under the Symmetry menu, `prop` first, each
+		/// on the ground there. An image that lands on one already in the list
+		/// (on a mirror line) or off the map is left out. A mirrored image is
+		/// turned to match, not flipped: props are never drawn inside out.
+		public static List<SanTransform> WithSymmetry(SanTransform prop)
+		{
+			var list = new List<SanTransform> { prop };
+			var p = new Vector2((float)prop.Position.X, (float)prop.Position.Z);
+			var rot = new Quaternion((float)prop.Rotation.X, (float)prop.Rotation.Y, (float)prop.Rotation.Z, (float)prop.Rotation.W);
+			if (rot.x == 0 && rot.y == 0 && rot.z == 0 && rot.w == 0) rot = Quaternion.identity;
+			var fwd = rot.normalized * Vector3.forward;
+			var images = SanctuarySculpt.Images();
+			for (int i = 1; i < images.Count; i++)
+			{
+				var q = SanctuarySculpt.ToImage(images[i], p);
+				if (q.x < 0 || q.y < 0 || q.x > SanctuaryMapLoader.Size || q.y > SanctuaryMapLoader.Size) continue;
+				if (list.Any(o => (o.Position.X - q.x) * (o.Position.X - q.x) + (o.Position.Z - q.y) * (o.Position.Z - q.y) < 0.25)) continue;
+				var f = images[i].Apply(new Vector2(fwd.x, fwd.z));
+				double yaw = Math.Atan2(f.x, f.y) * 180 / Math.PI;
+				list.Add(Make(q.x, q.y, yaw, prop.Scale.Y));
+			}
+			return list;
+		}
+
+		/// The blueprint's scale range, and the mesh's height and footprint
+		/// radius in metres at scale 1; false if the type can't be loaded.
+		public static bool Info(string blueprintPath, out float scaleMin, out float scaleMax, out float height, out float radius)
+		{
+			scaleMin = scaleMax = 1; height = radius = 0;
+			var t = Type(blueprintPath);
+			if (t.Failed || t.Blueprint == null) return false;
+			scaleMin = (float)t.Blueprint.ScaleMin; scaleMax = (float)t.Blueprint.ScaleMax;
+			if (scaleMax < scaleMin) scaleMax = scaleMin;
+			if (t.Mesh != null)
+			{
+				var b = t.Mesh.bounds;
+				height = b.max.y;
+				radius = Mathf.Max(Mathf.Max(Mathf.Abs(b.min.x), Mathf.Abs(b.max.x)), Mathf.Max(Mathf.Abs(b.min.z), Mathf.Abs(b.max.z)));
+			}
+			return true;
+		}
+
+		/// The mesh and material a type draws with (for its thumbnail).
+		public static bool Assets(string blueprintPath, out Mesh mesh, out Material material)
+		{
+			var t = Type(blueprintPath);
+			mesh = t.Mesh; material = t.Material;
+			return !t.Failed && mesh != null && material != null;
+		}
+
+		/// Removes every prop (of any type, or only `onlyType`) within
+		/// `radius` metres of (x, z), and with `symmetric` within `radius`
+		/// of each image of (x, z) under the Symmetry menu.
+		public static int Erase(float x, float z, float radius, string onlyType = null, bool symmetric = false)
+		{
+			var centres = new List<Vector2> { new Vector2(x, z) };
+			if (symmetric)
+			{
+				var images = SanctuarySculpt.Images();
+				for (int i = 1; i < images.Count; i++) centres.Add(SanctuarySculpt.ToImage(images[i], centres[0]));
+			}
 			int removed = 0;
 			double r2 = radius * radius;
 			foreach (var t in types.Values)
 			{
 				if (onlyType != null && !string.Equals(onlyType, t.BlueprintPath, StringComparison.OrdinalIgnoreCase)) continue;
 				int before = t.Transforms.Count;
-				t.Transforms.RemoveAll(s => (s.Position.X - x) * (s.Position.X - x) + (s.Position.Z - z) * (s.Position.Z - z) <= r2);
+				t.Transforms.RemoveAll(s => centres.Any(c => (s.Position.X - c.x) * (s.Position.X - c.x) + (s.Position.Z - c.y) * (s.Position.Z - c.y) <= r2));
 				if (t.Transforms.Count != before) { removed += before - t.Transforms.Count; Rebuild(t); }
 			}
 			if (removed > 0) Edited();
