@@ -204,8 +204,8 @@ namespace Sanctuary
 			Fill(sep, T.Border).raycastTarget = false;
 			y += 10;
 			Add("Props", T.Icon.Props, SanctuaryPropsPanel.Toggle, () => SanctuaryPropsPanel.IsOpen, "Props: trees and rocks");
-			Add("Sculpt", T.Icon.Sculpt, SanctuarySculptPanel.Toggle, () => SanctuarySculptPanel.IsOpen, "Sculpt: terrain stamps, regenerate an area");
-			Add("Generate", T.Icon.Spark, SanctuaryGeneratorPanel.Toggle, () => SanctuaryGeneratorPanel.IsOpen, "Generate a new map from a seed");
+			Add("Sculpt", T.Icon.Sculpt, SanctuarySculptPanel.Toggle, () => SanctuarySculptPanel.IsOpen, "Sculpt: stamps, splines, paint, erosion");
+			Add("Generate", T.Icon.Spark, SanctuaryGeneratorPanel.Toggle, () => SanctuaryGeneratorPanel.IsOpen, "Generate a map");
 
 			// the start screen: a lighter title, the subtitle in the accent
 			foreach (var t in FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))

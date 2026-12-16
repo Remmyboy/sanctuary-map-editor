@@ -214,6 +214,24 @@ namespace Sanctuary
 		static RectOffset RO(int l, int r, int t, int b) => new RectOffset(l, r, t, b);
 		static RectOffset RO(int a) => new RectOffset(a, a, a, a);
 
+		/// IMGUI text in a linear-colour project comes out as if its colour were
+		/// converted to linear twice: #6B727C shows as #252A33. Pre-brighten so
+		/// text shows the colour asked for. Backgrounds and textures are right.
+		public static Color Ink(Color c) => QualitySettings.activeColorSpace == ColorSpace.Linear ? c.gamma : c;
+
+		static void FixInk(GUISkin s)
+		{
+			var all = new List<GUIStyle> { s.box, s.button, s.toggle, s.label, s.textField, s.textArea, s.window,
+				s.horizontalSlider, s.horizontalSliderThumb, s.verticalSlider, s.verticalSliderThumb, s.scrollView };
+			if (s.customStyles != null) all.AddRange(s.customStyles);
+			foreach (var st in all)
+			{
+				if (st == null) continue;
+				foreach (var state in new[] { st.normal, st.hover, st.active, st.focused, st.onNormal, st.onHover, st.onActive, st.onFocused })
+					state.textColor = Ink(state.textColor);
+			}
+		}
+
 		static void States(GUIStyle s, Texture2D normal, Texture2D hover, Texture2D active, Color text, Color hoverText)
 		{
 			s.normal.background = normal; s.normal.textColor = text;
@@ -307,6 +325,7 @@ namespace Sanctuary
 				custom.RemoveAll(s => s != null && s.name.StartsWith("san-"));
 				custom.AddRange(new[] { Heading(), Caption(), Primary(), Segment(), Chip(), Card(), Value(), Title(), Ghost(), Tile(), Pill() });
 				skin.customStyles = custom.ToArray();
+				FixInk(skin);
 				return skin;
 			}
 		}
@@ -521,7 +540,7 @@ namespace Sanctuary
 				else if (tex != null)
 					GUI.DrawTexture(img, tex, ScaleMode.ScaleAndCrop, true, 0, Color.white, Vector4.zero, 5f);
 				else Fill(img, Inset, 5);
-				lbl.normal.textColor = on ? Accent : r.Contains(Event.current.mousePosition) ? Text : Text2;
+				lbl.normal.textColor = Ink(on ? Accent : r.Contains(Event.current.mousePosition) ? Text : Text2);
 				GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 20), labels[i], lbl);
 			}
 			return selected;
@@ -618,7 +637,7 @@ namespace Sanctuary
 			else if (tex != null)
 				GUI.DrawTexture(img, tex, ScaleMode.ScaleAndCrop, true, 0, on ? Color.white : new Color(1, 1, 1, 0.55f), Vector4.zero, 5f);
 			else Fill(img, Inset, 5);
-			lbl.normal.textColor = on ? Accent : r.Contains(Event.current.mousePosition) ? Text : Text2;
+			lbl.normal.textColor = Ink(on ? Accent : r.Contains(Event.current.mousePosition) ? Text : Text2);
 			GUI.Label(new Rect(r.x, r.yMax - 22, r.width, 20), label, lbl);
 		}
 

@@ -42,8 +42,12 @@ settings are kept. To uninstall, delete the folder.
 
 ## Using it
 
-The full guide, with controls and every tool, is in
-[docs/user-guide.md](docs/user-guide.md). In short:
+The full guide, with screenshots of every panel, every setting and all the
+hotkeys, is online at
+[remmyboy.github.io/sanctuary-map-editor](https://remmyboy.github.io/sanctuary-map-editor/guide/)
+(the same page is [docs/guide/index.html](docs/guide/index.html); GitHub Pages
+serves the `docs` folder of the `sanctuary` branch, and a text version is
+[docs/user-guide.md](docs/user-guide.md)). In short:
 
 - **Open a map:** **File > Open**, then pick a map's `.sanmap` file. The
   game's maps are in its install folder under `engine\Sanctuary_Data\Maps`.
@@ -512,6 +516,26 @@ setting. `-view` also takes `untextured`, `normals` and `layermask`.
 
 `-teststamps` and `-testregen 5` on Two Step Shuffle: all pass (2026-12-15).
 A Peak at 80 m raises the ground by 79.9 m, and the area takes 4.5 s.
+
+Sculpt's Splines, Paint and Erosion tabs have their own checks. Each one
+waits for the map, sets mirror symmetry, runs, saves a screenshot, puts the
+symmetry back and quits, printing `Sanctuary test <name>: PASS|FAIL ...` lines:
+
+- `-testsplines [shot.png]`: a cliff (height, face angle, low side
+  untouched, the mirror copy matching to the millimetre, ground outside the
+  reach unchanged, regions painted), a ridge, riverbed and path, then undo/redo.
+- `-testerosion [shot.png]`: weathers a box and checks that the volume is
+  unchanged, the mirror copy matches, ground outside is untouched, spawns and
+  alloy spots in reach keep their ground, the brush with scree, and undo/redo.
+- `-testpaint [shot.png]`: the guessed rules put rock on steep ground and keep
+  it off flat ground, then the generated tint (changed, symmetric, undoable).
+
+On Two Step Shuffle (2026-12-15): splines 11 of 11, erosion 9 of 9 (13 of 13
+protected spots kept), paint 6 of 6.
+
+`-guideshots <dir>` takes the screenshots for `docs/guide`: with `-sanmap` it
+opens each panel, tab, toolbar window and view in turn; without a map it takes
+the start screen and New map.
 
 `-testtools` on Two Step Shuffle: 19 of 19 pass, and the saved map differs from
 the original in exactly the area and the two props. Saved into the game, a

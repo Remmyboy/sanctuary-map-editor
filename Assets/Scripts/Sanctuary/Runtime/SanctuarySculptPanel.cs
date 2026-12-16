@@ -187,11 +187,11 @@ namespace Sanctuary
 			GUILayout.Space(4);
 			bool on = GUILayout.Toggle(placing, placing ? "Placing: click the map" : "Place on the map", "Button", GUILayout.Height(30));
 			if (on != placing) { if (on) StartPlacing(); else StopTools(); }
-			GUILayout.Label("[ and ] size, comma and full stop turn, hold Alt to flip Raise and Lower. Ctrl+Z undoes a stamp.", SanctuaryTheme.Style("caption"));
+			GUILayout.Label("[ ] size   , . turn   Alt: flip Raise/Lower", SanctuaryTheme.Style("caption"));
 
 			SanctuaryTheme.Divider();
 			SanctuaryTheme.Heading("Capture from the map");
-			GUILayout.Label("Click the map to take the ground inside the circle as a new stamp (it uses the size and turn above).", SanctuaryTheme.Style("caption"));
+			GUILayout.Label("Click the map to save the ground in the circle as a stamp.", SanctuaryTheme.Style("caption"));
 			bool cap = GUILayout.Toggle(capturing, capturing ? "Capturing: click the map" : "Capture", "Button");
 			if (cap != capturing) { StopTools(); capturing = cap; if (cap) TakeOverMouse(); }
 			if (captured != null)
@@ -208,14 +208,13 @@ namespace Sanctuary
 				GUILayout.EndVertical();
 				GUILayout.EndHorizontal();
 			}
-			GUILayout.Label("My stamps live in " + SanctuaryStamps.UserFolder + ". Greyscale PNGs put there show up too (white high).", SanctuaryTheme.Style("caption"));
+			GUILayout.Label(new GUIContent("My stamps folder", SanctuaryStamps.UserFolder + "\nGreyscale PNGs put there show up too."), SanctuaryTheme.Style("caption"));
 		}
 
 		void DrawPlacementSettings()
 		{
 			mode = (StampMode)SanctuaryTheme.Segmented((int)mode, new[] { "Raise", "Lower", "Level" });
-			GUILayout.Label(mode == StampMode.Level ? "Level: shapes the ground to the stamp, measured from the ground at its rim." :
-				mode == StampMode.Raise ? "Raise: adds the stamp to the ground." : "Lower: digs the stamp into the ground.", SanctuaryTheme.Style("caption"));
+			if (mode == StampMode.Level) GUILayout.Label("Measured from the ground at its rim.", SanctuaryTheme.Style("caption"));
 			size = SanctuaryTheme.Slider("Size", size, 10, MaxSize, "0' m'");
 			height = SanctuaryTheme.Slider("Height", height, 1, 400, "0' m'");
 			rotation = SanctuaryTheme.Slider("Turn", rotation, 0, 359, "0'°'");
@@ -228,7 +227,7 @@ namespace Sanctuary
 
 		void DrawNewStamp()
 		{
-			GUILayout.Label("Make a stamp from a recipe. Try it on the map, then save it to My stamps.", SanctuaryTheme.Style("caption"));
+			GUILayout.Label("Make a stamp, try it, save it.", SanctuaryTheme.Style("caption"));
 			var kinds = (StampKind[])Enum.GetValues(typeof(StampKind));
 			int ki = SanctuaryTheme.Chips(Array.IndexOf(kinds, recipe.Kind), kinds.Select(k => k.ToString()).ToArray(), Inner);
 			if (ki >= 0 && kinds[ki] != recipe.Kind) { recipe.Kind = kinds[ki]; DefaultsFor(recipe.Kind); Changed(); }
@@ -297,7 +296,7 @@ namespace Sanctuary
 
 		void DrawArea()
 		{
-			GUILayout.Label("Drag a box on the map, pick how it should look, and the generator fills it with new ground. The edges blend into what's there.", SanctuaryTheme.Style("caption"));
+			GUILayout.Label("Fills a box with freshly generated ground.", SanctuaryTheme.Style("caption"));
 			bool draw = GUILayout.Toggle(drawingArea, drawingArea ? "Drag a box on the map..." : hasArea ? "Draw a new box" : "Draw a box on the map", "Button", GUILayout.Height(30));
 			if (draw != drawingArea) { StopTools(); drawingArea = draw; if (draw) TakeOverMouse(); }
 			if (hasArea) GUILayout.Label($"Box: {req.Area.width:0} x {req.Area.height:0} m", SanctuaryTheme.Style("caption"));
@@ -323,7 +322,7 @@ namespace Sanctuary
 			req.Textures = GUILayout.Toggle(req.Textures, "Textures");
 			req.Props = GUILayout.Toggle(req.Props, "Props");
 			GUILayout.EndHorizontal();
-			req.MatchEdge = GUILayout.Toggle(req.MatchEdge, "Raise or lower the new ground to meet the old at the edge");
+			req.MatchEdge = GUILayout.Toggle(req.MatchEdge, "Match the old ground's height at the edge");
 			GUILayout.Space(6);
 
 			GUI.enabled = hasArea && !SanctuaryAreaRegen.Busy && long.TryParse(seedText, out _);
@@ -332,7 +331,7 @@ namespace Sanctuary
 			if (GUILayout.Button("Try another seed (replaces the last one)")) Regenerate(true);
 			GUI.enabled = true;
 			if (!string.IsNullOrEmpty(SanctuaryAreaRegen.Status)) GUILayout.Label(SanctuaryAreaRegen.Status, SanctuaryTheme.Style("caption"));
-			GUILayout.Label("Textures blend only for layers that use the same textures as the chosen biome. Ctrl+Z undoes the whole area.", SanctuaryTheme.Style("caption"));
+			GUILayout.Label("Textures only blend on layers the biome shares.", SanctuaryTheme.Style("caption"));
 		}
 
 		void Regenerate(bool reroll)

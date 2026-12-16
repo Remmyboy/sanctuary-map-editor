@@ -30,6 +30,8 @@ foreach ($k in $keep) {
 }
 Copy-Item (Join-Path $root 'LICENSE.md') $dir
 Copy-Item (Join-Path $root 'docs/user-guide.md') (Join-Path $dir 'User Guide.md')
+# the interactive guide: open 'User Guide\index.html' in a browser
+if (Test-Path (Join-Path $root 'docs/guide/index.html')) { Copy-Item (Join-Path $root 'docs/guide') (Join-Path $dir 'User Guide') -Recurse }
 @"
 Sanctuary Map Editor $Version
 =============================

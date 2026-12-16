@@ -48,6 +48,12 @@ namespace EditMap
 		{
 			Current = this;
 			ReloadValues();
+			// Sanctuary water has one level: no FA depth and abyss
+			if (Sanctuary.SanctuaryMapLoader.IsActive)
+			{
+				if (DepthElevation != null) DepthElevation.gameObject.SetActive(false);
+				if (AbyssElevation != null) AbyssElevation.gameObject.SetActive(false);
+			}
 			//WavesRenderer.GenerateShoreline();
 		}
 

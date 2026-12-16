@@ -66,7 +66,7 @@ namespace Sanctuary
 			// Cycles Off -> Pathing -> Build.
 			var mode = SanctuaryPathability.Mode;
 			string label = mode == SanctuaryPathability.OverlayMode.Build ? "Build" : "Pathing";
-			if (GUILayout.Toggle(mode != SanctuaryPathability.OverlayMode.Off, new GUIContent(label, "Overlay: pathing (red = ground units can't go), then build (green = structures fit), then off"), Pill, PillWidth(label, 60)) != (mode != SanctuaryPathability.OverlayMode.Off))
+			if (GUILayout.Toggle(mode != SanctuaryPathability.OverlayMode.Off, new GUIContent(label, "Red: no ground units. Green: buildings fit. Click to cycle."), Pill, PillWidth(label, 60)) != (mode != SanctuaryPathability.OverlayMode.Off))
 				SanctuaryPathability.Cycle();
 			bool points = GUILayout.Toggle(SanctuaryBeacons.Shown, "Points", Pill, PillWidth("Points", 48));
 			if (points != SanctuaryBeacons.Shown) SanctuaryBeacons.Show(points);
@@ -130,11 +130,11 @@ namespace Sanctuary
 		void DrawPresets()
 		{
 			if (presets == null) presets = SanctuaryTexturePresets.All();
-			GUILayout.Label("Swaps all nine texture layers (textures, tints, tiling)\nfor a set. Where each layer is painted stays as it is.\nCtrl+Z undoes.");
+			GUILayout.Label("Swaps all nine layers' textures. Painting stays.");
 			scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(300));
 			bool header = false;
 			if (!presets.Any(p => p.BuiltIn))
-				GUILayout.Label("The game's maps weren't found, so the four map types\naren't listed. Set the game folder in Edit > Preferences.");
+				GUILayout.Label("Game not found: set its folder in Edit > Preferences.");
 			foreach (var p in presets.ToList())
 			{
 				if (!p.BuiltIn && !header) { GUILayout.Space(6); GUILayout.Label("Your presets"); header = true; }
@@ -160,7 +160,7 @@ namespace Sanctuary
 			GUILayout.EndScrollView();
 
 			GUILayout.Space(6);
-			GUILayout.Label("Save this map's layers as a preset (the same name\nreplaces it):");
+			GUILayout.Label("Save these layers as a preset:");
 			GUILayout.BeginHorizontal();
 			presetName = GUILayout.TextField(presetName, GUILayout.Width(230));
 			if (GUILayout.Button("Save preset"))
@@ -179,7 +179,7 @@ namespace Sanctuary
 				Directory.CreateDirectory(SanctuaryTexturePresets.UserDir);
 				Application.OpenURL("file:///" + SanctuaryTexturePresets.UserDir.Replace('\\', '/'));
 			}
-			GUILayout.Label("To change one layer's texture, click it on the Textures tab.");
+			GUILayout.Label("One layer: click it on the Textures tab.");
 			if (presetStatus.Length > 0) GUILayout.Label(presetStatus);
 		}
 
@@ -197,10 +197,10 @@ namespace Sanctuary
 				try { detailCoverage = SanctuaryTerrainDetail.Coverage(folder); }
 				catch (Exception e) { GUILayout.Label("tint_geometry.tga not read: " + e.Message); return; }
 			}
-			GUILayout.Label("The game draws fine ridges and erosion over the terrain\nfrom a detail texture baked for the map's original shape.\nThe editor doesn't draw it. Reshape the ground and the\nold ridges stay where they were, as phantom lines and\nshading in game.");
+			GUILayout.Label("Fine ridges the game draws, baked for the original shape.\nReshaped ground keeps the old ridges in game.");
 			GUILayout.Label($"Detail covers {detailCoverage * 100:0}% of this map.");
 			GUILayout.Space(6);
-			bool on = GUILayout.Toggle(SanctuaryTerrainDetail.ClearOnEdit, " Clear the detail where heights change (when saving)");
+			bool on = GUILayout.Toggle(SanctuaryTerrainDetail.ClearOnEdit, " Clear it where heights change, on save");
 			if (on != SanctuaryTerrainDetail.ClearOnEdit) SanctuaryTerrainDetail.ClearOnEdit = on;
 			GUILayout.Space(6);
 			if (GUILayout.Button("Clear all terrain detail"))
@@ -210,7 +210,7 @@ namespace Sanctuary
 				detailCoverage = -1;
 				detailStatus = n > 0 ? $"Cleared ({n} texels). Save the map to keep it." : "There was no detail to clear.";
 			}
-			GUILayout.Label("Clearing all of it is the usual fix after big terrain\nchanges. The ground looks smoother in game. Ctrl+Z\nundoes, and the save keeps a backup.");
+			GUILayout.Label("The usual fix after big reshaping.");
 			if (detailStatus.Length > 0) GUILayout.Label(detailStatus);
 		}
 
@@ -286,10 +286,10 @@ namespace Sanctuary
 			ColourField(doc.Json, "sunTint", "Sun tint");
 			ColourField(doc.Json, "skylightTint", "Sky light tint");
 			GUILayout.Space(8);
-			GUILayout.Label("Water (level and on/off are on the Map tab)");
+			GUILayout.Label("Water (level: Terrain > Water)");
 			foreach (var f in WaterFields) Field(doc.Json, f.key, f.label, f.min, f.max, false);
 			GUILayout.EndScrollView();
-			GUILayout.Label("The editor shows the sun's direction and colours; the rest\nis saved for the game, which draws its own lighting.");
+			GUILayout.Label("The editor previews the sun; the game draws the rest.");
 		}
 
 		void Field(JObject json, string key, string label, float min, float max, bool lighting)
@@ -362,7 +362,7 @@ namespace Sanctuary
 		void DrawTint()
 		{
 			if (SanctuaryTerrainLook.Tint == null) { GUILayout.Label("This map has no tint_colors.tga."); return; }
-			GUILayout.Label("Multiplies the ground's colour, per channel, by up to x2.\n0.5 leaves it as it is. Unequal R, G, B tint it that colour;\nall higher brightens, all lower darkens.");
+			GUILayout.Label("0.5 is neutral. Higher brightens, lower darkens.");
 			tintMode = GUILayout.Toolbar(tintMode, new[] { "Off", "Paint", "Back to neutral" });
 			GUILayout.Label($"Brush radius {tintRadius:0} m   ([ and ] change it)");
 			tintRadius = GUILayout.HorizontalSlider(tintRadius, 2f, 400f);
@@ -381,7 +381,7 @@ namespace Sanctuary
 			GUILayout.EndHorizontal();
 			var swatch = GUILayoutUtility.GetRect(40, 18, GUILayout.ExpandWidth(true));
 			var old = GUI.color; GUI.color = new Color(tintColour.r * 2 * 0.5f, tintColour.g * 2 * 0.5f, tintColour.b * 2 * 0.5f); GUI.DrawTexture(swatch, Texture2D.whiteTexture); GUI.color = old;
-			GUILayout.Label("Click or drag on the map. Ctrl+Z undoes a stroke.");
+			GUILayout.Label("Click or drag on the map.");
 		}
 
 		void UpdateTintBrush(bool onMap)
@@ -407,7 +407,7 @@ namespace Sanctuary
 
 		void DrawMasks()
 		{
-			GUILayout.Label("A texture layer's mask (where it shows) from or to a\ngreyscale PNG, north at the top, the map's size or\nresampled to it. White = the layer fully shown.");
+			GUILayout.Label("Layer masks as greyscale PNGs. White = shown.");
 			GUILayout.Label("Layer");
 			maskLayer = 1 + GUILayout.Toolbar(maskLayer - 1, new[] { "1", "2", "3", "4", "5", "6", "7", "8" });
 			GUILayout.BeginHorizontal();
@@ -415,7 +415,6 @@ namespace Sanctuary
 			if (GUILayout.Button("Export PNG...")) ExportMask(maskLayer);
 			GUILayout.EndHorizontal();
 			GUILayout.Space(6);
-			GUILayout.Label("To change the order of layers, use the up and down\narrows on the Textures tab: the masks move with them.");
 		}
 
 		static Texture2D MaskTexture(int layer, out int channel)
@@ -505,7 +504,7 @@ namespace Sanctuary
 
 		void DrawDecals()
 		{
-			GUILayout.Label("The editor can't draw decals; each shows as a ring.\nAlloy-spot decals follow their alloy markers on save.");
+			GUILayout.Label("Decals show as rings. Alloy decals follow their spots.");
 			showRings = GUILayout.Toggle(showRings, "Show decal rings");
 			foreach (var (type, count) in SanctuaryDecals.Types().ToList())
 			{

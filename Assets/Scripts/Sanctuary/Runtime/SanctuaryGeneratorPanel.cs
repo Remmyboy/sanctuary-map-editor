@@ -527,7 +527,7 @@ namespace Sanctuary
 				if (!anyNow) foreach (int i in ks) if (i > 0) symSel.Add(kinds[i - 1]);
 			}
 			if (matchSel.Count > 1 && symSel.Count > 0)
-				GUILayout.Label("A match that allows none of these gets any symmetry.", SanctuaryTheme.Style("caption"));
+				GUILayout.Label("Matches that allow none of these pick any.", SanctuaryTheme.Style("caption"));
 
 			GUILayout.Space(4);
 			advanced = GUILayout.Toggle(advanced, "Fine-tune resources, props and relief");
@@ -541,7 +541,7 @@ namespace Sanctuary
 
 			SanctuaryTheme.Heading("Random batch");
 			batchCount = Mathf.RoundToInt(SanctuaryTheme.Slider("Maps", batchCount, 1, 50, "0"));
-			GUILayout.Label("Each map gets a random seed and one of each thing picked above (pick several sizes, matches, styles or biomes to mix them). They're made as previews: pick one to open it.", SanctuaryTheme.Style("caption"));
+			GUILayout.Label("Each gets a random seed and a mix of what's picked.", SanctuaryTheme.Style("caption"));
 			GUI.enabled = job == null && queue.Count == 0;
 			if (GUILayout.Button(new GUIContent($"Roll {batchCount} random map{(batchCount == 1 ? "" : "s")}", "Previews only, kept in the history"), GUILayout.Height(30))) RollBatch();
 			GUI.enabled = true;
@@ -682,10 +682,10 @@ namespace Sanctuary
 			string busy = job != null ? (batchTotal > 0 ? $"Batch {batchDone + 1} of {batchTotal}.  " : "") + $"{status}  {lastLog}" + (batchTotal == 0 && queue.Count > 0 ? $"  (+{queue.Count} queued)" : "") : status;
 			GUILayout.Label(busy, SanctuaryTheme.Style("caption"), GUILayout.Width(300), GUILayout.Height(30));
 			GUILayout.FlexibleSpace();
-			if (queue.Count > 0 && GUILayout.Button(new GUIContent("Stop", "Drop the maps still waiting; the one being made finishes"), SanctuaryTheme.Style("ghost"), GUILayout.Height(30), GUILayout.Width(70)))
+			if (queue.Count > 0 && GUILayout.Button(new GUIContent("Stop", "Cancel the waiting maps"), SanctuaryTheme.Style("ghost"), GUILayout.Height(30), GUILayout.Width(70)))
 			{ queue.Clear(); batchTotal = 0; }
 			GUI.enabled = idle;
-			if (GUILayout.Button(new GUIContent("Reroll", "A new random seed, made and opened"), GUILayout.Height(30), GUILayout.Width(80)))
+			if (GUILayout.Button(new GUIContent("Reroll", "New seed, made and opened"), GUILayout.Height(30), GUILayout.Width(80)))
 			{
 				opt.Seed = NewSeed(); seedText = opt.Seed.ToString();
 				queue.Enqueue((Pick(opt.Seed), true));
@@ -738,7 +738,7 @@ namespace Sanctuary
 				var old = GUI.color; GUI.color = SanctuaryTheme.Text3;
 				GUI.DrawTexture(c, SanctuaryTheme.IconSprite(SanctuaryTheme.Icon.Spark).texture);
 				GUI.color = old;
-				GUI.Label(new Rect(r.x, r.center.y, r.width, 50), job != null ? "Generating..." : "Pick the options, then Generate.\nThe map opens as soon as it's made.",
+				GUI.Label(new Rect(r.x, r.center.y, r.width, 50), job != null ? "Generating..." : "Pick options, then Generate.",
 					new GUIStyle(SanctuaryTheme.Style("caption")) { alignment = TextAnchor.UpperCenter });
 			}
 			if (job != null && Event.current.type == EventType.Repaint)
@@ -775,7 +775,7 @@ namespace Sanctuary
 				GUI.enabled = !isOpen && job == null;
 				if (GUILayout.Button(isOpen ? "Open in the editor" : "Open", GUILayout.Height(28))) OpenRoll(shown);
 				GUI.enabled = true;
-				if (GUILayout.Button(new GUIContent("Use its settings", "Copy this roll's seed and options into the controls"), SanctuaryTheme.Style("ghost"), GUILayout.Height(28))) UseSettings(shown.Options);
+				if (GUILayout.Button(new GUIContent("Use its settings", "Load its seed and options"), SanctuaryTheme.Style("ghost"), GUILayout.Height(28))) UseSettings(shown.Options);
 				GUILayout.Space(8);
 				SanctuaryTheme.Heading("Keep as");
 				keepName = GUILayout.TextField(keepName, GUILayout.Height(28));
@@ -822,7 +822,7 @@ namespace Sanctuary
 			var st = SanctuaryTheme.Style("value");
 			var old = st.normal.textColor;
 			st.alignment = TextAnchor.MiddleLeft;
-			if (color.HasValue) st.normal.textColor = color.Value;
+			if (color.HasValue) st.normal.textColor = SanctuaryTheme.Ink(color.Value);
 			GUILayout.Label(value, st);
 			st.normal.textColor = old; st.alignment = TextAnchor.MiddleRight;
 			GUILayout.EndHorizontal();

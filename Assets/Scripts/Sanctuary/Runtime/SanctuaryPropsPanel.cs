@@ -122,7 +122,7 @@ namespace Sanctuary
 			GUILayout.EndScrollView();
 			SanctuaryTheme.Divider(4);
 			GUILayout.Label(brushType == null ? "Pick a prop to paint." : "Painting " + System.IO.Path.GetFileNameWithoutExtension(brushType), SanctuaryTheme.Style("caption"));
-			GUILayout.Label("Click or drag on the map. Ctrl+Z undoes a stroke.", SanctuaryTheme.Style("caption"));
+			GUILayout.Label("Click or drag on the map.", SanctuaryTheme.Style("caption"));
 			GUI.DragWindow();
 		}
 
@@ -131,7 +131,7 @@ namespace Sanctuary
 			if (selProp != null && !SanctuaryProps.Contains(selType, selProp)) Deselect(); // undone or erased
 			if (selProp == null)
 			{
-				GUILayout.Label("Click a prop on the map to select it.\nDrag to move it; Delete removes it.");
+				GUILayout.Label("Click a prop to select it.");
 				return;
 			}
 			var p = selProp;
@@ -151,7 +151,7 @@ namespace Sanctuary
 			if (GUILayout.Button("Drop to ground")) Edit(t => Moved(t, t.Position.X, t.Position.Z));
 			if (GUILayout.Button("Delete")) DeleteSelected();
 			GUILayout.EndHorizontal();
-			GUILayout.Label("Drag the prop to move it (it stays on the ground). Ctrl+Z undoes.");
+			GUILayout.Label("Drag to move. Delete removes.");
 		}
 
 		/// True while Paint, Erase or Select is on: the editor's own map tools

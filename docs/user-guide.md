@@ -3,8 +3,9 @@
 > **Unofficial.** A personal project, not affiliated with or endorsed by the
 > developers or publishers of Sanctuary: Shattered Sun.
 
-A quick tour. You can find most things by hovering over them, so this sticks
-to what isn't obvious.
+**The full guide is [docs/guide/index.html](guide/index.html)**: screenshots
+of every panel, every setting explained, a searchable hotkey list. Open it in a
+browser. This page is the short text version.
 
 ## Getting started
 
