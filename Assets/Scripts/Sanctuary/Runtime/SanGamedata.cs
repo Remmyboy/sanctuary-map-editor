@@ -103,7 +103,7 @@ namespace Sanctuary
 		static void IndexBundles(string gamedata)
 		{
 			string[] manifests;
-			try { manifests = Directory.GetFiles(gamedata, "*.bundle.manifest", SearchOption.AllDirectories); }
+			try { manifests = Directory.GetFiles(Path.GetFullPath(gamedata), "*.bundle.manifest", SearchOption.AllDirectories); }
 			catch (Exception ex) { Debug.LogError("Cannot list bundles in " + gamedata + "\n" + ex); return; }
 			foreach (var manifest in manifests)
 			{
